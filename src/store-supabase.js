@@ -9,10 +9,10 @@ const iso=ts=>new Date(ts||Date.now()).toISOString();
 const toRow=r=>({id:r.id,line_id:r.line,station_code:r.code,station_name:r.st,station_en:r.stEn||null,shop:r.shop,menu:r.menu||null,
   price:r.price==null?null:r.price,price_mode:r.pm==='total'?'total':'pp',people:r.pm==='total'?(r.ppl||1):null,exit_label:r.exit||null,
   walk_min:r.walk==null?null:r.walk,stars:r.stars||0,tags:r.tags||[],note:r.note||null,photos:(r.photos||[]).filter(u=>/^https:\/\//.test(u)).slice(0,4),
-  mission:r.mission||null,tilt:r.r||0,place_id:r.place||null,place_lat:r.place?r.plat??null:null,place_lng:r.place?r.plng??null:null,created_at:iso(r.ts)});
+  mission:r.mission||null,tilt:r.r||0,cat:r.cat||null,place_id:r.place||null,place_lat:r.place?r.plat??null:null,place_lng:r.place?r.plng??null:null,created_at:iso(r.ts)});
 const fromRow=x=>({id:x.id,by:x.user_id,line:x.line_id,code:x.station_code,st:x.station_name,stEn:x.station_en||'',shop:x.shop,menu:x.menu||'',
   price:x.price==null?null:+x.price,pm:x.price_mode||'pp',ppl:x.people,exit:x.exit_label||'',walk:x.walk_min,stars:x.stars||0,tags:x.tags||[],
-  note:x.note||'',photos:x.photos||[],mission:x.mission||'',r:x.tilt||0,place:x.place_id||null,plat:x.place_lat,plng:x.place_lng,ts:Date.parse(x.created_at)});
+  note:x.note||'',photos:x.photos||[],mission:x.mission||'',r:x.tilt||0,cat:x.cat||null,place:x.place_id||null,plat:x.place_lat,plng:x.place_lng,ts:Date.parse(x.created_at)});
 const tripRow=t=>({id:t.id,line_id:t.line,station_code:t.code,station_name:t.st,roll:t.roll,from_name:t.from||null,vals:t.vals||[],path:t.path||[],
   mission:t.mission||null,budget:t.budget==null?null:t.budget,kind:t.kind==='pin'?'pin':'roll',group_id:t.group||null,created_at:iso(t.ts)});
 const tripFrom=x=>({id:x.id,by:x.user_id,ts:Date.parse(x.created_at),line:x.line_id,code:x.station_code,st:x.station_name,roll:x.roll,from:x.from_name||'',
@@ -70,6 +70,9 @@ async leaveGroup(gid){need();const {error}=await sb.from('trip_members').delete(
 async addPlace(p){need();const {error}=await sb.from('places').insert({id:p.id,name:p.name,lat:p.lat,lng:p.lng,line_id:p.line,station_code:p.code,photo:/^https:\/\//.test(p.photo||'')?p.photo:null});if(error){const e=fail(error);if(/วันละ/.test(error.message||''))e.code='limit';throw e}await loadPlaces()},
 async setPlaceStatus(id,status){const {error}=await sb.from('places').update({status}).eq('id',id);if(error)throw fail(error);await loadPlaces()},
 async deletePlace(id){const {error}=await sb.from('places').delete().eq('id',id);if(error)throw fail(error);await loadPlaces()},
+async pageReviews(o){if(!sb)return [];let q=sb.from('reviews').select('*').eq('line_id',o.line);if(o.code)q=q.eq('station_code',o.code);q=q.order('created_at',{ascending:false}).range(o.offset,o.offset+o.limit-1);
+  const t=String(o.q||'').replace(/[%_,()*\\:"']/g,' ').replace(/\s+/g,' ').trim();if(t){const p='%'+t+'%';q=q.or(`shop.ilike.${p},menu.ilike.${p},station_name.ilike.${p},note.ilike.${p}`)}
+  const {data,error}=await q;if(error)throw fail(error);return (data||[]).map(fromRow)},
 async refreshGroups(){if(!me)return;await loadTrips();await loadGroups()},
 async saveFile(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return {status:'saved'}},
 async signIn(){if(!sb){const e=new Error('ยังไม่ได้เชื่อม Supabase');e.code='nosb';throw e}const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error},

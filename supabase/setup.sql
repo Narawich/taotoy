@@ -301,6 +301,11 @@ alter table public.reviews add column if not exists place_id text check (place_i
 alter table public.reviews add column if not exists place_lat double precision check (place_lat is null or place_lat between 13.3 and 14.4);
 alter table public.reviews add column if not exists place_lng double precision check (place_lng is null or place_lng between 100.1 and 101.1);
 create index if not exists reviews_place on public.reviews (place_id) where place_id is not null;
+alter table public.reviews add column if not exists cat text check (cat is null or cat in ('rice','noodle','street','grill','isan','seafood','japan','west','cafe','dessert','drink','other'));
+
+-- บอร์ดรีวิวโหลดทีละหน้าตามสาย (ไม่ดึงทั้งหมด)
+create index if not exists reviews_line_time on public.reviews (line_id, created_at desc);
+create index if not exists reviews_station_time on public.reviews (line_id, station_code, created_at desc);
 
 -- ---------- รายงานรีวิว (AI/ระบบ/ผู้ใช้ รายงาน → แอดมินตรวจ) ----------
 create table if not exists public.reports (
