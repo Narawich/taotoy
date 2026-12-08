@@ -9,10 +9,10 @@ const iso=ts=>new Date(ts||Date.now()).toISOString();
 const toRow=r=>({id:r.id,line_id:r.line,station_code:r.code,station_name:r.st,station_en:r.stEn||null,shop:r.shop,menu:r.menu||null,
   price:r.price==null?null:r.price,price_mode:r.pm==='total'?'total':'pp',people:r.pm==='total'?(r.ppl||1):null,exit_label:r.exit||null,
   walk_min:r.walk==null?null:r.walk,stars:r.stars||0,tags:r.tags||[],note:r.note||null,photos:(r.photos||[]).filter(u=>/^https:\/\//.test(u)).slice(0,4),
-  mission:r.mission||null,tilt:r.r||0,created_at:iso(r.ts)});
+  mission:r.mission||null,tilt:r.r||0,place_id:r.place||null,place_lat:r.place?r.plat??null:null,place_lng:r.place?r.plng??null:null,created_at:iso(r.ts)});
 const fromRow=x=>({id:x.id,by:x.user_id,line:x.line_id,code:x.station_code,st:x.station_name,stEn:x.station_en||'',shop:x.shop,menu:x.menu||'',
   price:x.price==null?null:+x.price,pm:x.price_mode||'pp',ppl:x.people,exit:x.exit_label||'',walk:x.walk_min,stars:x.stars||0,tags:x.tags||[],
-  note:x.note||'',photos:x.photos||[],mission:x.mission||'',r:x.tilt||0,ts:Date.parse(x.created_at)});
+  note:x.note||'',photos:x.photos||[],mission:x.mission||'',r:x.tilt||0,place:x.place_id||null,plat:x.place_lat,plng:x.place_lng,ts:Date.parse(x.created_at)});
 const tripRow=t=>({id:t.id,line_id:t.line,station_code:t.code,station_name:t.st,roll:t.roll,from_name:t.from||null,vals:t.vals||[],path:t.path||[],
   mission:t.mission||null,budget:t.budget==null?null:t.budget,kind:t.kind==='pin'?'pin':'roll',group_id:t.group||null,created_at:iso(t.ts)});
 const tripFrom=x=>({id:x.id,by:x.user_id,ts:Date.parse(x.created_at),line:x.line_id,code:x.station_code,st:x.station_name,roll:x.roll,from:x.from_name||'',
@@ -25,6 +25,8 @@ async function loadReviews(){const my=++seq;const {data,error}=await sb.from('re
 async function loadTrips(){if(!me){cbs.onTrips(null);return}const {data,error}=await sb.from('trips').select('*').order('created_at',{ascending:false}).limit(800);
   if(error)return;cbs.onTrips((data||[]).map(tripFrom))}
 let admin=false,repTimer=null,gTimer=null;
+const placeFrom=x=>({id:x.id,name:x.name,lat:x.lat,lng:x.lng,line:x.line_id,code:x.station_code,photo:x.photo||null,status:x.status,by:x.created_by,ts:Date.parse(x.created_at)});
+async function loadPlaces(){if(!sb)return;const {data,error}=await sb.from('places').select('*').order('created_at',{ascending:false}).limit(3000);if(error)return;cbs.onPlaces&&cbs.onPlaces((data||[]).map(placeFrom))}
 async function loadGroups(){if(!me){cbs.onGroups&&cbs.onGroups([]);return}
   const {data:mm,error}=await sb.from('trip_members').select('group_id').eq('user_id',me.id);if(error)return;
   const ids=(mm||[]).map(x=>x.group_id);if(!ids.length){cbs.onGroups&&cbs.onGroups([]);return}
@@ -34,7 +36,7 @@ async function loadGroups(){if(!me){cbs.onGroups&&cbs.onGroups([]);return}
 function gErr(error){const e=fail(error);if(/ไม่พบทริป/.test(error.message||''))e.code='notfound';else if(/เต็ม/.test(error.message||''))e.code='full';return e}
 async function setUser(u){me=u||null;A.signedIn=!!me;const md=(me&&me.user_metadata)||{};admin=false;
   if(me){try{const {data}=await sb.from('profiles').select('role').eq('id',me.id).maybeSingle();admin=!!data&&data.role==='admin'}catch(e){}}
-  cbs.onMe(me?{id:me.id,name:md.full_name||md.name||'',owner:false,admin}:{id:null,name:'',owner:false,admin:false});await loadTrips();await loadGroups();
+  cbs.onMe(me?{id:me.id,name:md.full_name||md.name||'',owner:false,admin}:{id:null,name:'',owner:false,admin:false});await loadTrips();await loadGroups();await loadPlaces();
   clearInterval(gTimer);if(me)gTimer=setInterval(()=>{loadTrips();loadGroups()},20000);
   clearInterval(repTimer);if(admin){await loadReports();repTimer=setInterval(loadReports,30000)}else cbs.onReports([])}
 async function loadReports(){if(!admin)return;const {data,error}=await sb.from('reports').select('*').order('created_at',{ascending:false}).limit(300);if(error)return;
@@ -45,7 +47,7 @@ async start(cb){cbs=cb;
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
   const {data:{session}}=await sb.auth.getSession();await setUser(session&&session.user);
   sb.auth.onAuthStateChange((_e,s)=>{const u=s&&s.user;if((u&&u.id)!==(me&&me.id))setUser(u)});
-  await loadReviews();
+  await loadReviews();if(!me)loadPlaces();setInterval(loadPlaces,60000);
   sb.channel('reviews-live').on('postgres_changes',{event:'*',schema:'public',table:'reviews'},()=>{clearTimeout(timer);timer=setTimeout(loadReviews,300)}).subscribe();
   setInterval(loadReviews,30000);
   return true},
@@ -65,6 +67,9 @@ async createGroup(o){need();const {data,error}=await sb.rpc('create_trip_group',
 async joinGroup(code,o){need();const {data,error}=await sb.rpc('join_trip_group',{p_code:code,p_nick:o.nick||'',p_face:o.face||null,p_ch:o.ch||0});if(error)throw gErr(error);await loadGroups();await loadTrips();return data},
 async updateMember(gid,o){if(!me)return;const {error}=await sb.from('trip_members').update({nick:o.nick,face:o.face||null,ch:o.ch||0}).eq('group_id',gid).eq('user_id',me.id);if(error)throw fail(error);await loadGroups()},
 async leaveGroup(gid){need();const {error}=await sb.from('trip_members').delete().eq('group_id',gid).eq('user_id',me.id);if(error)throw fail(error);await loadGroups()},
+async addPlace(p){need();const {error}=await sb.from('places').insert({id:p.id,name:p.name,lat:p.lat,lng:p.lng,line_id:p.line,station_code:p.code,photo:/^https:\/\//.test(p.photo||'')?p.photo:null});if(error){const e=fail(error);if(/วันละ/.test(error.message||''))e.code='limit';throw e}await loadPlaces()},
+async setPlaceStatus(id,status){const {error}=await sb.from('places').update({status}).eq('id',id);if(error)throw fail(error);await loadPlaces()},
+async deletePlace(id){const {error}=await sb.from('places').delete().eq('id',id);if(error)throw fail(error);await loadPlaces()},
 async refreshGroups(){if(!me)return;await loadTrips();await loadGroups()},
 async saveFile(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return {status:'saved'}},
 async signIn(){if(!sb){const e=new Error('ยังไม่ได้เชื่อม Supabase');e.code='nosb';throw e}const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error},

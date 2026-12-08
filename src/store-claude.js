@@ -1,6 +1,6 @@
 /*STORE-START*/
 /* Store: ตัวเชื่อมข้อมูล (เวอร์ชัน claude.ai artifact) — เวอร์ชัน Supabase ใช้ src/store-supabase.js แทนบล็อกนี้ */
-const Store=(()=>{let db=null,assets=null,user=null,dl=null,samp=null,meId=null,GS=[],MS=[],gcb=null;
+const Store=(()=>{let isOwner=false,db=null,assets=null,user=null,dl=null,samp=null,meId=null,GS=[],MS=[],gcb=null;
 const pushG=()=>{if(!gcb)return;const ids=new Set(MS.filter(m=>m.uid===meId).map(m=>m.group));gcb(GS.filter(g=>ids.has(g.id)).map(g=>({id:g.id,name:g.name,owner:g.owner,ts:g.ts,members:MS.filter(m=>m.group===g.id).sort((a,b)=>(a.ts||0)-(b.ts||0)).map(m=>({uid:m.uid,nick:m.nick,face:m.face||null,ch:m.ch||0}))})))};
 const GA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',normCode=c=>{c=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length===9&&c.startsWith('TOY'))c=c.slice(3);return c};
 const A={name:'claude',canSignIn:false,canSave:false,canGroup:false,signedIn:false,
@@ -20,6 +20,7 @@ async start(cb){
   gcb=cb.onGroups;A.canGroup=!!meId;
   db.collection('groups').onSnapshot(s=>{GS=s.docs.map(d=>({...d.data(),id:d.id}));pushG()},()=>{});
   db.collection('members').onSnapshot(s=>{MS=s.docs.map(d=>d.data());pushG()},()=>{});
+  db.collection('places').onSnapshot(s=>cb.onPlaces&&cb.onPlaces(s.docs.map(d=>({...d.data(),id:d.id})).filter(x=>x.status==='approved'||x.by===meId||owner)),()=>{});isOwner=owner;
   if(owner)db.collection('reports').onSnapshot(s=>cb.onReports(s.docs.map(d=>({...d.data(),id:d.id}))),()=>{});
   return true},
 async saveReview(r){await db.collection('reviews').doc(r.id).set(r)},
@@ -38,6 +39,9 @@ async joinGroup(c,o){if(!db||!meId)throw {code:'auth'};const code=normCode(c);co
 async updateMember(gid,o){if(!db||!meId)return;const old=MS.find(m=>m.group===gid&&m.uid===meId);if(!old)return;await db.collection('members').doc(gid+'_'+meId).set({...old,nick:String(o.nick||old.nick).slice(0,20),face:o.face||null,ch:o.ch||0})},
 async leaveGroup(gid){if(!db||!meId)return;await db.collection('members').doc(gid+'_'+meId).delete()},
 async refreshGroups(){},
+async addPlace(p){if(!db||!meId)throw {code:'auth'};await db.collection('places').doc(p.id).set({name:String(p.name).slice(0,80),lat:+p.lat,lng:+p.lng,line:p.line,code:p.code,photo:p.photo||null,status:isOwner?'approved':'pending',by:meId,ts:Date.now()})},
+async setPlaceStatus(id,status){if(!db||!isOwner)return;const s=await db.collection('places').doc(id).get();if(s.exists)await db.collection('places').doc(id).set({...s.data(),status})},
+async deletePlace(id){if(db)await db.collection('places').doc(id).delete()},
 async saveFile(blob,name){if(!dl)throw {code:'unavailable'};return dl.save({filename:name,data:blob})},
 async signIn(){},async signOut(){}};
 return A})();

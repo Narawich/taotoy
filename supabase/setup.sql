@@ -233,6 +233,75 @@ drop policy if exists "trips: update own" on public.trips;
 create policy "trips: update own" on public.trips for update to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid() and (group_id is null or public.is_trip_owner(group_id)));
 
+-- ---------- ร้านในแผนที่ย่านสถานี ----------
+-- ร้านจาก OpenStreetMap ไม่ต้องเก็บที่นี่ (รีวิวเก็บแค่ place_id เช่น osm:n123)
+-- ตารางนี้เก็บเฉพาะร้านที่ผู้เล่นปักเอง: รอตรวจ → แอดมินอนุมัติแล้วถึงขึ้นแผนที่ให้ทุกคนเห็น
+create table if not exists public.places (
+  id text primary key check (id ~ '^u:[a-z0-9]{6,24}$'),
+  name text not null check (char_length(btrim(name)) between 2 and 80),
+  lat double precision not null check (lat between 13.3 and 14.4),
+  lng double precision not null check (lng between 100.1 and 101.1),
+  line_id text not null check (char_length(line_id) <= 16),
+  station_code text not null check (char_length(station_code) <= 8),
+  photo text check (photo is null or (photo like 'https://%' and char_length(photo) <= 500)),
+  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  created_by uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  reviewed_at timestamptz
+);
+create index if not exists places_station on public.places (line_id, station_code);
+create index if not exists places_status on public.places (status, created_at desc);
+
+-- เพื่อนร่วมทริปเห็นร้านรอตรวจของกันและกัน
+create or replace function public.shares_trip(u uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.trip_members a join public.trip_members b on a.group_id = b.group_id
+                 where a.user_id = auth.uid() and b.user_id = u)
+$$;
+grant execute on function public.shares_trip(uuid) to authenticated;
+
+-- กันปักรัว: คนทั่วไปวันละ 3 ร้าน · แอดมินปักแล้วอนุมัติทันที · คนทั่วไปตั้งสถานะเองไม่ได้
+create or replace function public.places_before() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    new.created_by := auth.uid(); new.created_at := now();
+    if public.is_admin() then new.status := 'approved'; new.reviewed_at := now();
+    else
+      new.status := 'pending'; new.reviewed_at := null;
+      if (select count(*) from public.places where created_by = auth.uid() and created_at > now() - interval '1 day') >= 3 then
+        raise exception 'ปักร้านใหม่ได้วันละ 3 ร้าน'; end if;
+    end if;
+  else
+    if not public.is_admin() then raise exception 'แก้ได้เฉพาะแอดมิน'; end if;
+    new.created_by := old.created_by; new.created_at := old.created_at;
+    if new.status is distinct from old.status then new.reviewed_at := now(); end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists places_guard on public.places;
+create trigger places_guard before insert or update on public.places for each row execute function public.places_before();
+
+alter table public.places enable row level security;
+drop policy if exists "places: read" on public.places;
+create policy "places: read" on public.places for select to anon, authenticated
+  using (status = 'approved' or created_by = auth.uid() or public.is_admin() or (status = 'pending' and public.shares_trip(created_by)));
+drop policy if exists "places: insert" on public.places;
+create policy "places: insert" on public.places for insert to authenticated with check (created_by = auth.uid());
+drop policy if exists "places: admin update" on public.places;
+create policy "places: admin update" on public.places for update to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "places: delete" on public.places;
+create policy "places: delete" on public.places for delete to authenticated
+  using (public.is_admin() or (created_by = auth.uid() and status = 'pending'));
+grant select on public.places to anon, authenticated;
+grant insert, update, delete on public.places to authenticated;
+
+-- รีวิวผูกกับร้านในแผนที่ได้ (ไม่บังคับ รีวิวเก่ายังใช้ได้)
+alter table public.reviews add column if not exists place_id text check (place_id is null or place_id ~ '^(osm:[nwr][0-9]{1,15}|u:[a-z0-9]{6,24})$');
+alter table public.reviews add column if not exists place_lat double precision check (place_lat is null or place_lat between 13.3 and 14.4);
+alter table public.reviews add column if not exists place_lng double precision check (place_lng is null or place_lng between 100.1 and 101.1);
+create index if not exists reviews_place on public.reviews (place_id) where place_id is not null;
+
 -- ---------- รายงานรีวิว (AI/ระบบ/ผู้ใช้ รายงาน → แอดมินตรวจ) ----------
 create table if not exists public.reports (
   id text primary key check (char_length(id) between 1 and 160),

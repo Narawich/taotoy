@@ -127,7 +127,7 @@ img.gav{border-width:2.5px;border-style:solid}
     <div class="arrow">
       <button class="tcard" id="budBtn" aria-label="งบวันนี้ แตะเพื่อตั้งค่า"><i class="chipi"></i><small>บัตรงบวันนี้</small><b id="msBud"></b><span id="budLbl"></span></button>
       <div class="acol"><button class="yel" id="aWrite"><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>เขียนรีวิว</button>
-        <button id="aStation"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="aStLbl">ร้านรอบสถานี</span></button></div>
+        <button id="aStation"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="aStLbl">แผนที่ร้าน</span></button></div>
     </div>
   </div>
   <button class="tray" id="rollBtn" aria-label="ทอยลูกเต๋า"><span class="dice" id="dice"></span><span class="tt"><b id="rollLbl">แตะเพื่อทอย</b><span class="res" id="result"></span></span></button>
@@ -255,7 +255,7 @@ img.gav{border-width:2.5px;border-style:solid}
 
 <div class="sheet" id="shSt" role="dialog" aria-labelledby="stTitle"><div class="sh"><span class="sgc" id="stBadge" style="min-width:48px;height:48px;font-size:17px"></span><div style="flex:1"><h3 id="stTitle"></h3><div class="small" id="stCode"></div></div><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sb"><button class="wbtn" id="stWrite">+ เขียนรีวิวสถานีนี้</button>
-  <div class="small">หาร้านรอบสถานี</div><div class="links" id="stLinks"></div>
+  <button id="stArea" style="width:100%;margin:0 0 10px">แผนที่ร้านรอบสถานี</button><div class="small">หาร้านรอบสถานี</div><div class="links" id="stLinks"></div>
   <button id="stMove" style="width:100%;margin-bottom:14px">ปักหมุด วาร์ปตัวละครมาสถานีนี้</button>
   <div class="small" id="stCount" style="margin-bottom:8px"></div><div class="wall" id="stWall"></div></div></div>
 
@@ -356,7 +356,7 @@ img.gav{border-width:2.5px;border-style:solid}
   <div class="sb"><p style="margin:0 0 12px">ลบการทอยและปักหมุดของคุณวันนี้ แล้วเริ่มงบใหม่ รีวิวที่โพสต์ไปแล้วยังอยู่ให้คนอื่นดู</p><ul class="rsum" id="rsList"></ul><label class="rschk"><input type="checkbox" id="rsRv"> ลบรีวิวที่ฉันโพสต์วันนี้ด้วย (ใช้กับข้อมูลทดสอบ)</label>
   <div class="save"><button type="button" data-close>ยกเลิก</button><button type="button" class="primary" id="rsGo" style="background:#e4002b;color:#fff">ลบข้อมูลวันนี้</button></div><p class="small" id="rsMsg" role="status"></p></div></div>
 
-<div class="sheet top" id="shAdmin" role="dialog" aria-label="รีวิวที่ถูกรายงาน"><div class="sh"><h3>รีวิวที่ถูกรายงาน</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<div class="sheet top" id="shAdmin" role="dialog" aria-label="รีวิวที่ถูกรายงาน"><div class="sh"><h3>งานแอดมิน</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sb"><div id="admList"></div></div></div>
 
 <div class="sheet top" id="shLogin" role="dialog" aria-labelledby="lgTitle"><div class="sh"><h3 id="lgTitle">เข้าสู่ระบบก่อนโพสต์รีวิว</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -404,8 +404,8 @@ img.gav{border-width:2.5px;border-style:solid}
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
     <span class="small" id="toolMsg" role="status"></span>
   </div>
-  <p class="small">เวอร์ชัน 2.7 · ทริปกับเพื่อน</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
-  <p class="small">แผนที่เป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
+  <p class="small">เวอร์ชัน 2.8 · แผนที่ร้านรอบสถานี</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
+  <p class="small">แผนที่ร้าน: © ผู้ร่วมพัฒนา OpenStreetMap · แผนที่รถไฟเป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
 
 
 <style>
@@ -447,6 +447,7 @@ img.gav{border-width:2.5px;border-style:solid}
 <form class="sheet top" id="shForm" role="dialog" aria-labelledby="fmTitle"><div class="sh"><div style="flex:1"><h3 id="fmTitle">รีวิวร้านรอบสถานี</h3><div class="small" id="fmSub"></div></div><button type="button" class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sb"><div class="fg">
     <label class="full">ชื่อร้าน<input id="fShop" required maxlength="80" placeholder="เช่น ข้าวมันไก่ป้าแดง"></label>
+    <div class="full fplace" id="fPlace" hidden></div>
     <div class="full"><div class="thumbs" id="fThumbs"></div><input id="fFile" type="file" accept="image/*" multiple hidden><div class="small" id="fUp"></div></div>
     <div class="full"><div class="starpick" id="fStars"></div></div>
     <label class="full">เมนูที่สั่ง<textarea id="fMenu" class="menubox" maxlength="500" placeholder="ใส่ได้หลายเมนู บรรทัดละเมนู เช่น&#10;ข้าวมันไก่ผสม&#10;ซุปฟัก&#10;น้ำจับเลี้ยง"></textarea></label>
@@ -464,6 +465,49 @@ img.gav{border-width:2.5px;border-style:solid}
     <label>สถานี<select id="fSt"></select></label>
   </div>
   <div class="save"><button type="button" data-close>ยกเลิก</button><button type="submit" class="primary" id="fSave">แปะโพสต์อิท</button></div></div></form>
+<style>
+.area{position:absolute;left:0;right:0;top:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:8;background:var(--bg);display:none}
+.area.show{display:block}
+#arMap{position:absolute;inset:0;background:#e9e6df}
+.artop{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;z-index:1100;display:flex;gap:8px;align-items:center}
+.arttl{flex:1;min-height:50px;display:flex;align-items:center;gap:10px;background:var(--bg);box-shadow:var(--sh);border-radius:16px;padding:0 12px;min-width:0}
+.arttl .sgc{min-width:40px;height:36px;font-size:14px;border-radius:9px}
+.arttl div{display:grid;line-height:1.15;min-width:0}.arttl b{font:500 17px Mitr,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.arttl span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.archips{position:absolute;top:calc(68px + env(safe-area-inset-top));left:10px;right:10px;z-index:1100;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.archips button{flex:none;min-height:34px;padding:0 12px;border-radius:999px;font-size:13px;background:var(--bg);box-shadow:var(--sh);border:0}
+.archips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.aradd{position:absolute;right:10px;bottom:14px;z-index:1100;min-height:48px;border-radius:999px;padding:0 16px;background:#ffd84a;color:#141414;border:0;font-weight:600;box-shadow:var(--sh)}
+.area:has(.arcard:not([hidden])) .aradd{display:none}
+.armsg{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:1100;background:var(--bg);box-shadow:var(--sh);border-radius:16px;padding:14px 16px;text-align:center;max-width:82%;font-size:15px}
+.armsg:empty{display:none}.armsg button{margin-top:10px}
+.arcard{position:absolute;left:10px;right:10px;bottom:10px;z-index:1150;background:var(--bg);border-radius:20px;box-shadow:0 10px 34px rgba(0,0,0,.28);padding:14px;max-height:62%;overflow:auto}
+.arcard h3{margin:0;font:500 20px/1.2 Mitr,sans-serif;padding-right:36px}
+.arcard .x{position:absolute;top:8px;right:8px}
+.arcard .meta{font-size:13px;color:var(--mute);margin:2px 0 8px}
+.arcard .gst{font-size:14px;margin-bottom:10px}.arcard .gst b{color:#c2410c}
+.arcard .row{display:flex;gap:8px;flex-wrap:wrap}.arcard .row>*{flex:1;min-width:120px}
+.arcard .pend{background:var(--card);border-radius:10px;padding:6px 10px;font-size:13px;margin-bottom:8px}
+.arcard img.pph{width:100%;max-height:150px;object-fit:cover;border-radius:12px;margin-bottom:8px}
+.arcard label{display:grid;gap:4px;font-size:14px;color:var(--mute);margin-bottom:8px}
+.arcard input[type=text]{min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0 12px;font-size:16px;color:var(--ink)}
+.pmk{background:#ffd84a;color:#141414;border:2px solid #141414;border-radius:8px;font:600 12px/1 Mitr,sans-serif;padding:3px 5px;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.35);transform:translate(-50%,-100%) rotate(-3deg);display:inline-block}
+.pmk.pd{background:#d4d4cf;border-style:dashed}
+.stmk{background:var(--c);color:#fff;font:600 13px/1 Mitr,sans-serif;padding:6px 7px;border-radius:8px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transform:translate(-50%,-50%);display:inline-block;white-space:nowrap}
+.pinmk{font-size:0;width:30px;height:42px;transform:translate(-50%,-100%)}
+.plab{background:rgba(255,255,255,.88)!important;border:0!important;box-shadow:none!important;padding:1px 5px!important;font:500 12px 'IBM Plex Sans Thai',sans-serif!important;color:#222!important;border-radius:6px!important}.plab::before{display:none}
+.area.zlo .plab{display:none}
+.leaflet-div-icon{background:none!important;border:0!important}
+.fplace{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:10px;padding:6px 10px;font-size:14px}.fplace b{flex:1;font-weight:500}.fplace button{min-height:30px;padding:0 10px;font-size:13px}
+</style>
+<div class="area" id="area" role="dialog" aria-label="แผนที่ร้านรอบสถานี">
+  <div id="arMap"></div>
+  <div class="artop"><button class="fab" id="arBack" aria-label="กลับแผนที่รถไฟ"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="arttl"><span class="sgc" id="arCode"></span><div><b id="arTitle"></b><span id="arSub"></span></div></div><button class="fab" id="arMe" aria-label="ตำแหน่งของฉัน"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
+  <div class="archips" id="arChips"></div>
+  <div class="armsg" id="arMsg" role="status"></div>
+  <button class="aradd" id="arAdd">+ ร้านไม่มีในแผนที่</button>
+  <div class="arcard" id="arCard" hidden></div>
+  <input type="file" id="arFile" accept="image/*" capture="environment" hidden>
+</div>
 <div class="toast" id="toast" role="status"></div>
 <div class="negpop" id="negPop" role="status"><b>ภารกิจติดลบ!</b><span id="negAmt"></span><small id="negSub"></small></div>
 <div class="lbx" id="lb" role="dialog" aria-label="ดูรูป"><img id="lbImg" alt=""></div>
@@ -532,10 +576,10 @@ const iso=ts=>new Date(ts||Date.now()).toISOString();
 const toRow=r=>({id:r.id,line_id:r.line,station_code:r.code,station_name:r.st,station_en:r.stEn||null,shop:r.shop,menu:r.menu||null,
   price:r.price==null?null:r.price,price_mode:r.pm==='total'?'total':'pp',people:r.pm==='total'?(r.ppl||1):null,exit_label:r.exit||null,
   walk_min:r.walk==null?null:r.walk,stars:r.stars||0,tags:r.tags||[],note:r.note||null,photos:(r.photos||[]).filter(u=>/^https:\/\//.test(u)).slice(0,4),
-  mission:r.mission||null,tilt:r.r||0,created_at:iso(r.ts)});
+  mission:r.mission||null,tilt:r.r||0,place_id:r.place||null,place_lat:r.place?r.plat??null:null,place_lng:r.place?r.plng??null:null,created_at:iso(r.ts)});
 const fromRow=x=>({id:x.id,by:x.user_id,line:x.line_id,code:x.station_code,st:x.station_name,stEn:x.station_en||'',shop:x.shop,menu:x.menu||'',
   price:x.price==null?null:+x.price,pm:x.price_mode||'pp',ppl:x.people,exit:x.exit_label||'',walk:x.walk_min,stars:x.stars||0,tags:x.tags||[],
-  note:x.note||'',photos:x.photos||[],mission:x.mission||'',r:x.tilt||0,ts:Date.parse(x.created_at)});
+  note:x.note||'',photos:x.photos||[],mission:x.mission||'',r:x.tilt||0,place:x.place_id||null,plat:x.place_lat,plng:x.place_lng,ts:Date.parse(x.created_at)});
 const tripRow=t=>({id:t.id,line_id:t.line,station_code:t.code,station_name:t.st,roll:t.roll,from_name:t.from||null,vals:t.vals||[],path:t.path||[],
   mission:t.mission||null,budget:t.budget==null?null:t.budget,kind:t.kind==='pin'?'pin':'roll',group_id:t.group||null,created_at:iso(t.ts)});
 const tripFrom=x=>({id:x.id,by:x.user_id,ts:Date.parse(x.created_at),line:x.line_id,code:x.station_code,st:x.station_name,roll:x.roll,from:x.from_name||'',
@@ -548,6 +592,8 @@ async function loadReviews(){const my=++seq;const {data,error}=await sb.from('re
 async function loadTrips(){if(!me){cbs.onTrips(null);return}const {data,error}=await sb.from('trips').select('*').order('created_at',{ascending:false}).limit(800);
   if(error)return;cbs.onTrips((data||[]).map(tripFrom))}
 let admin=false,repTimer=null,gTimer=null;
+const placeFrom=x=>({id:x.id,name:x.name,lat:x.lat,lng:x.lng,line:x.line_id,code:x.station_code,photo:x.photo||null,status:x.status,by:x.created_by,ts:Date.parse(x.created_at)});
+async function loadPlaces(){if(!sb)return;const {data,error}=await sb.from('places').select('*').order('created_at',{ascending:false}).limit(3000);if(error)return;cbs.onPlaces&&cbs.onPlaces((data||[]).map(placeFrom))}
 async function loadGroups(){if(!me){cbs.onGroups&&cbs.onGroups([]);return}
   const {data:mm,error}=await sb.from('trip_members').select('group_id').eq('user_id',me.id);if(error)return;
   const ids=(mm||[]).map(x=>x.group_id);if(!ids.length){cbs.onGroups&&cbs.onGroups([]);return}
@@ -557,7 +603,7 @@ async function loadGroups(){if(!me){cbs.onGroups&&cbs.onGroups([]);return}
 function gErr(error){const e=fail(error);if(/ไม่พบทริป/.test(error.message||''))e.code='notfound';else if(/เต็ม/.test(error.message||''))e.code='full';return e}
 async function setUser(u){me=u||null;A.signedIn=!!me;const md=(me&&me.user_metadata)||{};admin=false;
   if(me){try{const {data}=await sb.from('profiles').select('role').eq('id',me.id).maybeSingle();admin=!!data&&data.role==='admin'}catch(e){}}
-  cbs.onMe(me?{id:me.id,name:md.full_name||md.name||'',owner:false,admin}:{id:null,name:'',owner:false,admin:false});await loadTrips();await loadGroups();
+  cbs.onMe(me?{id:me.id,name:md.full_name||md.name||'',owner:false,admin}:{id:null,name:'',owner:false,admin:false});await loadTrips();await loadGroups();await loadPlaces();
   clearInterval(gTimer);if(me)gTimer=setInterval(()=>{loadTrips();loadGroups()},20000);
   clearInterval(repTimer);if(admin){await loadReports();repTimer=setInterval(loadReports,30000)}else cbs.onReports([])}
 async function loadReports(){if(!admin)return;const {data,error}=await sb.from('reports').select('*').order('created_at',{ascending:false}).limit(300);if(error)return;
@@ -568,7 +614,7 @@ async start(cb){cbs=cb;
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
   const {data:{session}}=await sb.auth.getSession();await setUser(session&&session.user);
   sb.auth.onAuthStateChange((_e,s)=>{const u=s&&s.user;if((u&&u.id)!==(me&&me.id))setUser(u)});
-  await loadReviews();
+  await loadReviews();if(!me)loadPlaces();setInterval(loadPlaces,60000);
   sb.channel('reviews-live').on('postgres_changes',{event:'*',schema:'public',table:'reviews'},()=>{clearTimeout(timer);timer=setTimeout(loadReviews,300)}).subscribe();
   setInterval(loadReviews,30000);
   return true},
@@ -588,6 +634,9 @@ async createGroup(o){need();const {data,error}=await sb.rpc('create_trip_group',
 async joinGroup(code,o){need();const {data,error}=await sb.rpc('join_trip_group',{p_code:code,p_nick:o.nick||'',p_face:o.face||null,p_ch:o.ch||0});if(error)throw gErr(error);await loadGroups();await loadTrips();return data},
 async updateMember(gid,o){if(!me)return;const {error}=await sb.from('trip_members').update({nick:o.nick,face:o.face||null,ch:o.ch||0}).eq('group_id',gid).eq('user_id',me.id);if(error)throw fail(error);await loadGroups()},
 async leaveGroup(gid){need();const {error}=await sb.from('trip_members').delete().eq('group_id',gid).eq('user_id',me.id);if(error)throw fail(error);await loadGroups()},
+async addPlace(p){need();const {error}=await sb.from('places').insert({id:p.id,name:p.name,lat:p.lat,lng:p.lng,line_id:p.line,station_code:p.code,photo:/^https:\/\//.test(p.photo||'')?p.photo:null});if(error){const e=fail(error);if(/วันละ/.test(error.message||''))e.code='limit';throw e}await loadPlaces()},
+async setPlaceStatus(id,status){const {error}=await sb.from('places').update({status}).eq('id',id);if(error)throw fail(error);await loadPlaces()},
+async deletePlace(id){const {error}=await sb.from('places').delete().eq('id',id);if(error)throw fail(error);await loadPlaces()},
 async refreshGroups(){if(!me)return;await loadTrips();await loadGroups()},
 async saveFile(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return {status:'saved'}},
 async signIn(){if(!sb){const e=new Error('ยังไม่ได้เชื่อม Supabase');e.code='nosb';throw e}const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error},
@@ -599,7 +648,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&
 const okUrl=u=>typeof u==='string'&&(u.startsWith('https://')||u.startsWith('/_blob/')||u.startsWith('data:image/'));
 const K='bkkrail.v1';
 let S={line:'suk',pos:null,dice:2,dir:'rand',start:'mid',edge:'bounce',ch:0,snd:1,last:null,mission:null,bud:'rand',bMin:50,bMax:300,bFix:150,mis:1};
-let reviews=[],trips=[],GROUPS={};
+let reviews=[],trips=[],GROUPS={},PLACES=[];
 try{const o=JSON.parse(localStorage.getItem(K)||'{}');Object.assign(S,o.S||{});reviews=o.reviews||[];trips=o.trips||[]}catch(e){}
 let online=false,tripsRemote=false;
 const saveLocal=()=>{try{localStorage.setItem(K,JSON.stringify({S,reviews:online?[]:reviews,trips:tripsRemote?[]:trips}))}catch(e){}};
@@ -624,9 +673,9 @@ function hideSheet(id){const el=$(id);el.classList.remove('show');open=open.filt
 function hideTop(){if(open.length)hideSheet(open[open.length-1])}
 $('scrim').addEventListener('click',hideTop);
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>hideSheet(b.closest('.sheet').id)));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('lb').classList.contains('show'))$('lb').classList.remove('show');else hideTop()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('lb').classList.contains('show'))$('lb').classList.remove('show');else if(open.length)hideTop();else if(areaOpen())closeArea()}});
 function setTab(t){document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.t===t)))}
-$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;[...open].forEach(id=>{$(id).classList.remove('show')});open=[];$('scrim').classList.remove('show');setTab(t);if(t==='reviews'){renderWall();showSheet('shRv')}if(t==='pass'){renderPass();showSheet('shPass')}if(t==='set')showSheet('shSet');if(t==='clip')openPicker()});
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;[...open].forEach(id=>{$(id).classList.remove('show')});open=[];$('scrim').classList.remove('show');setTab(t);if(t==='map'&&areaOpen())closeArea();if(t==='reviews'){renderWall();showSheet('shRv')}if(t==='pass'){renderPass();showSheet('shPass')}if(t==='set')showSheet('shSet');if(t==='clip')openPicker()});
 
 /* line */
 function setLineColor(){const l=L();document.documentElement.style.setProperty('--lc',l.c);document.documentElement.style.setProperty('--lci',l.id==='yellow'?'#141414':'#fff');$('lineSys').textContent=l.sys;$('lineName').textContent=l.name;$('lineEnds').textContent=`${l.s[0].t} ↔ ${l.s[l.s.length-1].t} · ${l.s.length} สถานี`}
@@ -679,10 +728,10 @@ function drawMission(){const m=S.mission||{};$('misRow').hidden=!S.mis||!m.m;$('
 function showNeg(rem,b){$('negAmt').textContent=baht(rem);$('negSub').textContent=`ใช้เกินงบวันนี้ (${b} ฿) ไปแล้ว เล่นต่อได้ แต่คลิปจะขึ้นว่าติดลบ`;const e=$('negPop');e.classList.remove('show');void e.offsetWidth;e.classList.add('show');beep(330,.25,.12);setTimeout(()=>beep(220,.4,.12),260);clearTimeout(showNeg.t);showNeg.t=setTimeout(()=>e.classList.remove('show'),2800)}
 function newMission(){S.mission={m:S.mis?MISSIONS[Math.floor(Math.random()*MISSIONS.length)]:'',b:todayBud(true)};if(S.last){S.last.mission=S.mission.m;S.last.budget=S.mission.b}drawMission();saveLocal()}
 function drawSign(){const l=L(),s=l.s[S.pos];if(!s)return;$('sgCode').textContent=s.c;$('arName').textContent=s.t;$('arEn').textContent=`${s.e} · ${l.name}`}
-function arrive(){const l=L(),s=l.s[S.pos];drawSign();if(!S.mission)newMission();drawMission();const n=reviewedSet(l.id)[s.c]||0;$('aStLbl').textContent=n?`รีวิว ${n} ร้าน`:'ร้านรอบสถานี';showDock(true);setTimeout(()=>centerNet(),40)}
+function arrive(){const l=L(),s=l.s[S.pos];drawSign();if(!S.mission)newMission();drawMission();const n=reviewedSet(l.id)[s.c]||0;$('aStLbl').textContent=n?`แผนที่ร้าน · ${n} รีวิว`:'แผนที่ร้านรอบ ๆ';showDock(true);setTimeout(()=>centerNet(),40)}
 $('rollBtn').addEventListener('click',roll);$('msNew').addEventListener('click',()=>{if(!S.mission)return newMission();S.mission.m=MISSIONS[Math.floor(Math.random()*MISSIONS.length)];if(S.last)S.last.mission=S.mission.m;drawMission();saveLocal()});$('budBtn').addEventListener('click',()=>{setTab('set');showSheet('shSet')});
 $('aWrite').addEventListener('click',()=>writeGate(S.line,S.pos));
-$('aStation').addEventListener('click',()=>openStation(S.line,S.pos));
+$('aStation').addEventListener('click',()=>openArea(S.line,S.pos));
 const realTrip=t=>(t.vals&&t.vals.length)||t.kind==='pin';
 function tripRevs(t,key){const g=groupOfTrip(t),who=g?new Set(g.members.map(m=>m.uid)):null;return reviews.filter(r=>dayKey(r.ts)===key&&(who?(who.has(r.by)||(!r.by&&mine(r))):mine(r))&&r.line===t.line&&r.code===t.code&&r.ts>=t.ts-1000).sort((a,b)=>a.ts-b.ts)}
 function dayItems(key){const tt=trips.filter(t=>dayKey(t.ts)===key&&realTrip(t)&&myTrip(t)).sort((a,b)=>a.ts-b.ts);return tt.map(t=>({trip:t,revs:tripRevs(t,key)}))}
@@ -711,12 +760,12 @@ $('cpList').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){cons
 $('cpMake').addEventListener('click',()=>{const key=keyFromIso($('cpDate').value),items=dayItems(key);const sel=cpOrder.map(id=>items.find(it=>it.trip.id===id)).filter(Boolean).map(it=>({trip:it.trip,revs:it.revs.slice(0,groupOfTrip(it.trip)?6:3)}));if(!sel.length)return;hideSheet('shClip');openStory({key,items:sel})});
 
 /* station sheet */
-function openStation(lid,i){view={lid,i};const l=LBY[lid],s=l.s[i];$('stBadge').textContent=s.c;$('stBadge').style.background=l.c;$('stBadge').style.color=l.id==='yellow'?'#141414':'#fff';$('stCode').textContent=`${s.e} · ${l.name}`;$('stTitle').textContent=s.t;
+function openStation(lid,i,place){view={lid,i,place:place||null};const l=LBY[lid],s=l.s[i];$('stBadge').textContent=s.c;$('stBadge').style.background=l.c;$('stBadge').style.color=l.id==='yellow'?'#141414':'#fff';$('stCode').textContent=`${s.e} · ${l.name}`;$('stTitle').textContent=s.t;
 const q=encodeURIComponent(`ร้านอาหาร ใกล้ สถานี${s.t} ${l.sys}`),q2=encodeURIComponent(`#สถานี${s.t.replace(/[\s.]/g,'')} #ของกิน`);
 $('stLinks').innerHTML=`<a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Google Maps</a><a href="https://www.tiktok.com/search?q=${q2}" target="_blank" rel="noopener">TikTok #สถานี${esc(s.t.replace(/[\s.]/g,''))} #ของกิน</a>`;
 $('stMove').hidden=(lid===S.line&&i===S.pos)||isFollower();renderStWall();showSheet('shSt')}
-function renderStWall(){if(!view)return;const s=LBY[view.lid].s[view.i];const list=reviews.filter(r=>r.line===view.lid&&r.code===s.c).sort((a,b)=>(b.ts||0)-(a.ts||0));$('stCount').textContent=list.length?`รีวิว ${list.length} ร้านที่สถานีนี้`:'';setTimeout(whoRefresh,0);$('stWall').innerHTML=list.length?list.map(piHTML).join(''):'<div class="empty">ยังไม่มีรีวิวที่สถานีนี้ เป็นคนแรกเลย</div>'}
-$('stWrite').addEventListener('click',()=>view&&writeGate(view.lid,view.i));
+function renderStWall(){if(!view)return;const s=LBY[view.lid].s[view.i];const list=reviews.filter(r=>r.line===view.lid&&r.code===s.c&&(!view.place||r.place===view.place)).sort((a,b)=>(b.ts||0)-(a.ts||0));$('stCount').innerHTML=view.place?`รีวิวร้านนี้ ${list.length} รายการ · <button type="button" id="stAll" style="min-height:30px;font-size:13px">ดูทั้งสถานี</button>`:(list.length?`รีวิว ${list.length} ร้านที่สถานีนี้`:'');const sa=$('stAll');if(sa)sa.onclick=()=>{view.place=null;renderStWall()};setTimeout(whoRefresh,0);$('stWall').innerHTML=list.length?list.map(piHTML).join(''):'<div class="empty">ยังไม่มีรีวิวที่สถานีนี้ เป็นคนแรกเลย</div>'}
+$('stWrite').addEventListener('click',()=>view&&writeGate(view.lid,view.i));$('stArea').addEventListener('click',()=>{if(!view)return;const v=view;hideSheet('shSt');openArea(v.lid,v.i)});
 $('stMove').addEventListener('click',()=>{if(!view||busy||isFollower())return;S.line=view.lid;S.pos=view.i;pathSet=new Set();const l=L(),st=l.s[S.pos];const tr={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),line:l.id,code:st.c,st:st.t,roll:0,from:'',vals:[],path:[S.pos],kind:'pin',by:ME.id||null,group:isLeader()?S.group:null};S.last=tr;setLineColor();renderNet();hideSheet('shSt');newMission();arrive();addTrip(tr);saveLocal();drawClipLbl();$('rollLbl').textContent='ทอยเต๋าต่อ';$('result').innerHTML=`ปักหมุดวาร์ปมาที่ <em>${esc(st.t)}</em>`;beep(990,.08);setTimeout(()=>beep(1480,.15),90)});
 
 
@@ -742,13 +791,13 @@ function drawThumbs(){$('fThumbs').innerHTML=fm.photos.map((u,i)=>`<div><img src
 $('fThumbs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){fm.photos.splice(+b.dataset.i,1);drawThumbs()}});
 function shrink(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);cv.toBlob(b=>b?res({blob:b,data:cv.toDataURL('image/jpeg',q)}):rej(),'image/jpeg',q)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
 $('fFile').addEventListener('change',async e=>{const files=[...e.target.files].slice(0,4-fm.photos.length);e.target.value='';for(const f of files){$('fUp').textContent='กำลังอัปโหลดรูป...';try{let url=null;if(online){const r=await shrink(f,1400,.82);url=await Store.uploadPhoto(r.blob)}if(!url){const r=await shrink(f,520,.7);url=r.data}fm.photos.push(url);$('fUp').textContent=''}catch(err){$('fUp').textContent=err&&err.code==='auth'?'ต้องเข้าสู่ระบบก่อน (ตั้งค่า > บัญชี)':'อัปโหลดรูปไม่สำเร็จ ลองใหม่'}drawThumbs()}});
-function openForm(r,lid,i){lid=r?.line||lid;const st=r?r.code:LBY[lid].s[i].c;fm={stars:r?.stars||0,tags:[...(r?.tags||[])],col:r?.color||COLS[Math.floor(Math.random()*COLS.length)],photos:[...(r?.photos||[])],id:r?.id||null,pm:r?.pm||'pp'};
+function openForm(r,lid,i,place){lid=r?.line||lid;const st=r?r.code:LBY[lid].s[i].c;fm={stars:r?.stars||0,tags:[...(r?.tags||[])],col:r?.color||COLS[Math.floor(Math.random()*COLS.length)],photos:[...(r?.photos||[])],id:r?.id||null,pm:r?.pm||'pp'};
 $('fmTitle').textContent=r?'แก้ไขรีวิว':'รีวิว สถานี'+LBY[lid].s.find(x=>x.c===st).t;$('fmSub').textContent=!r&&S.mission&&lid===S.line&&i===S.pos?`ภารกิจ: ${S.mission.m} · งบ ${S.mission.b} ฿`:LBY[lid].name;
-$('fLine').value=lid;fillSt(lid,st);$('fShop').value=r?.shop||'';$('fMenu').value=r?.menu||'';$('fPrice').value=r?.price??'';$('fPpl').value=r?.ppl||2;$('fExit').value=r?.exit||'';$('fWalk').value=r?.walk??'';$('fNote').value=r?.note||'';$('fUp').textContent='';
+fm.place=r?(r.place?{id:r.place,name:r.shop,lat:r.plat,lng:r.plng}:null):(place||null);drawFPlace();$('fLine').value=lid;fillSt(lid,st);$('fShop').value=r?.shop||(place?place.name:'');$('fMenu').value=r?.menu||'';$('fPrice').value=r?.price??'';$('fPpl').value=r?.ppl||2;$('fExit').value=r?.exit||'';$('fWalk').value=r?.walk??'';$('fNote').value=r?.note||'';$('fUp').textContent='';
 drawStars();drawTags();drawThumbs();drawPM();showSheet('shForm');$('shForm').querySelector('.sb').scrollTop=0}
 $('shForm').addEventListener('submit',async e=>{e.preventDefault();const lid=$('fLine').value,code=$('fSt').value,st=LBY[lid].s.find(x=>x.c===code),old=reviews.find(x=>x.id===fm.id);
-const r={by:old?old.by||null:ME.id,id:fm.id||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),line:lid,code,st:st.t,stEn:st.e,shop:$('fShop').value.trim(),menu:$('fMenu').value.trim(),price:$('fPrice').value===''?null:+$('fPrice').value,pm:fm.pm,ppl:fm.pm==='total'?Math.max(1,+$('fPpl').value||1):null,exit:$('fExit').value.trim(),walk:$('fWalk').value===''?null:+$('fWalk').value,stars:fm.stars,tags:fm.tags,note:$('fNote').value.trim(),color:fm.col,photos:fm.photos,mission:old?old.mission:(S.mission?S.mission.m:''),r:old?old.r:Math.round((Math.random()*4-2)*10)/10,ts:old?old.ts:Date.now()};
-const w0=wallet(),before=w0?w0.rem:null,after=w0&&isToday(r.ts)?before+(old&&isToday(old.ts)?ppOf(old)||0:0)-(ppOf(r)||0):null;$('fSave').disabled=true;try{await putReview(r);moderateReview(r);if(before!=null&&after!=null&&after<0&&after<before)setTimeout(()=>showNeg(after,w0.b),350);drawMission();hideSheet('shForm');if(!open.includes('shSt')&&!open.includes('shRv'))openStation(lid,LBY[lid].s.indexOf(st))}catch(err){$('fUp').textContent=err&&err.code==='auth'?'ต้องเข้าสู่ระบบก่อนโพสต์ (ตั้งค่า > บัญชี)':'บันทึกไม่สำเร็จ ลองใหม่'}$('fSave').disabled=false});
+const r={by:old?old.by||null:ME.id,id:fm.id||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),line:lid,code,st:st.t,stEn:st.e,shop:$('fShop').value.trim(),menu:$('fMenu').value.trim(),price:$('fPrice').value===''?null:+$('fPrice').value,pm:fm.pm,ppl:fm.pm==='total'?Math.max(1,+$('fPpl').value||1):null,exit:$('fExit').value.trim(),walk:$('fWalk').value===''?null:+$('fWalk').value,stars:fm.stars,tags:fm.tags,note:$('fNote').value.trim(),color:fm.col,photos:fm.photos,place:fm.place?fm.place.id:null,plat:fm.place?fm.place.lat:null,plng:fm.place?fm.place.lng:null,mission:old?old.mission:(S.mission?S.mission.m:''),r:old?old.r:Math.round((Math.random()*4-2)*10)/10,ts:old?old.ts:Date.now()};
+const w0=wallet(),before=w0?w0.rem:null,after=w0&&isToday(r.ts)?before+(old&&isToday(old.ts)?ppOf(old)||0:0)-(ppOf(r)||0):null;$('fSave').disabled=true;try{await putReview(r);moderateReview(r);if(before!=null&&after!=null&&after<0&&after<before)setTimeout(()=>showNeg(after,w0.b),350);drawMission();hideSheet('shForm');if(areaOpen()){arRefresh(r.place)}else if(!open.includes('shSt')&&!open.includes('shRv'))openStation(lid,LBY[lid].s.indexOf(st))}catch(err){$('fUp').textContent=err&&err.code==='auth'?'ต้องเข้าสู่ระบบก่อนโพสต์ (ตั้งค่า > บัญชี)':'บันทึกไม่สำเร็จ ลองใหม่'}$('fSave').disabled=false});
 
 /* data */
 async function putReview(r){if(online){await Store.saveReview(r);flushPend(r)}else{reviews=[r,...reviews.filter(x=>x.id!==r.id)];saveLocal();renderAll()}}
@@ -1012,6 +1061,101 @@ $('tripBtn').addEventListener('click',openTrip);$('tripPill').addEventListener('
 try{const q=new URLSearchParams(location.search).get('trip');if(q&&/^[A-Za-z0-9-]{4,12}$/.test(q)){S.joinCode=q.toUpperCase().replace(/[^A-Z0-9]/g,'');saveLocal();history.replaceState(null,'',location.pathname)}}catch(e){}
 function onGroupsLoaded(){if(S.joinCode&&ME.id){if(GROUPS[S.joinCode]){enterGroup(S.joinCode)}else if(!open.includes('shTrip')){openTrip()}}}
 
+/* area map: ร้านรอบสถานี (OpenStreetMap) */
+const OVP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+const KIND_TH={restaurant:'ร้านอาหาร',cafe:'คาเฟ่',fast_food:'ร้านด่วน',food_court:'ศูนย์อาหาร',bar:'บาร์',pub:'ผับ',ice_cream:'ไอศกรีม',biergarten:'ลานเบียร์',bakery:'เบเกอรี่',coffee:'ร้านกาแฟ',pastry:'ขนม',deli:'เดลี',tea:'ร้านชา',user:'ร้านที่ผู้เล่นปัก'};
+const SWEET=new Set(['cafe','ice_cream','bakery','coffee','pastry','tea']);
+function dist(a,b,c,d){const R=6371e3,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const mtxt=m=>m<1000?Math.round(m/10)*10+' ม.':(m/1000).toFixed(1)+' กม.';
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let LFP=null;function loadLeaflet(){if(window.L&&window.L.map)return Promise.resolve(window.L);if(LFP)return LFP;LFP=new Promise((res,rej)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';sc.onload=()=>window.L&&window.L.map?res(window.L):rej(new Error('leaflet'));sc.onerror=()=>{LFP=null;rej(new Error('leaflet'))};document.head.appendChild(sc)});return LFP}
+async function ovp(q){let err=null;for(const u of OVP){try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(r.ok)return await r.json();err=new Error('http '+r.status)}catch(e){err=e}}throw err||new Error('overpass')}
+const reEsc=x=>String(x).replace(/[.*+?^${}()|[\]\\"]/g,'\\$&');
+async function stationGeo(l,s){const k=l.id+':'+s.c,G=lsGet('bkkrail.geo')||{};if(G[k])return G[k];const bb='(13.3,100.1,14.4,101.1)',th=String(s.t).replace(/"/g,''),en=reEsc(s.e);
+  const q=`[out:json][timeout:20];(node["railway"~"^(station|halt)$"]["name"="${th}"]${bb};node["public_transport"="station"]["name"="${th}"]${bb};node["railway"~"^(station|halt)$"]["name:th"="${th}"]${bb};node["railway"~"^(station|halt)$"]["name:en"~"^${en}$",i]${bb};node["public_transport"="station"]["name:en"~"^${en}$",i]${bb};);out;`;
+  const d=await ovp(q),els=(d.elements||[]).filter(e=>typeof e.lat==='number');if(!els.length)return null;
+  const sre={BTS:/bts|skytrain|บีทีเอส/i,MRT:/mrt|metro|เอ็มอาร์ที|bem|รฟม|blue|purple|yellow|pink|สีน้ำเงิน|สีม่วง|สีเหลือง|สีชมพู/i,ARL:/airport|แอร์พอร์ต|arl/i,SRT:/srt|red|สีแดง|รฟท/i}[l.sys];
+  const sc=e=>{const t=e.tags||{},x=[t.network,t.operator,t.name,t['name:en'],t.line,t.subway,t.light_rail,t.monorail,t.train].join(' ');return (sre&&sre.test(x)?2:0)+(t.railway==='station'?1:0)};
+  els.sort((a,b)=>sc(b)-sc(a));const b0=els[0],near=els.filter(e=>sc(e)===sc(b0)&&dist(e.lat,e.lon,b0.lat,b0.lon)<600),g=[near.reduce((a,e)=>a+e.lat,0)/near.length,near.reduce((a,e)=>a+e.lon,0)/near.length];
+  G[k]=g;lsSet('bkkrail.geo',G);return g}
+async function areaOsm(k,lat,lng){const C=lsGet('bkkrail.osm')||{};if(C[k]&&Date.now()-C[k].ts<6*3600e3)return C[k].list;
+  const a=`(around:800,${lat.toFixed(6)},${lng.toFixed(6)})`,q=`[out:json][timeout:25];(nwr${a}["amenity"~"^(restaurant|cafe|fast_food|food_court|bar|pub|ice_cream|biergarten)$"]["name"];nwr${a}["shop"~"^(bakery|coffee|pastry|deli|tea)$"]["name"];);out center 500;`;
+  const d=await ovp(q);const list=(d.elements||[]).map(e=>{const t=e.tags||{},la=typeof e.lat==='number'?e.lat:e.center&&e.center.lat,lo=typeof e.lon==='number'?e.lon:e.center&&e.center.lon;if(typeof la!=='number'||!/^(node|way|relation)$/.test(e.type))return null;return {id:'osm:'+e.type[0]+e.id,name:String(t['name:th']||t.name||'').slice(0,80),en:String(t['name:en']||'').slice(0,80),kind:t.amenity||t.shop||'',lat:la,lng:lo,src:'osm'}}).filter(x=>x&&x.name.trim());
+  const keys=Object.keys(C).sort((x,y)=>C[y].ts-C[x].ts).slice(0,5),N={};keys.forEach(x=>N[x]=C[x]);N[k]={ts:Date.now(),list};lsSet('bkkrail.osm',N);return list}
+const AR={lid:null,i:0,geo:null,osm:[],map:null,lay:null,me:null,sel:null,filter:'all',pin:null,pinMk:null,photo:null,dupOk:false,busy:false};
+function areaOpen(){return $('area').classList.contains('show')}
+function closeArea(){$('area').classList.remove('show');arPinCancel(true);$('arCard').hidden=true;AR.sel=null}
+function arMsg(h){$('arMsg').innerHTML=h||''}
+function pendPlaces(){return ME.admin?PLACES.filter(p=>p.status==='pending'):[]}
+function admPlaceHTML(p){const l=LBY[p.line],s=l&&l.s.find(x=>x.c===p.code),G=lsGet('bkkrail.geo')||{},g=G[p.line+':'+p.code],d=new Date(p.ts||Date.now());
+  return `<div class="adm"><div class="admh"><span class="chip-cat">ร้านใหม่</span><span class="small">${s?esc('สถานี'+s.t):''} · ${d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})} ${d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}</span></div>${okUrl(p.photo)?`<img src="${esc(p.photo)}" alt="รูปหน้าร้าน" style="width:100%;max-height:200px;object-fit:cover;border-radius:12px">`:'<p class="admr">ไม่มีรูปหน้าร้าน</p>'}<p style="margin:8px 0 4px;font:500 18px Mitr,sans-serif">${esc(p.name)}</p><p class="small" style="margin:0 0 8px">${g?'ห่างสถานี '+mtxt(dist(g[0],g[1],p.lat,p.lng))+' · ':''}<b class="who" data-uid="${esc(p.by||'')}">โดย ${esc(maskName(nameCache[p.by]))}</b> · <a href="https://www.openstreetmap.org/?mlat=${+p.lat}&mlon=${+p.lng}#map=19/${+p.lat}/${+p.lng}" target="_blank" rel="noopener">ดูตำแหน่งบนแผนที่</a></p><div class="admact"><button type="button" data-pa="${esc(p.id)}" data-st="approved" class="primary">อนุมัติ ขึ้นแผนที่</button><button type="button" class="danger" data-pa="${esc(p.id)}" data-st="rejected">ไม่อนุมัติ</button></div></div>`}
+function arAll(){const l=LBY[AR.lid],s=l.s[AR.i],u=PLACES.filter(p=>p.status!=='rejected'&&p.line===AR.lid&&p.code===s.c).map(p=>({...p,kind:'user',src:'user'}));const have=new Set([...AR.osm.map(p=>p.id),...u.map(p=>p.id)]);
+  const extra={};reviews.forEach(r=>{if(r.place&&!have.has(r.place)&&r.line===AR.lid&&r.code===s.c&&typeof r.plat==='number'&&!extra[r.place])extra[r.place]={id:r.place,name:r.shop,lat:r.plat,lng:r.plng,kind:'',src:'rv'}});
+  return [...AR.osm,...u,...Object.values(extra)]}
+function pStats(id){const rs=reviews.filter(r=>r.place===id),st=rs.filter(r=>r.stars>0);return {n:rs.length,avg:st.length?st.reduce((a,r)=>a+r.stars,0)/st.length:0}}
+function arChips(all){const c={all:all.length,food:all.filter(p=>!SWEET.has(p.kind)).length,sweet:all.filter(p=>SWEET.has(p.kind)).length,rv:all.filter(p=>pStats(p.id).n).length};
+  $('arChips').innerHTML=[['all','ทั้งหมด'],['food','ร้านอาหาร'],['sweet','คาเฟ่ ขนม'],['rv','รีวิวแล้ว']].map(([k,t])=>`<button type="button" data-f="${k}" aria-pressed="${AR.filter===k}">${t} ${c[k]}</button>`).join('')}
+function arRender(){const LF=window.L;if(!AR.map||!LF)return;AR.lay.clearLayers();const l=LBY[AR.lid],s=l.s[AR.i],all=arAll();arChips(all);
+  const show=all.filter(p=>AR.filter==='all'||(AR.filter==='rv'?pStats(p.id).n>0:AR.filter==='sweet'?SWEET.has(p.kind):!SWEET.has(p.kind)));
+  show.forEach(p=>{const st=pStats(p.id);let m;if(p.src==='user'&&p.status==='pending')m=LF.marker([p.lat,p.lng],{icon:LF.divIcon({className:'',html:`<span class="pmk pd">รอตรวจ</span>`,iconSize:[0,0]})});
+    else if(st.n)m=LF.marker([p.lat,p.lng],{icon:LF.divIcon({className:'',html:`<span class="pmk">${st.avg?'★'+st.avg.toFixed(1):'รีวิว'} · ${st.n}</span>`,iconSize:[0,0]}),zIndexOffset:500});
+    else m=LF.circleMarker([p.lat,p.lng],{radius:p.src==='user'?8:7,color:'#fff',weight:2,fillColor:p.src==='user'?'#7c3aed':SWEET.has(p.kind)?'#8d6e63':'#e4572e',fillOpacity:.95,bubblingMouseEvents:false});
+    m.bindTooltip(p.name,{permanent:true,direction:'right',offset:[st.n||p.status==='pending'?14:8,0],className:'plab',interactive:false});m.on('click',()=>arSelect(p.id));m.addTo(AR.lay)});
+  if(AR.geo)LF.marker(AR.geo,{icon:LF.divIcon({className:'',html:`<span class="stmk" style="--c:${l.c}">${esc(s.c)} ${esc(s.t)}</span>`,iconSize:[0,0]}),zIndexOffset:1000,interactive:false}).addTo(AR.lay);
+  if(AR.me)LF.circleMarker(AR.me,{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(AR.lay);
+  if(AR.sel&&!AR.pin)arSelect(AR.sel,true)}
+function arSelect(id,quiet){const p=arAll().find(x=>x.id===id);if(!p)return;AR.sel=id;const st=pStats(id),l=LBY[AR.lid],dS=AR.geo?dist(AR.geo[0],AR.geo[1],p.lat,p.lng):null,pend=p.src==='user'&&p.status==='pending';
+  const c=$('arCard');c.hidden=false;c.innerHTML=`<button class="x" type="button" id="acX" aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h3>${esc(p.name)}</h3><div class="meta">${esc(KIND_TH[p.kind]||'ร้าน')}${p.en&&p.en!==p.name?' · '+esc(p.en):''}${dS!=null?' · ห่างสถานี '+mtxt(dS):''}</div>${pend?`<div class="pend">รอแอดมินตรวจ · ตอนนี้เห็นเฉพาะคุณและเพื่อนในทริป รีวิวได้ตามปกติ</div>`:''}${okUrl(p.photo)?`<img class="pph" src="${esc(p.photo)}" alt="">`:''}<div class="gst">${st.n?`<b>${st.avg?'★ '+st.avg.toFixed(1):''}</b> รีวิวในเกม ${st.n} รายการ`:'ยังไม่มีใครรีวิวในเกม เป็นคนแรกเลย'}</div>
+  <div class="row"><button type="button" class="primary" id="acRv">รีวิวร้านนี้</button>${st.n?`<button type="button" id="acSee">ดูรีวิว ${st.n}</button>`:''}<a class="btnlike" href="https://www.google.com/maps/search/?api=1&query=${+p.lat},${+p.lng}" target="_blank" rel="noopener" style="display:grid;place-items:center;min-height:44px;border:1.5px solid var(--line);border-radius:12px;font-size:14px;text-decoration:none;color:inherit">เปิดใน Google Maps</a></div>
+  ${ME.admin&&p.src==='user'?`<div class="row" style="margin-top:8px">${p.status!=='approved'?`<button type="button" data-ap="approved">อนุมัติ</button>`:''}<button type="button" class="danger" data-ap="rejected">ไม่อนุมัติ/ซ่อน</button></div>`:''}`;
+  $('acX').onclick=()=>{c.hidden=true;AR.sel=null};$('acRv').onclick=()=>writeGate(AR.lid,AR.i,{id:p.id,name:p.name,lat:+p.lat,lng:+p.lng});const se=$('acSee');if(se)se.onclick=()=>openStation(AR.lid,AR.i,p.id);
+  c.querySelectorAll('[data-ap]').forEach(b=>b.onclick=async()=>{try{await Store.setPlaceStatus(p.id,b.dataset.ap);const x=PLACES.find(q=>q.id===p.id);if(x)x.status=b.dataset.ap;drawAdmin();arRender();toast('อัปเดตร้านแล้ว')}catch(e){toast('ทำรายการไม่สำเร็จ')}});
+  if(!quiet&&AR.map)AR.map.panTo([p.lat,p.lng])}
+function arRefresh(pid){if(pid)AR.sel=pid;arRender()}
+async function openArea(lid,i){const l=LBY[lid],s=l.s[i];AR.lid=lid;AR.i=i;AR.sel=null;AR.filter='all';AR.osm=[];AR.geo=null;arPinCancel(true);$('arCard').hidden=true;
+  $('arCode').textContent=s.c;$('arCode').style.background=l.c;$('arCode').style.color=l.id==='yellow'?'#141414':'#fff';$('arTitle').textContent='ร้านรอบสถานี'+s.t;$('arSub').textContent=`${s.e} · ${l.name}`;$('arChips').innerHTML='';
+  $('area').classList.add('show');arMsg('กำลังโหลดแผนที่...');let LF;try{LF=await loadLeaflet()}catch(e){arMsg('โหลดแผนที่ไม่ได้ เช็กอินเทอร์เน็ตแล้วลองใหม่<br><button type="button" id="arRetry">ลองใหม่</button>');$('arRetry').onclick=()=>openArea(lid,i);return}
+  if(!AR.map){AR.map=LF.map('arMap',{zoomControl:false,attributionControl:true}).setView([13.7466,100.5393],16);LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(AR.map);AR.lay=LF.layerGroup().addTo(AR.map);const zc=()=>$('area').classList.toggle('zlo',AR.map.getZoom()<17);AR.map.on('zoomend',zc);zc();AR.map.on('click',()=>{if(!AR.pin){$('arCard').hidden=true;AR.sel=null}})}
+  setTimeout(()=>AR.map.invalidateSize(),50);arMsg('กำลังหาพิกัดสถานี...');
+  let g=null;try{g=await stationGeo(l,s)}catch(e){}if(AR.lid!==lid||AR.i!==i)return;
+  if(!g){arMsg(`หาพิกัดสถานี${esc(s.t)}ไม่เจอ<br><button type="button" id="arUseMe">ใช้ตำแหน่งของฉันแทน</button>`);$('arUseMe').onclick=async()=>{try{const p=await gps();AR.me=p;await arLoadAround(p,lid,i,false)}catch(e){arMsg('เปิดตำแหน่ง (GPS) ไม่ได้ อนุญาตตำแหน่งในเบราว์เซอร์แล้วลองใหม่')}};return}
+  AR.geo=g;await arLoadAround(g,lid,i,true)}
+async function arLoadAround(c,lid,i,isSt){const l=LBY[lid],s=l.s[i];AR.map.setView(c,17);arRender();arMsg('กำลังโหลดร้านจาก OpenStreetMap...');
+  try{AR.osm=await areaOsm(lid+':'+s.c+(isSt?'':':me'),c[0],c[1]);if(AR.lid!==lid)return;arMsg(AR.osm.length?'':'แถวนี้ยังไม่มีร้านใน OpenStreetMap<br>ปักร้านที่คุณกินได้ที่ปุ่มเหลือง');if(!AR.osm.length)setTimeout(()=>{if($('arMsg').textContent.startsWith('แถวนี้'))arMsg('')},3500)}catch(e){arMsg('โหลดรายชื่อร้านไม่สำเร็จ (เซิร์ฟเวอร์แผนที่ไม่ว่าง)<br><button type="button" id="arRetry">ลองใหม่</button>');const b=$('arRetry');if(b)b.onclick=()=>arLoadAround(c,lid,i,isSt)}arRender()}
+function gps(){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej(new Error('nogeo'));navigator.geolocation.getCurrentPosition(p=>res([p.coords.latitude,p.coords.longitude]),rej,{enableHighAccuracy:true,timeout:15000,maximumAge:20000})})}
+$('arBack').addEventListener('click',closeArea);
+$('arChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;AR.filter=b.dataset.f;arRender()});
+$('arMe').addEventListener('click',async()=>{try{AR.me=await gps();arRender();AR.map&&AR.map.setView(AR.me,17)}catch(e){toast('เปิดตำแหน่ง (GPS) ไม่ได้ อนุญาตตำแหน่งในเบราว์เซอร์ก่อน')}});
+/* ปักร้านใหม่ */
+function arPinCancel(silent){if(AR.pinMk&&AR.map)AR.map.removeLayer(AR.pinMk);AR.pin=null;AR.pinMk=null;AR.photo=null;AR.dupOk=false;$('arAdd').hidden=false;if(!silent)$('arCard').hidden=true}
+$('arAdd').addEventListener('click',async()=>{if(!AR.map)return;if(Store.canSignIn&&!ME.id){showSheet('shLogin');return}if(!Store.addPlace||(!online&&Store.name==='claude')){toast('ต้องออนไลน์และเข้าสู่ระบบก่อนปักร้าน');return}
+  if(!ME.admin&&PLACES.filter(p=>p.by===ME.id&&Date.now()-(p.ts||0)<86400e3).length>=3){toast('ปักร้านใหม่ได้วันละ 3 ร้าน');return}
+  arMsg('กำลังหาตำแหน่งของคุณ...');let me=null;try{me=await gps()}catch(e){}arMsg('');
+  if(!me){if(!ME.admin){toast('ต้องเปิดตำแหน่ง (GPS) เพื่อยืนยันว่าอยู่ที่ร้านจริง');return}const c=AR.map.getCenter();me=[c.lat,c.lng]}
+  AR.me=me;if(!ME.admin&&AR.geo&&dist(AR.geo[0],AR.geo[1],me[0],me[1])>1000){arRender();toast(`คุณอยู่ห่างสถานี ${mtxt(dist(AR.geo[0],AR.geo[1],me[0],me[1]))} ปักได้เมื่ออยู่รอบสถานี (ไม่เกิน 1 กม.)`);return}
+  const LF=window.L;AR.pin={lat:me[0],lng:me[1],gps:me};AR.dupOk=false;AR.photo=null;$('arAdd').hidden=true;arRender();
+  AR.pinMk=LF.marker(me,{draggable:true,zIndexOffset:2000,icon:LF.divIcon({className:'',iconSize:[0,0],html:`<svg class="pinmk" viewBox="0 0 30 42" width="30" height="42" style="transform:translate(-50%,-100%)"><path d="M15 41C15 41 2 25 2 15a13 13 0 0 1 26 0c0 10-13 26-13 26z" fill="#e4002b" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="#fff"/></svg>`})}).addTo(AR.map);
+  AR.pinMk.on('dragend',()=>{const p=AR.pinMk.getLatLng();if(!ME.admin&&dist(p.lat,p.lng,AR.pin.gps[0],AR.pin.gps[1])>150){AR.pinMk.setLatLng([AR.pin.lat,AR.pin.lng]);toast('ลากได้ไม่เกิน 150 ม. จากตำแหน่งที่คุณอยู่');return}AR.pin.lat=p.lat;AR.pin.lng=p.lng});
+  AR.map.setView(me,18);arPinCard()});
+function arPinCard(msg){const c=$('arCard');c.hidden=false;c.innerHTML=`<h3>ปักร้านใหม่</h3><div class="meta">ลากหมุดแดงให้ตรงหน้าร้าน (ไม่เกิน 150 ม. จากตัวคุณ)${ME.admin?' · แอดมินปักแล้วขึ้นแผนที่ทันที':' · แอดมินตรวจก่อนขึ้นแผนที่ให้ทุกคนเห็น'}</div>
+  <label>ชื่อร้าน<input type="text" id="apName" maxlength="80" placeholder="เช่น รถเข็นข้าวเหนียวหมูปิ้งหน้าซอย" value="${esc(AR.pinName||'')}"></label>
+  ${AR.photo?`<img class="pph" src="${esc(AR.photo.data)}" alt="รูปหน้าร้าน">`:''}<button type="button" id="apPh" style="width:100%;margin-bottom:8px">${AR.photo?'เปลี่ยนรูปหน้าร้าน':'ถ่ายรูปหน้าร้าน'+(ME.admin?' (ไม่บังคับ)':' (จำเป็น)')}</button>
+  <p class="tmsg" id="apMsg">${esc(msg||'')}</p><div class="row"><button type="button" id="apCancel">ยกเลิก</button><button type="button" class="primary" id="apGo">${ME.admin?'เพิ่มร้าน แล้วรีวิว':'ส่งให้ตรวจ แล้วรีวิว'}</button></div>`;
+  $('apName').oninput=e=>{AR.pinName=e.target.value};$('apPh').onclick=()=>$('arFile').click();$('apCancel').onclick=()=>{AR.pinName='';arPinCancel()};$('apGo').onclick=arPinGo}
+$('arFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!AR.pin)return;try{AR.photo=await shrink(f,1200,.8);arPinCard()}catch(err){arPinCard('เปิดรูปนี้ไม่ได้ ลองรูปอื่น')}});
+async function arPinGo(){if(AR.busy||!AR.pin)return;const name=($('apName').value||'').trim();if(name.length<2){arPinCard('ใส่ชื่อร้านก่อน');return}if(!AR.photo&&!ME.admin){arPinCard('ถ่ายรูปหน้าร้านก่อน ให้แอดมินดูประกอบ');return}
+  const l=LBY[AR.lid],s=l.s[AR.i];
+  if(!AR.dupOk){const near=arAll().filter(p=>p.src!=='rv'&&dist(p.lat,p.lng,AR.pin.lat,AR.pin.lng)<30)[0];if(near){const c=$('arCard');c.innerHTML=`<h3>ใช่ร้านนี้ไหม?</h3><div class="meta">ใกล้ ๆ หมุดของคุณมีร้านนี้ในแผนที่อยู่แล้ว</div><p style="font:500 18px Mitr,sans-serif;margin:6px 0 12px">${esc(near.name)}</p><div class="row"><button type="button" class="primary" id="dpYes">ใช่ รีวิวร้านนี้</button><button type="button" id="dpNo">ไม่ใช่ ปักเป็นร้านใหม่</button></div>`;
+    $('dpYes').onclick=()=>{AR.pinName='';arPinCancel(true);arSelect(near.id);writeGate(AR.lid,AR.i,{id:near.id,name:near.name,lat:+near.lat,lng:+near.lng})};$('dpNo').onclick=()=>{AR.dupOk=true;arPinCard();arPinGo()};return}}
+  AR.busy=true;$('apGo').disabled=true;$('apMsg').textContent='กำลังส่ง...';
+  try{let photo=null;if(AR.photo){photo=await Store.uploadPhoto(AR.photo.blob)}const id='u:'+Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
+    const p={id,name:name.slice(0,80),lat:+AR.pin.lat.toFixed(6),lng:+AR.pin.lng.toFixed(6),line:AR.lid,code:s.c,photo};await Store.addPlace(p);
+    if(!PLACES.some(x=>x.id===id))PLACES=[{...p,status:ME.admin?'approved':'pending',by:ME.id,ts:Date.now()},...PLACES];AR.pinName='';arPinCancel(true);AR.sel=id;arRender();drawAdmin();
+    toast(ME.admin?'เพิ่มร้านแล้ว':'ส่งร้านให้แอดมินตรวจแล้ว รีวิวต่อได้เลย');writeGate(AR.lid,AR.i,{id,name:p.name,lat:p.lat,lng:p.lng})}
+  catch(e){arPinCard(e&&e.code==='limit'?'ปักร้านใหม่ได้วันละ 3 ร้าน':e&&e.code==='auth'?'ต้องเข้าสู่ระบบก่อน':'ส่งไม่สำเร็จ ลองใหม่')}AR.busy=false}
+function drawFPlace(){const el=$('fPlace');if(!fm.place){el.hidden=true;return}el.hidden=false;el.innerHTML=`<span>ร้านในแผนที่:</span><b>${esc(fm.place.name)}</b><button type="button" id="fpX">ไม่ผูก</button>`;$('fpX').onclick=()=>{fm.place=null;drawFPlace()}}
+
 /* moderation + admin */
 let reportsList=[];
 const CAT_TH={spam:'สแปม/โฆษณา',nonsense:'ไร้สาระ',toxic:'หยาบคาย',negative:'แรงเกินไป',personal:'ข้อมูลส่วนตัว',user:'ผู้ใช้รายงาน',other:'อื่น ๆ'};
@@ -1038,21 +1182,22 @@ async function moderateReview(r){if(!online)return;let res=null;try{res=await St
   if(!res||typeof res.flag!=='boolean')res=ruleCheck(r);else{res.src=res.src||'ai';const h=ruleCheck(r);if(!res.flag&&h.flag)res=h}
   if(res.flag&&!res.reported){try{await Store.report({id:'auto-'+r.id,reviewId:r.id,category:CAT_TH[res.category]?res.category:'other',reason:String(res.reason||'').slice(0,200),src:res.src,by:null,ts:Date.now()})}catch(e){}}}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
-function drawAdmin(){const n=reportsList.length,b=$('setBadge');b.hidden=!(ME.admin&&n);b.textContent=n;$('adminBox').hidden=!ME.admin;$('adminBtn').textContent=n?`รีวิวที่ถูกรายงาน (${n})`:'รีวิวที่ถูกรายงาน (ยังไม่มี)';if(open.includes('shAdmin'))renderAdmin()}
-function renderAdmin(){const list=reportsList.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));$('admList').innerHTML=list.length?list.map(rp=>{const r=reviews.find(x=>x.id===rp.reviewId);const d=new Date(rp.ts||Date.now());
-return `<div class="adm"><div class="admh"><span class="chip-cat">${esc(CAT_TH[rp.category]||rp.category)}</span><span class="small">${esc(SRC_TH[rp.src]||'')} · ${d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})} ${d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}</span></div>${rp.reason?`<p class="admr">${esc(rp.reason)}</p>`:''}${r?piHTML(r):'<div class="empty">รีวิวนี้ถูกลบไปแล้ว</div>'}<div class="admact">${r?`<button type="button" class="danger" data-adel="${esc(rp.id)}">ลบรีวิว</button>`:''}<button type="button" data-aok="${esc(rp.id)}">${r?'ไม่เป็นไร เก็บไว้':'ล้างรายการ'}</button></div></div>`}).join(''):'<div class="empty">ไม่มีรายงานค้าง</div>';setTimeout(whoRefresh,0)}
+function drawAdmin(){const n=reportsList.length+pendPlaces().length,b=$('setBadge');b.hidden=!(ME.admin&&n);b.textContent=n;$('adminBox').hidden=!ME.admin;$('adminBtn').textContent=n?`งานแอดมินรอตรวจ (${n})`:'รีวิวที่ถูกรายงาน / ร้านใหม่ (ยังไม่มี)';if(open.includes('shAdmin'))renderAdmin()}
+function renderAdmin(){const list=reportsList.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)),pp=pendPlaces();$('admList').innerHTML=(pp.length?`<h4 style="margin:0 0 8px">ร้านใหม่รอตรวจ (${pp.length})</h4>`+pp.map(admPlaceHTML).join('')+'<h4 style="margin:16px 0 8px">รีวิวที่ถูกรายงาน</h4>':'')+(list.length?list.map(rp=>{const r=reviews.find(x=>x.id===rp.reviewId);const d=new Date(rp.ts||Date.now());
+return `<div class="adm"><div class="admh"><span class="chip-cat">${esc(CAT_TH[rp.category]||rp.category)}</span><span class="small">${esc(SRC_TH[rp.src]||'')} · ${d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})} ${d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}</span></div>${rp.reason?`<p class="admr">${esc(rp.reason)}</p>`:''}${r?piHTML(r):'<div class="empty">รีวิวนี้ถูกลบไปแล้ว</div>'}<div class="admact">${r?`<button type="button" class="danger" data-adel="${esc(rp.id)}">ลบรีวิว</button>`:''}<button type="button" data-aok="${esc(rp.id)}">${r?'ไม่เป็นไร เก็บไว้':'ล้างรายการ'}</button></div></div>`}).join(''):'<div class="empty">ไม่มีรายงานค้าง</div>');setTimeout(whoRefresh,0)}
 $('adminBtn').addEventListener('click',()=>{renderAdmin();showSheet('shAdmin')});
-$('admList').addEventListener('click',async e=>{const del=e.target.closest('[data-adel]'),ok=e.target.closest('[data-aok]');
+$('admList').addEventListener('click',async e=>{const pa=e.target.closest('[data-pa]');if(pa){const id=pa.dataset.pa,st=pa.dataset.st;if(st==='rejected'&&pa.dataset.arm!=='1'){pa.dataset.arm='1';pa.textContent='ยืนยันไม่อนุมัติ';return}try{await Store.setPlaceStatus(id,st);const x=PLACES.find(p=>p.id===id);if(x)x.status=st;drawAdmin();toast(st==='approved'?'อนุมัติร้านแล้ว ขึ้นแผนที่ให้ทุกคนเห็น':'ไม่อนุมัติร้านนี้แล้ว');if(areaOpen())arRender()}catch(err){toast('ทำรายการไม่สำเร็จ')}return}
+  const del=e.target.closest('[data-adel]'),ok=e.target.closest('[data-aok]');
   if(del){const rp=reportsList.find(x=>x.id===del.dataset.adel);if(!rp)return;if(del.dataset.arm!=='1'){del.dataset.arm='1';del.textContent='ยืนยันลบรีวิว';return}try{await delReview(rp.reviewId)}catch(err){toast('ลบรีวิวไม่สำเร็จ');return}const rel=reportsList.filter(x=>x.reviewId===rp.reviewId);for(const x of rel){try{await Store.deleteReport(x.id)}catch(err){}}reportsList=reportsList.filter(x=>x.reviewId!==rp.reviewId);drawAdmin();toast('ลบรีวิวแล้ว');return}
   if(ok){try{await Store.deleteReport(ok.dataset.aok)}catch(err){}reportsList=reportsList.filter(x=>x.id!==ok.dataset.aok);drawAdmin();return}
   wallClick(e)});
 async function reportReview(id){if(!online||!ME.id){toast('ต้องเข้าสู่ระบบก่อนรายงาน');return}try{await Store.report({id:'u-'+id+'-'+ME.id,reviewId:id,category:'user',reason:'ผู้ใช้รายงานว่าไม่เหมาะสม',src:'user',by:ME.id,ts:Date.now()});toast('ส่งรายงานให้แอดมินแล้ว ขอบคุณครับ')}catch(e){toast('ส่งรายงานไม่สำเร็จ')}}
 
 /* login gate */
-function writeGate(lid,i){if(Store.canSignIn&&!ME.id){S.pendingWrite={lid,i,ts:Date.now()};saveLocal();showSheet('shLogin');return}openForm(null,lid,i)}
+function writeGate(lid,i,place){if(Store.canSignIn&&!ME.id){S.pendingWrite={lid,i,place:place||null,ts:Date.now()};saveLocal();showSheet('shLogin');return}openForm(null,lid,i,place)}
 async function doSignIn(btn){const old=btn.innerHTML;btn.disabled=true;btn.textContent='กำลังไปหน้า Google...';try{await Store.signIn();setTimeout(()=>{btn.disabled=false;btn.innerHTML=old},8000)}catch(e){btn.disabled=false;btn.innerHTML=old;toast(e&&e.code==='nosb'?'ยังไม่ได้เชื่อม Supabase (Vercel: เชื่อม Storage แล้ว Redeploy)':'เข้าสู่ระบบไม่สำเร็จ: '+((e&&e.message)||'ลองใหม่'))}}
 $('lgGo').addEventListener('click',()=>doSignIn($('lgGo')));
-function resumeWrite(){const p=S.pendingWrite;if(!p||!ME.id)return;S.pendingWrite=null;saveLocal();if(Date.now()-p.ts<30*60e3&&LBY[p.lid]){hideSheet('shLogin');setTimeout(()=>openForm(null,p.lid,p.i),300)}}
+function resumeWrite(){const p=S.pendingWrite;if(!p||!ME.id)return;S.pendingWrite=null;saveLocal();if(Date.now()-p.ts<30*60e3&&LBY[p.lid]){hideSheet('shLogin');setTimeout(()=>openForm(null,p.lid,p.i,p.place||null),300)}}
 
 /* init */
 setLineColor();idleDice();renderAll();
@@ -1068,6 +1213,7 @@ Store.start({
   onTrips:list=>{if(list===null){tripsRemote=false;return}tripsRemote=true;prunePend();const ids=new Set(list.map(x=>x.id));S.pend=S.pend.filter(t=>!ids.has(t.id));trips=[...S.pend,...list];saveLocal();followLeader();drawClipLbl();drawMission();if(open.includes('shPass'))renderPass();if(open.includes('shClip'))renderPicker()},
   onGroups:list=>{GROUPS={};(list||[]).forEach(g=>{GROUPS[g.id]=g});drawGroupUI();followLeader();drawClipLbl();drawMission();onGroupsLoaded();if(open.includes('shClip'))renderPicker()},
   onReports:list=>{reportsList=list||[];drawAdmin()},
+  onPlaces:list=>{PLACES=list||[];drawAdmin();if(areaOpen())arRender()},
   onOffline:()=>{online=false}
 }).catch(()=>{});}
 }
