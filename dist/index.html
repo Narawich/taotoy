@@ -608,6 +608,7 @@ const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+(d.getMonth()+
 const isToday=ts=>!!ts&&dayKey(ts)===dayKey(Date.now());
 const mine=x=>!x.by||!ME.id||x.by===ME.id;
 const mid=l=>Math.floor((l.s.length-1)/2);
+trips=trips.filter(t=>dayKey(t.ts)===dayKey(Date.now())||t.group||reviews.some(r=>r.line===t.line&&r.code===t.code&&dayKey(r.ts)===dayKey(t.ts)));
 if(S.pos==null||S.pos>=L().s.length)S.pos=mid(L());
 let busy=false,pathSet=new Set(),zoom=1,view=null;
 const NW=1040,NH=1100,PADX=60,PADT=90;
@@ -695,7 +696,7 @@ let cpOrder=[],cpArm=null;
 function renderPicker(){const v=$('cpDate').value||isoDay(new Date()),key=keyFromIso(v),all=dayItems(key),items=all.filter(it=>it.revs.length);
 const days=[...new Set(trips.filter(t=>realTrip(t)&&myTrip(t)&&tripRevs(t,dayKey(t.ts)).length).map(t=>isoDay(new Date(t.ts))))].sort().reverse().slice(0,10);
 $('cpDays').innerHTML=days.map(d=>{const dt=new Date(d+'T00:00:00');return `<button type="button" data-d="${d}" aria-pressed="${d===v}">${dt.toLocaleDateString('th-TH',{day:'numeric',month:'short'})}</button>`}).join('');
-if(!items.length){const today=v===isoDay(new Date()),pend=all.length;$('cpList').innerHTML=`<div class="empty">${pend?`มี ${pend} ตาที่ยังไม่ได้รีวิว<br>เขียนรีวิวที่สถานีนั้นก่อน แล้วตาจะขึ้นให้ทำคลิป`:(today?'วันนี้ยังไม่มีตาที่รีวิวแล้ว<br>ทอยเต๋าหรือปักหมุด แล้วเขียนรีวิวที่สถานีนั้น':'วันนี้ไม่มีตาที่รีวิวไว้')}<br><button type="button" class="wbtn" id="cpGoRoll" style="margin:12px 0 0">${today&&pend?'ไปเขียนรีวิว':'ไปทอยเต๋า'}</button></div>`;const g=$('cpGoRoll');if(g)g.onclick=()=>{hideSheet('shClip');if(today&&pend){const t=all[all.length-1].trip,l=LBY[t.line];openForm(null,l.id,l.s.findIndex(x=>x.c===t.code))}};updPicker();return}
+if(!items.length){const today=v===isoDay(new Date());$('cpList').innerHTML=`<div class="empty">${today?'ยังไม่มีตาที่รีวิวแล้ววันนี้<br>ตาที่ทอยจะขึ้นที่นี่เมื่อเขียนรีวิวที่สถานีนั้น':'วันนี้ไม่มีตาที่รีวิวไว้'}<br><button type="button" class="wbtn" id="cpGoRoll" style="margin:12px 0 0">ไปทอยเต๋า</button></div>`;$('cpGoRoll').onclick=()=>hideSheet('shClip');updPicker();return}
 $('cpList').innerHTML=items.map((it,n)=>{const t=it.trip,l=LBY[t.line]||LINES[0],ok=it.revs.length>0,k=cpOrder.indexOf(t.id),tm=new Date(t.ts).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}),pin=t.kind==='pin';
 return `<div class="cpi${ok?'':' off'}${k>=0?' on':''}" data-t="${esc(t.id)}" role="checkbox" aria-checked="${k>=0}" aria-disabled="${!ok}" tabindex="${ok?0:-1}">${mine(t)?`<button type="button" class="cpdel" data-del="${esc(t.id)}" aria-label="ลบตานี้">${cpArm===t.id?'ลบตานี้?':'×'}</button>`:''}<span class="cpn">${k>=0?k+1:''}</span><span class="sgc" style="background:${l.c};color:${l.id==='yellow'?'#141414':'#fff'};min-width:44px;height:44px;font-size:15px">${esc(t.code)}</span><span class="cpt"><b>${esc(t.st)}</b><span>${tm} · ${pin?'ปักหมุด (วาร์ป)':`ทอยได้ ${esc(t.roll)} จาก ${esc(t.from)}`}</span>${groupOfTrip(t)?`<span class="cprv">ทริป ${esc(groupOfTrip(t).name)} · รีวิวจาก ${new Set(it.revs.map(r=>r.by)).size} คน</span>`:''}${ok?`<span class="cprv">${it.revs.slice(0,3).map(r=>esc(r.shop)).join(' · ')}${it.revs.length>3?` +${it.revs.length-3}`:''}</span>`:`<span class="cpno">ยังไม่มีรีวิว${key===dayKey(Date.now())?` <button type="button" data-w="${esc(t.id)}">เขียนรีวิว</button>`:''}</span>`}</span></div>`}).join('');updPicker()}
 function updPicker(){const key=keyFromIso($('cpDate').value||isoDay(new Date())),items=dayItems(key);cpOrder=cpOrder.filter(id=>items.some(it=>it.trip.id===id&&it.revs.length));
@@ -750,9 +751,12 @@ const r={by:old?old.by||null:ME.id,id:fm.id||('r'+Date.now().toString(36)+Math.r
 const w0=wallet(),before=w0?w0.rem:null,after=w0&&isToday(r.ts)?before+(old&&isToday(old.ts)?ppOf(old)||0:0)-(ppOf(r)||0):null;$('fSave').disabled=true;try{await putReview(r);moderateReview(r);if(before!=null&&after!=null&&after<0&&after<before)setTimeout(()=>showNeg(after,w0.b),350);drawMission();hideSheet('shForm');if(!open.includes('shSt')&&!open.includes('shRv'))openStation(lid,LBY[lid].s.indexOf(st))}catch(err){$('fUp').textContent=err&&err.code==='auth'?'ต้องเข้าสู่ระบบก่อนโพสต์ (ตั้งค่า > บัญชี)':'บันทึกไม่สำเร็จ ลองใหม่'}$('fSave').disabled=false});
 
 /* data */
-async function putReview(r){if(online){await Store.saveReview(r)}else{reviews=[r,...reviews.filter(x=>x.id!==r.id)];saveLocal();renderAll()}}
+async function putReview(r){if(online){await Store.saveReview(r);flushPend(r)}else{reviews=[r,...reviews.filter(x=>x.id!==r.id)];saveLocal();renderAll()}}
+/* ตาที่ทอยเล่น ๆ ยังไม่เก็บขึ้นระบบ เก็บเฉพาะตาที่มีรีวิวแล้ว (ตาในทริปเก็บทันทีเพื่อให้เพื่อนเดินตาม) */
+function prunePend(){S.pend=(S.pend||[]).filter(t=>t&&isToday(t.ts)).slice(0,40)}
+async function flushPend(r){prunePend();const hit=S.pend.filter(t=>t.line===r.line&&t.code===r.code&&dayKey(t.ts)===dayKey(r.ts)&&t.ts<=r.ts+1000);if(!hit.length)return;S.pend=S.pend.filter(t=>!hit.includes(t));saveLocal();for(const t of hit){const lv=trips.find(x=>x.id===t.id)||t;try{await Store.saveTrip(lv)}catch(e){S.pend.push(t);saveLocal()}}}
 async function delReview(id){if(online){await Store.deleteReview(id)}else{reviews=reviews.filter(x=>x.id!==id);saveLocal();renderAll()}}
-async function addTrip(t){trips=[t,...trips.filter(x=>x.id!==t.id)].slice(0,300);saveLocal();if(online){try{await Store.saveTrip(t)}catch(e){}}}
+async function addTrip(t){trips=[t,...trips.filter(x=>x.id!==t.id)].slice(0,300);if(online&&!t.group){prunePend();S.pend.unshift(t);saveLocal();return}saveLocal();if(online){try{await Store.saveTrip(t)}catch(e){}}}
 
 /* wall */
 let armed=null;
@@ -797,7 +801,7 @@ $('rsGo').addEventListener('click',async()=>{const m=todayMine(),tt=m.tt,rv=$('r
 const tIds=new Set(tt.map(t=>t.id)),rIds=new Set(rv.map(r=>r.id));
 if(online){for(const r of rv){try{await Store.deleteReview(r.id)}catch(e){}}for(const t of tt){try{await Store.deleteTrip(t.id)}catch(e){}}}
 reviews=reviews.filter(r=>!rIds.has(r.id));trips=trips.filter(t=>!tIds.has(t.id));
-S.day=null;S.mission=null;S.last=null;S.pos=mid(L());pathSet=new Set();saveLocal();$('rsGo').disabled=false;
+S.pend=(S.pend||[]).filter(t=>!tIds.has(t.id));S.day=null;S.mission=null;S.last=null;S.pos=mid(L());pathSet=new Set();saveLocal();$('rsGo').disabled=false;
 hideSheet('shReset');hideSheet('shSet');showDock(false);$('rollLbl').textContent='แตะเพื่อทอย';$('result').innerHTML=`รีเซ็ตแล้ว · เริ่มที่สถานีกลาง <em>${esc(L().s[S.pos].t)}</em>`;renderAll();setTimeout(()=>centerNet(),60)});
 
 /* story video (9:16) */
@@ -1061,7 +1065,7 @@ Store.start({
   onStatus:t=>{$('sync').textContent=t;renderAcct()},
   onMe:m=>{ME.id=m.id;ME.name=m.name||'';ME.owner=!!m.owner;ME.admin=!!m.admin;drawAdmin();resumeWrite();if(ME.id)nameCache[ME.id]=ME.name;renderAcct();drawGroupUI();if(S.joinCode&&!ME.id&&Store.canSignIn&&!open.includes('shTrip'))openTrip();renderWall();renderStWall();drawClipLbl();drawMission()},
   onReviews:(list,fresh)=>{online=true;reviews=list;if(!migrated&&fresh&&Store.name==='claude'){migrated=true;const have=new Set(list.map(r=>r.id));localR.filter(r=>!have.has(r.id)).forEach(r=>Store.saveReview(r).catch(()=>{}));localT.forEach(t=>Store.saveTrip(t).catch(()=>{}));saveLocal()}renderAll()},
-  onTrips:list=>{if(list===null){tripsRemote=false;return}tripsRemote=true;trips=list;saveLocal();followLeader();drawClipLbl();drawMission();if(open.includes('shPass'))renderPass();if(open.includes('shClip'))renderPicker()},
+  onTrips:list=>{if(list===null){tripsRemote=false;return}tripsRemote=true;prunePend();const ids=new Set(list.map(x=>x.id));S.pend=S.pend.filter(t=>!ids.has(t.id));trips=[...S.pend,...list];saveLocal();followLeader();drawClipLbl();drawMission();if(open.includes('shPass'))renderPass();if(open.includes('shClip'))renderPicker()},
   onGroups:list=>{GROUPS={};(list||[]).forEach(g=>{GROUPS[g.id]=g});drawGroupUI();followLeader();drawClipLbl();drawMission();onGroupsLoaded();if(open.includes('shClip'))renderPicker()},
   onReports:list=>{reportsList=list||[];drawAdmin()},
   onOffline:()=>{online=false}
