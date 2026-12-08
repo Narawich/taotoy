@@ -1,0 +1,143 @@
+# เต๋าทอย · Supabase schema (ล็อกอินด้วย Google)
+
+ไฟล์ที่ใช้:
+- `supabase/setup.sql` สร้างทุกอย่างในหน้านี้ (รันใน SQL Editor ได้ทั้งไฟล์ และรันซ้ำได้)
+- `supabase/functions/moderate-review/index.ts` Edge Function ตรวจรีวิวด้วย Claude
+- `dist/index.html` หน้าเว็บที่ deploy ขึ้น Vercel
+
+## ภาพรวม
+
+```mermaid
+erDiagram
+  AUTH_USERS ||--|| PROFILES : "trigger สร้างให้ตอนล็อกอิน Google ครั้งแรก"
+  AUTH_USERS ||--o{ TRIPS : "user_id"
+  AUTH_USERS ||--o{ REVIEWS : "user_id"
+  REVIEWS ||--o{ REPORTS : "review_id (ลบรีวิว = ลบรายงาน)"
+  AUTH_USERS |o--o{ REPORTS : "reporter_id (null = AI)"
+  PROFILES ||--|| REVIEWER_NAMES : "view ชื่อปิดบัง"
+```
+
+## ล็อกอินด้วย Google ทำงานอย่างไร
+1. ผู้ใช้กด "เข้าสู่ระบบด้วย Google" → `supabase.auth.signInWithOAuth({ provider: 'google' })` (PKCE)
+2. Google ส่งกลับมาที่ `https://<project-ref>.supabase.co/auth/v1/callback` → Supabase สร้างแถวใน `auth.users` (ชื่อจาก Google อยู่ใน `raw_user_meta_data.full_name`)
+3. trigger `on_auth_user_created` สร้างแถวใน `public.profiles` พร้อม `display_name`
+4. Supabase redirect กลับหน้าเว็บบน Vercel แล้วหน้าเว็บอ่าน session ได้เอง
+5. ทุกคำสั่งจากหน้าเว็บแนบ JWT ของผู้ใช้ไปด้วย ฐานข้อมูลใช้ `auth.uid()` ใน RLS เพื่อเช็กว่าเป็นใคร
+
+ไม่ต้องเขียน SQL สำหรับ Google เอง ส่วนที่ต้องตั้งเองอยู่ในหน้า Dashboard (ดูท้ายไฟล์)
+
+## ตาราง
+
+### `public.profiles` — ข้อมูลผู้ใช้ (ชื่อจริงไม่ออกไปนอกฐานข้อมูล)
+| คอลัมน์ | ชนิด | หมายเหตุ |
+|---|---|---|
+| `id` | uuid PK | = `auth.users.id` ลบผู้ใช้แล้วลบตาม |
+| `display_name` | text | ชื่อจาก Google (`full_name` หรือ `name`) |
+| `role` | text | `'user'` (ค่าเริ่มต้น) หรือ `'admin'` |
+| `created_at` | timestamptz | |
+
+RLS: อ่านได้เฉพาะแถวของตัวเอง; **ไม่มีสิทธิ์แก้ไขจากหน้าเว็บ** (กันผู้ใช้ตั้งตัวเองเป็นแอดมิน)
+
+### `public.reviewer_names` (view) — ชื่อที่คนอื่นเห็น
+| คอลัมน์ | ชนิด | หมายเหตุ |
+|---|---|---|
+| `id` | uuid | ผู้ใช้ |
+| `masked_name` | text | `mask_name(display_name)` เช่น สมชาย → `สม***`, นุ่น → `นุ่***` |
+
+anon และ authenticated อ่านได้ (เป็น security definer โดยตั้งใจ จึงอ่านผ่าน RLS ของ `profiles` ได้ แต่ส่งออกไปแค่ชื่อที่ปิดบังแล้ว)
+
+### `public.trips` — การทอยเต๋า / ปักหมุด (เห็นเฉพาะของตัวเอง)
+| คอลัมน์ | ชนิด | หมายเหตุ |
+|---|---|---|
+| `id` | text PK | สร้างจากหน้าเว็บ (`t…`) |
+| `user_id` | uuid | ค่าเริ่มต้น `auth.uid()` |
+| `line_id` | text | `suk`, `sil`, `gold`, `blue`, `purple`, `yellow`, `pink`, `arl`, `rn`, `rw` |
+| `station_code` / `station_name` | text | เช่น `E4` / `อโศก` |
+| `kind` | text | `'roll'` หรือ `'pin'` (ปักหมุด) |
+| `roll` | int 0–18 | แต้มรวม (0 = ปักหมุด) |
+| `from_name` | text | สถานีต้นทาง |
+| `vals` | int[] ≤3 | หน้าลูกเต๋าแต่ละลูก |
+| `path` | int[] ≤40 | index สถานีที่เดินผ่าน (ใช้เล่นซ้ำในคลิป) |
+| `mission` / `budget` | text / int | ภารกิจและงบต่อคนของวันนั้น |
+| `created_at` | timestamptz | |
+
+RLS: select / insert / update / delete เฉพาะ `user_id = auth.uid()`
+
+### `public.reviews` — รีวิว (ทุกคนอ่านได้)
+| คอลัมน์ | ชนิด | หมายเหตุ |
+|---|---|---|
+| `id` | text PK | สร้างจากหน้าเว็บ (`r…`) |
+| `user_id` | uuid | ค่าเริ่มต้น `auth.uid()` ล็อกไว้ แก้ไม่ได้ |
+| `line_id`, `station_code`, `station_name`, `station_en` | text | |
+| `shop` | text 1–80 | ชื่อร้าน (บังคับ) |
+| `menu` | text ≤500 | บรรทัดละเมนู |
+| `price` | numeric | |
+| `price_mode` | text | `'pp'` เฉลี่ยต่อคน / `'total'` รวมทั้งบิล |
+| `people` | int | ใช้เมื่อ `price_mode = 'total'` |
+| `exit_label`, `walk_min` | text, int | ทางออก, เดินกี่นาที |
+| `stars` | int 0–5 | |
+| `tags`, `photos` | text[] | photos ≤4 (URL จาก Storage) |
+| `note` | text ≤600 | |
+| `mission`, `tilt` | text, real | |
+| `created_at`, `updated_at` | timestamptz | trigger ล็อก `created_at` และอัปเดต `updated_at` |
+
+RLS: select ทุกคน (รวมคนไม่ล็อกอิน); insert / update เฉพาะของตัวเอง; delete ของตัวเอง **หรือแอดมิน**
+Realtime: อยู่ใน publication `supabase_realtime` บอร์ดอัปเดตสด
+
+### `public.reports` — รายงานรีวิวให้แอดมินตรวจ
+| คอลัมน์ | ชนิด | หมายเหตุ |
+|---|---|---|
+| `id` | text PK | `auto-<reviewId>` (อัตโนมัติ) หรือ `u-<reviewId>-<uid>` (ผู้ใช้กด) |
+| `review_id` | text | FK → reviews, ลบรีวิวแล้วลบตาม |
+| `reporter_id` | uuid | null = Edge Function (AI) |
+| `category` | text | `spam`, `nonsense`, `toxic`, `negative`, `personal`, `user`, `other` |
+| `reason` | text ≤200 | |
+| `source` | text | `user`, `rule` (กฎในหน้าเว็บ), `ai` (Edge Function เท่านั้น) |
+| `created_at` | timestamptz | |
+
+RLS: insert ได้เฉพาะ `reporter_id = auth.uid()` และ source `user`/`rule`; select / delete เฉพาะแอดมิน
+
+## ฟังก์ชันและ trigger
+| ชื่อ | หน้าที่ |
+|---|---|
+| `handle_new_user()` + trigger `on_auth_user_created` | ผู้ใช้ Google ใหม่ → สร้าง `profiles` |
+| `mask_name(text)` | ปิดชื่อ: 2 ตัวอักษรแรกของชื่อแรก + `***` (นับสระ/วรรณยุกต์ไทยติดตัวอักษร) |
+| `is_admin()` | ผู้ใช้ปัจจุบันเป็นแอดมินไหม (ใช้ใน RLS) |
+| `touch_updated_at()` + trigger `reviews_touch` | ตอนแก้รีวิว: ล็อก `user_id`, `created_at` และตั้ง `updated_at` |
+
+## Storage
+- bucket `review-photos` (public read, ≤3 MB, jpeg/png/webp)
+- อัปโหลดได้เฉพาะในโฟลเดอร์ `<auth.uid()>/…` ลบได้เฉพาะของตัวเอง
+
+## Edge Function `moderate-review`
+- หน้าเว็บเรียกหลังบันทึกรีวิว: `supabase.functions.invoke('moderate-review', { body: { review_id } })`
+- เช็ก JWT ว่าเป็นเจ้าของรีวิว → เรียก Claude API (`claude-haiku-5-5`) → ถ้าเข้าข่ายไม่เหมาะสม upsert `reports` (source `ai`) ด้วย service role
+- secrets: `ANTHROPIC_API_KEY` (จำเป็นสำหรับ AI), `MODERATION_MODEL` (ไม่บังคับ); `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` มีให้อัตโนมัติ
+- ไม่มีคีย์ = ใช้กฎตรวจแบบง่ายแทน
+
+## ตั้งค่าที่ต้องทำเองใน Dashboard (ระบบ Google)
+1. **Google Cloud Console** → APIs & Services
+   - OAuth consent screen: ตั้งชื่อแอป "เต๋าทอย", อีเมลติดต่อ, เพิ่มโดเมน Vercel ใน Authorized domains, กด Publish app
+   - Credentials → Create OAuth client ID → Web application
+     - Authorized JavaScript origins: `https://<ชื่อโปรเจกต์>.vercel.app`
+     - Authorized redirect URIs: `https://<project-ref>.supabase.co/auth/v1/callback`
+2. **Supabase** → Authentication → Sign In / Providers → Google → ใส่ Client ID + Client Secret → Enable
+3. **Supabase** → Authentication → URL Configuration
+   - Site URL: `https://<ชื่อโปรเจกต์>.vercel.app`
+   - Redirect URLs: `https://<ชื่อโปรเจกต์>.vercel.app/**`, `http://localhost:3000/**`
+4. **Supabase** → SQL Editor → รัน `supabase/setup.sql`
+5. ล็อกอินด้วย Google บนเว็บ 1 ครั้ง แล้วตั้งตัวเองเป็นแอดมิน:
+   ```sql
+   update public.profiles set role = 'admin'
+   where id = (select id from auth.users where email = 'you@gmail.com');
+   ```
+6. ใส่ `SUPABASE_URL` + anon key: `python3 build_supabase.py https://<ref>.supabase.co <anon-key>`
+7. **Vercel** → New Project → import repo (Output Directory: `dist` ตั้งไว้ใน `vercel.json`) → Deploy
+8. (ไม่บังคับ) Edge Function: `supabase link --project-ref <ref>` → `supabase secrets set ANTHROPIC_API_KEY=sk-ant-...` → `supabase functions deploy moderate-review`
+
+## ตัวแปรที่ใช้
+| ที่ | ค่า | เปิดเผยได้ไหม |
+|---|---|---|
+| `dist/index.html` | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | ได้ (ความปลอดภัยมาจาก RLS) |
+| Supabase secrets | `ANTHROPIC_API_KEY` | ห้าม ใส่ในหน้าเว็บหรือ Git |
+| Supabase (อัตโนมัติ) | `SUPABASE_SERVICE_ROLE_KEY` | ห้าม ใช้เฉพาะใน Edge Function |

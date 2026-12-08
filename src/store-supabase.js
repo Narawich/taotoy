@@ -1,0 +1,60 @@
+/*STORE-START*/
+/* Store: ตัวเชื่อมข้อมูล (เวอร์ชัน Vercel + Supabase)
+   ใส่ค่า 2 บรรทัดนี้จาก Supabase > Project Settings > API (anon key เปิดเผยได้ ปลอดภัยด้วย RLS ใน setup.sql) */
+const SUPABASE_URL = '';
+const SUPABASE_ANON_KEY = '';
+
+const Store=(()=>{let sb=null,me=null,cbs=null,seq=0,timer=null;
+const iso=ts=>new Date(ts||Date.now()).toISOString();
+const toRow=r=>({id:r.id,line_id:r.line,station_code:r.code,station_name:r.st,station_en:r.stEn||null,shop:r.shop,menu:r.menu||null,
+  price:r.price==null?null:r.price,price_mode:r.pm==='total'?'total':'pp',people:r.pm==='total'?(r.ppl||1):null,exit_label:r.exit||null,
+  walk_min:r.walk==null?null:r.walk,stars:r.stars||0,tags:r.tags||[],note:r.note||null,photos:(r.photos||[]).filter(u=>/^https:\/\//.test(u)).slice(0,4),
+  mission:r.mission||null,tilt:r.r||0,created_at:iso(r.ts)});
+const fromRow=x=>({id:x.id,by:x.user_id,line:x.line_id,code:x.station_code,st:x.station_name,stEn:x.station_en||'',shop:x.shop,menu:x.menu||'',
+  price:x.price==null?null:+x.price,pm:x.price_mode||'pp',ppl:x.people,exit:x.exit_label||'',walk:x.walk_min,stars:x.stars||0,tags:x.tags||[],
+  note:x.note||'',photos:x.photos||[],mission:x.mission||'',r:x.tilt||0,ts:Date.parse(x.created_at)});
+const tripRow=t=>({id:t.id,line_id:t.line,station_code:t.code,station_name:t.st,roll:t.roll,from_name:t.from||null,vals:t.vals||[],path:t.path||[],
+  mission:t.mission||null,budget:t.budget==null?null:t.budget,kind:t.kind==='pin'?'pin':'roll',created_at:iso(t.ts)});
+const tripFrom=x=>({id:x.id,by:x.user_id,ts:Date.parse(x.created_at),line:x.line_id,code:x.station_code,st:x.station_name,roll:x.roll,from:x.from_name||'',
+  vals:x.vals||[],path:x.path||[],mission:x.mission||'',budget:x.budget,kind:x.kind||'roll'});
+function need(){if(!me){const e=new Error('ต้องเข้าสู่ระบบก่อน');e.code='auth';throw e}}
+function fail(error){const e=new Error(error.message||'error');e.code=/row-level security|permission/i.test(error.message||'')?'rls':error.code;return e}
+async function loadReviews(){const my=++seq;const {data,error}=await sb.from('reviews').select('*').order('created_at',{ascending:false}).limit(1000);
+  if(my!==seq)return;if(error){cbs.onStatus('โหลดรีวิวไม่สำเร็จ: '+error.message);return}
+  cbs.onStatus(me?'ออนไลน์ · เข้าสู่ระบบแล้ว':'ออนไลน์ · เข้าสู่ระบบด้วย Google เพื่อโพสต์รีวิว');cbs.onReviews((data||[]).map(fromRow),true)}
+async function loadTrips(){if(!me){cbs.onTrips(null);return}const {data,error}=await sb.from('trips').select('*').eq('user_id',me.id).order('created_at',{ascending:false}).limit(500);
+  if(error)return;cbs.onTrips((data||[]).map(tripFrom))}
+let admin=false,repTimer=null;
+async function setUser(u){me=u||null;A.signedIn=!!me;const md=(me&&me.user_metadata)||{};admin=false;
+  if(me){try{const {data}=await sb.from('profiles').select('role').eq('id',me.id).maybeSingle();admin=!!data&&data.role==='admin'}catch(e){}}
+  cbs.onMe(me?{id:me.id,name:md.full_name||md.name||'',owner:false,admin}:{id:null,name:'',owner:false,admin:false});await loadTrips();
+  clearInterval(repTimer);if(admin){await loadReports();repTimer=setInterval(loadReports,30000)}else cbs.onReports([])}
+async function loadReports(){if(!admin)return;const {data,error}=await sb.from('reports').select('*').order('created_at',{ascending:false}).limit(300);if(error)return;
+  cbs.onReports((data||[]).map(x=>({id:x.id,reviewId:x.review_id,category:x.category,reason:x.reason||'',src:x.source,by:x.reporter_id,ts:Date.parse(x.created_at)})))}
+const A={name:'supabase',canSignIn:true,canSave:true,signedIn:false,
+async start(cb){cbs=cb;
+  if(!SUPABASE_URL||!SUPABASE_ANON_KEY||!window.supabase){cb.onStatus('โหมดทดลอง: ยังไม่ได้ใส่ค่า Supabase · บันทึกในเครื่องนี้');A.canSignIn=false;return false}
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
+  const {data:{session}}=await sb.auth.getSession();await setUser(session&&session.user);
+  sb.auth.onAuthStateChange((_e,s)=>{const u=s&&s.user;if((u&&u.id)!==(me&&me.id))setUser(u)});
+  await loadReviews();
+  sb.channel('reviews-live').on('postgres_changes',{event:'*',schema:'public',table:'reviews'},()=>{clearTimeout(timer);timer=setTimeout(loadReviews,300)}).subscribe();
+  setInterval(loadReviews,30000);
+  return true},
+async saveReview(r){need();const {error}=await sb.from('reviews').upsert(toRow(r));if(error)throw fail(error);await loadReviews()},
+async deleteReview(id){need();const {error}=await sb.from('reviews').delete().eq('id',id);if(error)throw fail(error);await loadReviews()},
+async saveTrip(t){if(!me)return;const {error}=await sb.from('trips').upsert(tripRow(t));if(error)throw fail(error)},
+async deleteTrip(id){if(!me)return;const {error}=await sb.from('trips').delete().eq('id',id);if(error)throw fail(error);await loadTrips()},
+async uploadPhoto(blob){need();const path=`${me.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2,7)}.jpg`;
+  const {error}=await sb.storage.from('review-photos').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(error)throw fail(error);
+  return sb.storage.from('review-photos').getPublicUrl(path).data.publicUrl},
+async profiles(ids){if(!sb||!ids.length)return {};const {data}=await sb.from('reviewer_names').select('id,masked_name').in('id',ids);const o={};(data||[]).forEach(x=>{o[x.id]=x.masked_name||''});
+  if(me&&ids.includes(me.id)){const md=me.user_metadata||{};o[me.id]=md.full_name||md.name||o[me.id]||''}return o},
+async report(rp){need();const {error}=await sb.from('reports').upsert({id:rp.id,review_id:rp.reviewId,category:rp.category,reason:rp.reason||null,source:rp.src==='user'?'user':'rule'},{onConflict:'id',ignoreDuplicates:true});if(error)throw fail(error);if(admin)loadReports()},
+async deleteReport(id){const {error}=await sb.from('reports').delete().eq('id',id);if(error)throw fail(error);if(admin)loadReports()},
+async moderate(r){if(!me)return null;try{const {data,error}=await sb.functions.invoke('moderate-review',{body:{review_id:r.id}});if(error||!data||typeof data.flag!=='boolean')return null;if(admin&&data.flag)setTimeout(loadReports,500);return {flag:data.flag,category:data.category,reason:data.reason,src:data.source||'ai',reported:!!data.flag}}catch(e){return null}},
+async saveFile(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return {status:'saved'}},
+async signIn(){if(!sb)return;await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})},
+async signOut(){if(!sb)return;await sb.auth.signOut();await setUser(null)}};
+return A})();
+/*STORE-END*/
