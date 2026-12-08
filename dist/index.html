@@ -259,7 +259,7 @@ img.gav{border-width:2.5px;border-style:solid}
   <div class="sb"><button class="wbtn" id="stWrite">+ เขียนรีวิวสถานีนี้</button>
   <button id="stArea" style="width:100%;margin:0 0 10px">แผนที่ร้านรอบสถานี</button><div class="small">หาร้านรอบสถานี</div><div class="links" id="stLinks"></div>
   <button id="stMove" style="width:100%;margin-bottom:14px">ปักหมุด วาร์ปตัวละครมาสถานีนี้</button>
-  <div class="small" id="stCount" style="margin-bottom:8px"></div><div class="wall" id="stWall"></div></div></div>
+  <div class="small" id="stCount" style="margin-bottom:8px"></div><div class="rvgrid" id="stWall"></div></div></div>
 
 <div class="sheet" id="shRv" role="dialog" aria-label="รีวิวทั้งหมด"><div class="sh"><h3>บอร์ดรีวิว</h3><span class="small" id="rvCount"></span><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sb" id="rvSb"><form class="rvf" id="rvForm"><div class="rvsel"><select id="rvLineSel" aria-label="สายรถไฟ"></select><select id="rvStSel" aria-label="สถานี"></select></div><div class="rvsel"><input id="fq" type="search" placeholder="ค้นหาชื่อร้าน เมนู" aria-label="ค้นหาร้าน" enterkeyhint="search"><button type="submit" class="primary" id="rvGo">ค้นหา</button></div></form><div class="rvgrid" id="wall"></div><div id="rvMore" class="rvmore"></div></div></div>
@@ -299,6 +299,7 @@ img.gav{border-width:2.5px;border-style:solid}
 .rvb .rvn{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rvb .rvs{font-size:11.5px;color:var(--mute);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rvb .rvp{display:flex;align-items:baseline;gap:6px;margin-top:4px;font:600 19px Mitr,sans-serif;color:var(--ink)}
+.rvb .rvp .rvst{color:#f59e0b;font-size:16px;letter-spacing:1px}.rvb .rvp .rvst i{font-style:normal;color:var(--line)}
 .rvb .rvp small{font:500 12px 'IBM Plex Sans Thai',sans-serif;color:#c2410c}
 .catpick{display:flex;flex-wrap:wrap;gap:6px}
 .catpick button{min-height:40px;padding:0 10px 0 4px;border-radius:999px;display:flex;align-items:center;gap:6px;font-size:14px;background:var(--card);border:1.5px solid transparent}
@@ -449,7 +450,7 @@ img.gav{border-width:2.5px;border-style:solid}
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
     <span class="small" id="toolMsg" role="status"></span>
   </div>
-  <p class="small">เวอร์ชัน 2.11 · รวมร้านซ้ำ + หน้าร้าน</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
+  <p class="small">เวอร์ชัน 2.12 · การ์ดร้านแบบมินิมอล</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
   <p class="small">แผนที่ร้าน: © ผู้ร่วมพัฒนา OpenStreetMap · แผนที่รถไฟเป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
 
 
@@ -814,7 +815,9 @@ function openStation(lid,i,place){view={lid,i,place:place||null};const l=LBY[lid
 const q=encodeURIComponent(`ร้านอาหาร ใกล้ สถานี${s.t} ${l.sys}`),q2=encodeURIComponent(`#สถานี${s.t.replace(/[\s.]/g,'')} #ของกิน`);
 $('stLinks').innerHTML=`<a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Google Maps</a><a href="https://www.tiktok.com/search?q=${q2}" target="_blank" rel="noopener">TikTok #สถานี${esc(s.t.replace(/[\s.]/g,''))} #ของกิน</a>`;
 $('stMove').hidden=(lid===S.line&&i===S.pos)||isFollower();renderStWall();showSheet('shSt')}
-function renderStWall(){if(!view)return;const s=LBY[view.lid].s[view.i];const list=reviews.filter(r=>r.line===view.lid&&r.code===s.c&&(!view.place||r.place===view.place)).sort((a,b)=>(b.ts||0)-(a.ts||0));$('stCount').innerHTML=view.place?`รีวิวร้านนี้ ${list.length} รายการ · <button type="button" id="stAll" style="min-height:30px;font-size:13px">ดูทั้งสถานี</button>`:(list.length?`รีวิว ${list.length} ร้านที่สถานีนี้`:'');const sa=$('stAll');if(sa)sa.onclick=()=>{view.place=null;renderStWall()};setTimeout(whoRefresh,0);$('stWall').innerHTML=list.length?list.map(piHTML).join(''):'<div class="empty">ยังไม่มีรีวิวที่สถานีนี้ เป็นคนแรกเลย</div>'}
+function renderStWall(){if(!view)return;const s=LBY[view.lid].s[view.i];const list=reviews.filter(r=>r.line===view.lid&&r.code===s.c);let gs=groupShops(list).sort((a,b)=>b.last-a.last);if(view.place)gs=gs.filter(g=>g.place===view.place);view.groups=gs;
+  $('stCount').innerHTML=view.place?`ร้านที่เลือก · <button type="button" id="stAll" style="min-height:30px;font-size:13px">ดูทั้งสถานี</button>`:(gs.length?`รีวิวแล้ว ${gs.length} ร้านที่สถานีนี้`:'');const sa=$('stAll');if(sa)sa.onclick=()=>{view.place=null;renderStWall()};
+  $('stWall').innerHTML=gs.length?gs.map(rvTile).join(''):'<div class="empty">ยังไม่มีรีวิวที่สถานีนี้ เป็นคนแรกเลย</div>'}
 $('stWrite').addEventListener('click',()=>view&&writeGate(view.lid,view.i));$('stArea').addEventListener('click',()=>{if(!view)return;const v=view;hideSheet('shSt');openArea(v.lid,v.i)});
 $('stMove').addEventListener('click',()=>{if(!view||busy||isFollower())return;S.line=view.lid;S.pos=view.i;pathSet=new Set();const l=L(),st=l.s[S.pos];const tr={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),line:l.id,code:st.c,st:st.t,roll:0,from:'',vals:[],path:[S.pos],kind:'pin',by:ME.id||null,group:isLeader()?S.group:null};S.last=tr;setLineColor();renderNet();hideSheet('shSt');newMission();arrive();addTrip(tr);saveLocal();drawClipLbl();$('rollLbl').textContent='ทอยเต๋าต่อ';$('result').innerHTML=`ปักหมุดวาร์ปมาที่ <em>${esc(st.t)}</em>`;beep(990,.08);setTimeout(()=>beep(1480,.15),90)});
 
@@ -915,7 +918,7 @@ $('rvLineSel').addEventListener('change',rvStOpts);
 $('rvForm').addEventListener('submit',e=>{e.preventDefault();RV.line=$('rvLineSel').value;RV.sys=LBY[RV.line].sys;RV.code=$('rvStSel').value;RV.q=$('fq').value.trim().slice(0,40);S.rvLine=RV.line;saveLocal();$('fq').blur();rvReset()});
 $('rvSb').addEventListener('scroll',()=>{if(!RV.io)rvCheck()},{passive:true});
 function rvTile(g){const l=LBY[g.line]||LINES[0],a=shopAgg(g),c=CATBY[a.cat]||CATBY.other,ph=a.photos[0];
-  return `<button type="button" class="rvt" data-shop="${esc(g.id)}" aria-label="${esc(g.name)} สถานี${esc(g.st)}"><span class="rvi" style="--g1:${c.g[0]};--g2:${c.g[1]}">${ph?`<img src="${esc(ph)}" alt="" loading="lazy">`:catSvg(c,'ill')}<span class="rvc" style="--c:${l.c}">${esc(g.code)}</span>${a.n>1?`<span class="rvph">${a.n} รีวิว</span>`:''}${CLD}</span><span class="rvb"><span class="rvn">${esc(g.name)}</span><span class="rvs">${esc(c.th)} · สถานี${esc(g.st)}</span><span class="rvp">${a.pp!=null?'฿ '+esc(Math.round(a.pp).toLocaleString('th-TH')):'—'}${a.avg?`<small>★ ${a.avg.toFixed(1)}</small>`:''}</span></span></button>`}
+  return `<button type="button" class="rvt" data-shop="${esc(g.id)}" aria-label="${esc(g.name)} สถานี${esc(g.st)}"><span class="rvi" style="--g1:${c.g[0]};--g2:${c.g[1]}">${ph?`<img src="${esc(ph)}" alt="" loading="lazy">`:catSvg(c,'ill')}<span class="rvc" style="--c:${l.c}">${esc(g.code)}</span>${a.n>1?`<span class="rvph">${a.n} รีวิว</span>`:''}${CLD}</span><span class="rvb"><span class="rvn">${esc(g.name)}</span><span class="rvs">${esc(c.th)} · สถานี${esc(g.st)}</span><span class="rvp">${a.avg?`<span class="rvst">${'★'.repeat(Math.round(a.avg))}<i>${'★'.repeat(5-Math.round(a.avg))}</i></span>${a.avg.toFixed(1)}`:'<small style="color:var(--mute)">ยังไม่มีดาว</small>'}</span></span></button>`}
 let oneId=null;function openOne(id){oneId=id;renderOne();showSheet('shOne')}
 function renderOne(){if(!oneId)return;const r=reviews.find(x=>x.id===oneId)||RV.items.find(x=>x.id===oneId);if(!r){if(open.includes('shOne'))hideSheet('shOne');return}$('oneTtl').textContent=r.shop;$('oneBody').innerHTML=piHTML(r);setTimeout(whoRefresh,0)}
 function renderWall(){const byId=new Map(reviews.map(r=>[r.id,r]));RV.items=RV.items.map(r=>byId.get(r.id)||r);
@@ -923,7 +926,7 @@ function renderWall(){const byId=new Map(reviews.map(r=>[r.id,r]));RV.items=RV.i
   RV.groups=groupShops(RV.items).sort((a,b)=>b.last-a.last);$('wall').innerHTML=RV.items.length?RV.groups.map(rvTile).join(''):(RV.loading||!RV.line?'':`<div class="empty">${RV.q?'ไม่พบร้านที่ตรงกับคำค้น':RV.code?'สถานีนี้ยังไม่มีรีวิว':'สายนี้ยังไม่มีรีวิว ไปทอยเต๋าแล้วแปะใบแรกเลย'}</div>`);
   $('rvMore').textContent=RV.loading?'กำลังโหลด...':RV.done?(RV.items.length>RV_N?'หมดแล้ว':''):'';if(open.includes('shOne'))renderOne();if(SHOP&&open.includes('shShop')){const k=SHOP.line+':'+SHOP.code;delete STC[k];const gs=groupShops(reviews.filter(r=>r.line===SHOP.line&&r.code===SHOP.code).concat(SHOP.g.revs.filter(r=>!reviews.some(x=>x.id===r.id))));const ng=gs.find(x=>x.id===SHOP.id)||gs.find(x=>simName(normName(x.name),normName(SHOP.name))>=SIM_OK);if(ng){SHOP.g=ng;renderShop()}}}
 function wallClick(e){const rp=e.target.closest('[data-rp]');if(rp){reportReview(rp.dataset.rp);return}const im=e.target.closest('.ph img');if(im){$('lbImg').src=im.src;$('lb').classList.add('show');return}const ed=e.target.closest('[data-e]');if(ed){openForm(reviews.find(r=>r.id===ed.dataset.e));return}const d=e.target.closest('[data-d]');if(d){const id=d.dataset.d;if(armed===id){armed=null;delReview(id)}else{armed=id;renderWall();renderStWall();setTimeout(()=>{if(armed===id){armed=null;renderWall();renderStWall()}},4000)}}}
-$('wall').addEventListener('click',e=>{const t=e.target.closest('[data-shop]');if(!t)return;const g=(RV.groups||[]).find(x=>x.id===t.dataset.shop);if(g)openShop(g)});$('oneBody').addEventListener('click',wallClick);$('stWall').addEventListener('click',wallClick);
+$('wall').addEventListener('click',e=>{const t=e.target.closest('[data-shop]');if(!t)return;const g=(RV.groups||[]).find(x=>x.id===t.dataset.shop);if(g)openShop(g)});$('oneBody').addEventListener('click',wallClick);$('stWall').addEventListener('click',e=>{const t=e.target.closest('[data-shop]');if(!t||!view)return;const g=(view.groups||[]).find(x=>x.id===t.dataset.shop);if(g)openShop(g)});
 $('lb').addEventListener('click',()=>$('lb').classList.remove('show'));
 
 /* passport */
