@@ -131,13 +131,14 @@ RLS: insert ได้เฉพาะ `reporter_id = auth.uid()` และ source
    update public.profiles set role = 'admin'
    where id = (select id from auth.users where email = 'you@gmail.com');
    ```
-6. ใส่ `SUPABASE_URL` + anon key: `python3 build_supabase.py https://<ref>.supabase.co <anon-key>`
-7. **Vercel** → New Project → import repo (Output Directory: `dist` ตั้งไว้ใน `vercel.json`) → Deploy
+6. ค่า `SUPABASE_URL` + anon key: ถ้าสร้าง Supabase จาก Vercel (Storage → Supabase) Vercel ใส่ Environment Variables ให้เอง แล้ว `scripts/inject-env.mjs` ใส่ลงหน้าเว็บตอน deploy (ถ้าสร้างใน supabase.com เอง ให้เพิ่ม `SUPABASE_URL`, `SUPABASE_ANON_KEY` ใน Vercel → Settings → Environment Variables)
+7. **Vercel** → Redeploy หลังเชื่อม Supabase ทุกครั้งที่ค่าเปลี่ยน (Build Logs ต้องเห็น `[inject-env] SUPABASE_URL = …`)
 8. (ไม่บังคับ) Edge Function: `supabase link --project-ref <ref>` → `supabase secrets set ANTHROPIC_API_KEY=sk-ant-...` → `supabase functions deploy moderate-review`
 
 ## ตัวแปรที่ใช้
 | ที่ | ค่า | เปิดเผยได้ไหม |
 |---|---|---|
-| `dist/index.html` | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | ได้ (ความปลอดภัยมาจาก RLS) |
+| Vercel Environment Variables → `dist/index.html` | `SUPABASE_URL`, `SUPABASE_ANON_KEY` (หรือ publishable key) | ได้ (ความปลอดภัยมาจาก RLS) |
+| Vercel Environment Variables | `SUPABASE_SERVICE_ROLE_KEY`, `POSTGRES_*` ที่ Vercel สร้างให้ | ห้าม แต่ไม่ถูกใส่ลงหน้าเว็บ (สคริปต์ใช้แค่ URL + anon) |
 | Supabase secrets | `ANTHROPIC_API_KEY` | ห้าม ใส่ในหน้าเว็บหรือ Git |
 | Supabase (อัตโนมัติ) | `SUPABASE_SERVICE_ROLE_KEY` | ห้าม ใช้เฉพาะใน Edge Function |

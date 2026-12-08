@@ -13,7 +13,7 @@ html = tpl.replace('/*DATA*/', data)
 html, n = re.subn(r'/\*STORE-START\*/.*?/\*STORE-END\*/\n?', lambda m: store, html, flags=re.S)
 assert n == 1, 'ไม่พบบล็อก STORE ใน app.tpl.html'
 assert 'claude.use' not in html, 'ยังมีโค้ด claude.use หลงเหลือ'
-sdk = '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>\n'
+sdk = '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>\n'
 i = html.rindex('<script>\n{')
 html = html[:i] + sdk + html[i:]
 html = re.sub(r'<meta name="claude:search"[^>]*>\n', '', html)

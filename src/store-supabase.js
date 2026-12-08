@@ -31,7 +31,7 @@ async function setUser(u){me=u||null;A.signedIn=!!me;const md=(me&&me.user_metad
   clearInterval(repTimer);if(admin){await loadReports();repTimer=setInterval(loadReports,30000)}else cbs.onReports([])}
 async function loadReports(){if(!admin)return;const {data,error}=await sb.from('reports').select('*').order('created_at',{ascending:false}).limit(300);if(error)return;
   cbs.onReports((data||[]).map(x=>({id:x.id,reviewId:x.review_id,category:x.category,reason:x.reason||'',src:x.source,by:x.reporter_id,ts:Date.parse(x.created_at)})))}
-const A={name:'supabase',canSignIn:true,canSave:true,signedIn:false,
+const A={name:'supabase',canSignIn:!!(SUPABASE_URL&&SUPABASE_ANON_KEY),canSave:true,signedIn:false,
 async start(cb){cbs=cb;
   if(!SUPABASE_URL||!SUPABASE_ANON_KEY||!window.supabase){cb.onStatus('โหมดทดลอง: ยังไม่ได้ใส่ค่า Supabase · บันทึกในเครื่องนี้');A.canSignIn=false;return false}
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
@@ -54,7 +54,7 @@ async report(rp){need();const {error}=await sb.from('reports').upsert({id:rp.id,
 async deleteReport(id){const {error}=await sb.from('reports').delete().eq('id',id);if(error)throw fail(error);if(admin)loadReports()},
 async moderate(r){if(!me)return null;try{const {data,error}=await sb.functions.invoke('moderate-review',{body:{review_id:r.id}});if(error||!data||typeof data.flag!=='boolean')return null;if(admin&&data.flag)setTimeout(loadReports,500);return {flag:data.flag,category:data.category,reason:data.reason,src:data.source||'ai',reported:!!data.flag}}catch(e){return null}},
 async saveFile(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return {status:'saved'}},
-async signIn(){if(!sb)return;await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})},
+async signIn(){if(!sb){const e=new Error('ยังไม่ได้เชื่อม Supabase');e.code='nosb';throw e}const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error},
 async signOut(){if(!sb)return;await sb.auth.signOut();await setUser(null)}};
 return A})();
 /*STORE-END*/

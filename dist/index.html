@@ -531,7 +531,7 @@ async function setUser(u){me=u||null;A.signedIn=!!me;const md=(me&&me.user_metad
   clearInterval(repTimer);if(admin){await loadReports();repTimer=setInterval(loadReports,30000)}else cbs.onReports([])}
 async function loadReports(){if(!admin)return;const {data,error}=await sb.from('reports').select('*').order('created_at',{ascending:false}).limit(300);if(error)return;
   cbs.onReports((data||[]).map(x=>({id:x.id,reviewId:x.review_id,category:x.category,reason:x.reason||'',src:x.source,by:x.reporter_id,ts:Date.parse(x.created_at)})))}
-const A={name:'supabase',canSignIn:true,canSave:true,signedIn:false,
+const A={name:'supabase',canSignIn:!!(SUPABASE_URL&&SUPABASE_ANON_KEY),canSave:true,signedIn:false,
 async start(cb){cbs=cb;
   if(!SUPABASE_URL||!SUPABASE_ANON_KEY||!window.supabase){cb.onStatus('โหมดทดลอง: ยังไม่ได้ใส่ค่า Supabase · บันทึกในเครื่องนี้');A.canSignIn=false;return false}
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
@@ -554,7 +554,7 @@ async report(rp){need();const {error}=await sb.from('reports').upsert({id:rp.id,
 async deleteReport(id){const {error}=await sb.from('reports').delete().eq('id',id);if(error)throw fail(error);if(admin)loadReports()},
 async moderate(r){if(!me)return null;try{const {data,error}=await sb.functions.invoke('moderate-review',{body:{review_id:r.id}});if(error||!data||typeof data.flag!=='boolean')return null;if(admin&&data.flag)setTimeout(loadReports,500);return {flag:data.flag,category:data.category,reason:data.reason,src:data.source||'ai',reported:!!data.flag}}catch(e){return null}},
 async saveFile(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return {status:'saved'}},
-async signIn(){if(!sb)return;await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})},
+async signIn(){if(!sb){const e=new Error('ยังไม่ได้เชื่อม Supabase');e.code='nosb';throw e}const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error},
 async signOut(){if(!sb)return;await sb.auth.signOut();await setUser(null)}};
 return A})();
 /*STORE-END*/
@@ -891,7 +891,7 @@ async function resolveNames(ids){ids=[...new Set(ids.filter(Boolean))];if(!ids.l
 function fillWho(){document.querySelectorAll('[data-uid]').forEach(e=>{e.textContent='โดย '+maskName(nameCache[e.dataset.uid])})}
 function whoRefresh(){const ids=[...document.querySelectorAll('[data-uid]')].map(e=>e.dataset.uid);if(!ids.length)return;fillWho();resolveNames(ids).then(fillWho)}
 const canMod=r=>!r.by||!ME.id||r.by===ME.id||ME.owner||ME.admin;
-function renderAcct(){const el=$('acct');if(!ME.id){el.innerHTML=Store.canSignIn?`<div class="acc"><span class="av">?</span><div><b>ยังไม่ได้เข้าสู่ระบบ</b><span>ดูรีวิวได้ แต่ต้องเข้าสู่ระบบก่อนโพสต์</span></div></div><button type="button" class="gbtn" id="signIn">เข้าสู่ระบบด้วย Google</button>`:`<div class="acc"><span class="av">?</span><div><b>ยังไม่ได้เข้าสู่ระบบ</b><span>เปิดหน้านี้ใน claude.ai ที่ล็อกอินอยู่ (ล็อกอินด้วย Google ได้) เพื่อให้รีวิวมีชื่อผู้เขียน</span></div></div>`;const b=$('signIn');if(b)b.onclick=()=>Store.signIn();return}
+function renderAcct(){const el=$('acct');if(!ME.id){el.innerHTML=Store.canSignIn?`<div class="acc"><span class="av">?</span><div><b>ยังไม่ได้เข้าสู่ระบบ</b><span>ดูรีวิวได้ แต่ต้องเข้าสู่ระบบก่อนโพสต์</span></div></div><button type="button" class="gbtn" id="signIn">เข้าสู่ระบบด้วย Google</button>`:Store.name==='supabase'?`<div class="acc"><span class="av">!</span><div><b>ระบบยังไม่ได้เชื่อมฐานข้อมูล</b><span>ผู้ดูแล: เชื่อม Supabase ใน Vercel (Storage) แล้วกด Redeploy ตอนนี้เล่นได้แบบเก็บข้อมูลในเครื่อง</span></div></div>`:`<div class="acc"><span class="av">?</span><div><b>ยังไม่ได้เข้าสู่ระบบ</b><span>เปิดหน้านี้ใน claude.ai ที่ล็อกอินอยู่ (ล็อกอินด้วย Google ได้) เพื่อให้รีวิวมีชื่อผู้เขียน</span></div></div>`;const b=$('signIn');if(b)b.onclick=()=>doSignIn(b);return}
 el.innerHTML=`<div class="acc"><span class="av" id="accAv"></span><div><b id="accName"></b><span id="accMask"></span></div></div>`;$('accAv').textContent=(ME.name||'?').slice(0,1);$('accName').textContent=ME.name||'บัญชี claude.ai';$('accMask').textContent=`คนอื่นจะเห็นชื่อในรีวิวเป็น “${maskName(ME.name)}”`;if(Store.canSignIn){el.insertAdjacentHTML('beforeend','<button type="button" id="signOut" style="margin-top:8px">ออกจากระบบ</button>');$('signOut').onclick=()=>Store.signOut()}}
 
 const faceOK=()=>typeof S.face==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(S.face)&&S.faceOn!==0?S.face:null;
@@ -946,7 +946,8 @@ async function reportReview(id){if(!online||!ME.id){toast('ต้องเข้
 
 /* login gate */
 function writeGate(lid,i){if(Store.canSignIn&&!ME.id){S.pendingWrite={lid,i,ts:Date.now()};saveLocal();showSheet('shLogin');return}openForm(null,lid,i)}
-$('lgGo').addEventListener('click',()=>{$('lgGo').disabled=true;$('lgGo').textContent='กำลังไปหน้า Google...';Store.signIn()});
+async function doSignIn(btn){const old=btn.innerHTML;btn.disabled=true;btn.textContent='กำลังไปหน้า Google...';try{await Store.signIn();setTimeout(()=>{btn.disabled=false;btn.innerHTML=old},8000)}catch(e){btn.disabled=false;btn.innerHTML=old;toast(e&&e.code==='nosb'?'ยังไม่ได้เชื่อม Supabase (Vercel: เชื่อม Storage แล้ว Redeploy)':'เข้าสู่ระบบไม่สำเร็จ: '+((e&&e.message)||'ลองใหม่'))}}
+$('lgGo').addEventListener('click',()=>doSignIn($('lgGo')));
 function resumeWrite(){const p=S.pendingWrite;if(!p||!ME.id)return;S.pendingWrite=null;saveLocal();if(Date.now()-p.ts<30*60e3&&LBY[p.lid]){hideSheet('shLogin');setTimeout(()=>openForm(null,p.lid,p.i),300)}}
 
 /* init */
@@ -957,7 +958,7 @@ const netRO=new ResizeObserver(()=>{if(!busy)centerNet(false)});netRO.observe($(
 
 {const localR=reviews.slice(),localT=trips.slice();let migrated=false;
 Store.start({
-  onStatus:t=>{$('sync').textContent=t},
+  onStatus:t=>{$('sync').textContent=t;renderAcct()},
   onMe:m=>{ME.id=m.id;ME.name=m.name||'';ME.owner=!!m.owner;ME.admin=!!m.admin;drawAdmin();resumeWrite();if(ME.id)nameCache[ME.id]=ME.name;renderAcct();renderWall();renderStWall();drawClipLbl();drawMission()},
   onReviews:(list,fresh)=>{online=true;reviews=list;if(!migrated&&fresh&&Store.name==='claude'){migrated=true;const have=new Set(list.map(r=>r.id));localR.filter(r=>!have.has(r.id)).forEach(r=>Store.saveReview(r).catch(()=>{}));localT.forEach(t=>Store.saveTrip(t).catch(()=>{}));saveLocal()}renderAll()},
   onTrips:list=>{if(list===null){tripsRemote=false;return}tripsRemote=true;trips=list;saveLocal();drawClipLbl();if(open.includes('shPass'))renderPass();if(open.includes('shClip'))renderPicker()},

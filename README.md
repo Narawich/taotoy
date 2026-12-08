@@ -11,7 +11,21 @@
 | ชื่อผู้รีวิว | ปิดบังในหน้าเว็บ | ปิดบังตั้งแต่ฐานข้อมูล (view `reviewer_names`) ชื่อจริงไม่ออกจาก DB |
 | บันทึกคลิป | ปุ่มบันทึกของ claude.ai | ดาวน์โหลดไฟล์ตรง |
 
+## เริ่มต้นแบบ Vercel + Supabase (เชื่อมกันใน Vercel แนะนำ)
+ไม่ต้องแก้ URL/key ในโค้ดเอง: `vercel.json` สั่งให้ Vercel รัน `scripts/inject-env.mjs` ตอน deploy ซึ่งดึงค่า `SUPABASE_URL` และ `SUPABASE_ANON_KEY` (หรือ `NEXT_PUBLIC_*` / `SUPABASE_PUBLISHABLE_KEY`) ที่ Vercel ใส่ให้ ไปใส่ใน `dist/index.html`
+
+1. **GitHub**: สร้าง repo ใหม่ → "uploading an existing file" → ลากทุกอย่างในโฟลเดอร์นี้ขึ้นไป (`vercel.json` ต้องอยู่ชั้นนอกสุด) → Commit
+2. **Vercel**: Sign up with GitHub → Add New → Project → Import repo → Framework: Other → Deploy (ครั้งแรกจะเป็นโหมดทดลอง ยังไม่มี Supabase)
+3. **เชื่อม Supabase ใน Vercel**: เปิดโปรเจกต์ → แท็บ **Storage** → Create Database → **Supabase** → ตั้งชื่อ, Region Singapore → Create → Connect กับโปรเจกต์นี้ (เลือก Production, Preview, Development)
+   - Vercel จะใส่ Environment Variables ให้เอง (ดูได้ที่ Settings → Environment Variables)
+   - ถ้าใช้โปรเจกต์ Supabase ที่สร้างไว้แล้ว: Settings → Environment Variables → เพิ่ม `SUPABASE_URL` และ `SUPABASE_ANON_KEY` เอง
+4. **Redeploy**: แท็บ Deployments → ⋯ → Redeploy (ให้ build ดึงค่าใหม่) ใน Build Logs จะเห็น `[inject-env] SUPABASE_URL = https://…`
+5. **รัน SQL**: Storage → Supabase → **Open in Supabase** → SQL Editor → วาง `supabase/setup.sql` → Run
+6. **Google login**: ทำตาม "ตั้งค่า Google" ใน `SCHEMA.md` (Google Cloud OAuth client + Supabase → Authentication → Providers → Google + URL Configuration ใส่โดเมน Vercel)
+7. เปิดเว็บ → ตั้งค่า → เข้าสู่ระบบด้วย Google → แล้วรัน SQL ตั้งตัวเองเป็นแอดมิน
+
 ## ไฟล์
+- `vercel.json` + `scripts/inject-env.mjs` — Vercel ใส่ค่า Supabase จาก Environment Variables ให้ตอน deploy
 - `dist/index.html` + `dist/brand/` — ไฟล์ที่ deploy (หน้าเดียว ไม่ต้อง build; โลโก้เต๋าทอยสำหรับฉากปิดคลิป)
 - `supabase/setup.sql` — ตาราง, RLS, view ชื่อปิดบัง, ยศแอดมิน, รายงาน, Storage, Realtime (รันซ้ำได้)
 - `supabase/functions/moderate-review/index.ts` — Edge Function ตรวจรีวิวด้วย Claude แล้วส่งรายงานให้แอดมิน
