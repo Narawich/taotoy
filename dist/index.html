@@ -369,7 +369,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div class="opt"><div>จุดเริ่มของแต่ละตา</div><div class="seg" id="optStart"></div></div>
   <div class="opt"><div>ถ้าเดินเกินปลายสาย</div><div class="seg" id="optEdge"></div></div>
   <div class="opt"><div>งบต่อคน</div><div class="seg" id="optBud"></div>
-    <div class="bcfg" id="budRand"><label>ต่ำสุด<input id="bMin" type="number" min="0" step="10" inputmode="numeric"></label><label>สูงสุด<input id="bMax" type="number" min="0" step="10" inputmode="numeric"></label><label>ขยับทีละ<input id="bStep" type="number" min="1" step="5" inputmode="numeric"></label></div>
+    <div class="bcfg" id="budRand"><label>ต่ำสุด<input id="bMin" type="number" min="0" step="10" inputmode="numeric"></label><label>สูงสุด<input id="bMax" type="number" min="0" step="10" inputmode="numeric"></label></div>
     <div class="bcfg" id="budFixW"><label>งบ (บาท)<input id="bFix" type="number" min="0" step="10" inputmode="numeric"></label></div>
     <div class="small" id="budHint"></div></div>
   <div class="opt"><div>ภารกิจสุ่ม</div><div class="seg" id="optMis"></div></div>
@@ -377,8 +377,6 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div class="opt"><div>เสียงประกอบ</div><div class="seg" id="optSnd"></div></div>
   <div class="tools">
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
-    <button id="capBtn">คัดลอกแคปชันคลิป</button>
-    <button id="backupBtn">คัดลอกข้อมูลสำรอง (JSON)</button>
     <span class="small" id="toolMsg" role="status"></span>
   </div>
   <p class="small">เวอร์ชัน 2.0</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
@@ -562,7 +560,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const okUrl=u=>typeof u==='string'&&(u.startsWith('https://')||u.startsWith('/_blob/')||u.startsWith('data:image/'));
 const K='bkkrail.v1';
-let S={line:'suk',pos:null,dice:2,dir:'rand',start:'mid',edge:'bounce',ch:0,snd:1,last:null,mission:null,bud:'rand',bMin:50,bMax:300,bStep:50,bFix:150,mis:1};
+let S={line:'suk',pos:null,dice:2,dir:'rand',start:'mid',edge:'bounce',ch:0,snd:1,last:null,mission:null,bud:'rand',bMin:50,bMax:300,bFix:150,mis:1};
 let reviews=[],trips=[];
 try{const o=JSON.parse(localStorage.getItem(K)||'{}');Object.assign(S,o.S||{});reviews=o.reviews||[];trips=o.trips||[]}catch(e){}
 let online=false,tripsRemote=false;
@@ -634,7 +632,7 @@ let left=total,bounced=false;const step=()=>{if(left<=0)return finish(vals,total
 function finish(vals,total,pathArr,from,edge){const l=L(),s=l.s[S.pos];busy=false;$('rollBtn').disabled=false;beep(880,.12);setTimeout(()=>beep(1175,.18),130);
 $('result').innerHTML=`ได้ <em>${total}</em> จาก ${esc(l.s[from].t)}${edge==='stop'?' · ชนปลายสาย':edge?' · เด้งกลับ':''}`;$('rollLbl').textContent='ทอยอีกตา';
 const tr={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),line:l.id,code:s.c,st:s.t,roll:total,from:l.s[from].t,vals,path:pathArr,by:ME.id||null};S.last=tr;newMission();arrive();addTrip(tr);saveLocal();setTimeout(drawClipLbl,50)}
-function pickBud(){if(S.bud==='off')return null;if(S.bud==='fixed')return Math.max(0,+S.bFix||0);const lo=Math.max(0,+S.bMin||0),hi=Math.max(lo,+S.bMax||lo),st=Math.max(1,+S.bStep||1),n=Math.floor((hi-lo)/st);return lo+st*Math.floor(Math.random()*(n+1))}
+function pickBud(){if(S.bud==='off')return null;if(S.bud==='fixed')return Math.max(0,+S.bFix||0);const lo=Math.max(0,+S.bMin||0),hi=Math.max(lo,+S.bMax||lo),st=10,n=Math.floor((hi-lo)/st);return lo+st*Math.floor(Math.random()*(n+1))}
 function todayBud(create){if(S.bud==='off')return null;const k=dayKey(Date.now());if(!S.day||S.day.key!==k){if(!create)return null;S.day={key:k,b:pickBud(),since:Date.now()}}return S.day.b}
 function wallet(){const b=todayBud(false);if(b==null)return null;const since=(S.day&&S.day.since)||0;const spent=reviews.filter(r=>isToday(r.ts)&&mine(r)&&r.ts>=since).reduce((a,r)=>a+(ppOf(r)||0),0);return {b,spent,rem:b-spent}}
 const baht=n=>(n<0?'-':'')+Math.abs(Math.round(n)).toLocaleString('th-TH')+' ฿';
@@ -746,15 +744,14 @@ seg('optStart',[['mid','สถานีกลางทุกตา'],['cont','�
 seg('optEdge',[['bounce','เด้งกลับ'],['stop','หยุดที่ปลายสาย']],'edge');
 seg('optChar',CHARS.map((c,i)=>[i,c.n]),'ch',renderNet);
 seg('optSnd',[[1,'เปิด'],[0,'ปิด']],'snd');
-function budUI(){$('budRand').style.display=S.bud==='rand'?'':'none';$('budFixW').style.display=S.bud==='fixed'?'':'none';$('bMin').value=S.bMin;$('bMax').value=S.bMax;$('bStep').value=S.bStep;$('bFix').value=S.bFix;$('budHint').textContent=S.bud==='rand'?`สุ่มระหว่าง ${S.bMin}–${S.bMax} ฿ ทีละ ${S.bStep} · สุ่มครั้งเดียวตอนทอยตาแรกของวัน ทุกร้านวันนี้หักจากงบนี้`:S.bud==='fixed'?'ทุกตาใช้งบเท่ากัน':'ไม่แสดงงบ'}
+function budUI(){$('budRand').style.display=S.bud==='rand'?'':'none';$('budFixW').style.display=S.bud==='fixed'?'':'none';$('bMin').value=S.bMin;$('bMax').value=S.bMax;$('bFix').value=S.bFix;$('budHint').textContent=S.bud==='rand'?`สุ่มระหว่าง ${S.bMin}–${S.bMax} ฿ · สุ่มครั้งเดียวตอนทอยตาแรกของวัน ทุกร้านวันนี้หักจากงบนี้`:S.bud==='fixed'?'ทุกตาใช้งบเท่ากัน':'ไม่แสดงงบ'}
 const budApply=()=>{if(S.bud!=='off'&&S.day&&S.day.key===dayKey(Date.now()))S.day.b=pickBud();if(S.mission){S.mission.b=todayBud(false);if(S.last)S.last.budget=S.mission.b}drawMission();saveLocal()};
 seg('optBud',[['rand','สุ่มงบ'],['fixed','กำหนดเอง'],['off','ไม่ใช้งบ']],'bud',()=>{budUI();budApply()});
-[['bMin','bMin'],['bMax','bMax'],['bStep','bStep'],['bFix','bFix']].forEach(([id,k])=>$(id).addEventListener('change',()=>{const v=+$(id).value;if(!isNaN(v)&&v>=0)S[k]=v;if(S.bMax<S.bMin)S.bMax=S.bMin;budUI();budApply()}));
+[['bMin','bMin'],['bMax','bMax'],['bFix','bFix']].forEach(([id,k])=>$(id).addEventListener('change',()=>{const v=+$(id).value;if(!isNaN(v)&&v>=0)S[k]=v;if(S.bMax<S.bMin)S.bMax=S.bMin;budUI();budApply()}));
 budUI();
 seg('optMis',[[1,'เปิด'],[0,'ปิด']],'mis',()=>{if(S.mis&&S.mission&&!S.mission.m)S.mission.m=MISSIONS[Math.floor(Math.random()*MISSIONS.length)];drawMission();saveLocal()});
-function msg(t){$('toolMsg').textContent=t;setTimeout(()=>{if($('toolMsg').textContent===t)$('toolMsg').textContent=''},3000)}
+function msg(t){toast(t)}
 async function copy(t,ok){try{await navigator.clipboard.writeText(t);msg(ok)}catch(e){msg('คัดลอกไม่ได้ในหน้านี้')}}
-$('capBtn').addEventListener('click',()=>{const l=L(),s=l.s[S.pos];copy(`ชาเลนจ์ทอยเต๋าตะลุยกิน EP.${trips.length||1}\nสุ่มได้ ${l.name} ทอยได้ ${S.last?S.last.roll:'?'} แต้ม มาจบที่สถานี${s.t} (${s.c})\nภารกิจ: ${S.mission?S.mission.m:'-'} งบ ${S.mission?S.mission.b:'-'} บาท\n#เต๋าทอย #รีวิวร้านอาหาร #${l.sys} #สถานี${s.t.replace(/\s/g,'')}`,'คัดลอกแคปชันแล้ว')});
 function todayMine(){const k=dayKey(Date.now());return {tt:trips.filter(t=>dayKey(t.ts)===k&&mine(t)),rv:reviews.filter(r=>dayKey(r.ts)===k&&mine(r))}}
 $('resetBtn').addEventListener('click',()=>{const {tt,rv}=todayMine(),w=wallet();$('rsRv').checked=false;$('rsList').innerHTML=`<li><span>การทอยเต๋า / ปักหมุด</span><b>${tt.length}</b></li><li><span>รีวิวของคุณวันนี้ (เก็บไว้)</span><b>${rv.length}</b></li><li><span>งบวันนี้</span><b>${w?esc(baht(w.rem))+' → สุ่มใหม่':'ยังไม่มี'}</b></li>`;$('rsMsg').textContent='';showSheet('shReset')});
 $('rsGo').addEventListener('click',async()=>{const m=todayMine(),tt=m.tt,rv=$('rsRv').checked?m.rv:[];$('rsGo').disabled=true;$('rsMsg').textContent='กำลังลบ...';
@@ -763,7 +760,6 @@ if(online){for(const r of rv){try{await Store.deleteReview(r.id)}catch(e){}}for(
 reviews=reviews.filter(r=>!rIds.has(r.id));trips=trips.filter(t=>!tIds.has(t.id));
 S.day=null;S.mission=null;S.last=null;S.pos=mid(L());pathSet=new Set();saveLocal();$('rsGo').disabled=false;
 hideSheet('shReset');hideSheet('shSet');showDock(false);$('rollLbl').textContent='แตะเพื่อทอย';$('result').innerHTML=`รีเซ็ตแล้ว · เริ่มที่สถานีกลาง <em>${esc(L().s[S.pos].t)}</em>`;renderAll();setTimeout(()=>centerNet(),60)});
-$('backupBtn').addEventListener('click',()=>copy(JSON.stringify({reviews,trips},null,1),'คัดลอกข้อมูลสำรองแล้ว'));
 
 /* story video (9:16) */
 const CW=720,CH=1280;let story=null,stRaf=0,recDest=null,recBlob=null,recExt='webm',recBusy=false;
