@@ -60,13 +60,23 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .linebtn span{font-size:13px;color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fab{width:50px;min-height:50px;padding:0;display:grid;place-items:center;background:var(--bg);border:0;box-shadow:var(--sh);border-radius:16px}
 .fab.dk{background:var(--ink);color:var(--bg)}
+.fab{position:relative}
+.fbadge{position:absolute;top:-4px;right:-4px;background:#ffd84a;color:#141414;font:700 12px/18px sans-serif;border-radius:9px;padding:0 5px;min-width:18px}
+.tpill{position:absolute;top:calc(68px + env(safe-area-inset-top));left:10px;max-width:calc(100% - 76px);z-index:5;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px 0 8px;border:0;border-radius:999px;background:var(--bg);box-shadow:var(--sh);font-size:13px;text-align:left}
+.tpill b{font:500 14px Mitr,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tpill span.r{color:var(--mute);white-space:nowrap}
+.gavs{display:flex;flex:none}.gavs .gav{margin-left:-8px}.gavs .gav:first-child{margin-left:0}
+.gav{display:inline-grid;place-items:center;flex:none;border-radius:50%;border:2px solid var(--bg);object-fit:cover;color:#fff;font:600 13px Mitr,sans-serif;background:#888;box-sizing:border-box}
+img.gav{border-width:2.5px;border-style:solid}
 .zoom{position:absolute;right:10px;top:calc(72px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;z-index:4}
 .zoom button{width:44px;padding:0;background:var(--bg);border:0;box-shadow:var(--sh);font-size:20px;display:grid;place-items:center}
 </style>
 <div class="topbar">
   <button class="linebtn" id="lineBtn" aria-label="เลือกสาย"><i id="lineSys">BTS</i><div style="flex:1"><b id="lineName">BTS สายสุขุมวิท</b><span id="lineEnds"></span></div><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
   <button class="fab dk" id="randLine" aria-label="สุ่มสาย"><svg class="i" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+  <button class="fab" id="tripBtn" aria-label="ทริปกับเพื่อน"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg><span class="fbadge" id="tripBadge" hidden></span></button>
 </div>
+<button class="tpill" id="tripPill" hidden></button>
 <div class="zoom"><button id="zIn" aria-label="ซูมเข้า">+</button><button id="zOut" aria-label="ซูมออก">−</button><button id="zMe" aria-label="กลับไปที่ตัวละคร"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
 
 <style>
@@ -354,6 +364,21 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <button type="button" class="gbtn" id="lgGo" style="min-height:52px;font-size:17px"><svg viewBox="0 0 48 48" width="22" height="22" style="vertical-align:-5px;margin-right:8px" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>เข้าสู่ระบบด้วย Google</button>
   <button type="button" data-close style="width:100%;margin-top:8px">ไว้ทีหลัง</button></div></div>
 
+<div class="sheet" id="shTrip" role="dialog" aria-labelledby="tpTitle"><div class="sh"><h3 id="tpTitle">ทริปกับเพื่อน</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sb" id="tripBody"></div></div>
+<style>
+.tbox{border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.tbox h4{margin:0 0 8px;font:500 16px Mitr,sans-serif}
+.tcode{font:600 36px/1.1 Mitr,sans-serif;letter-spacing:5px;text-align:center;margin:4px 0 10px}
+.trow{display:flex;gap:8px;align-items:center}.trow>*{flex:1}
+.tin{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0 12px;font-size:16px;width:100%;color:var(--ink);box-sizing:border-box}
+.tin.code{text-transform:uppercase;letter-spacing:3px;font-family:Mitr,sans-serif;text-align:center}
+.mrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}.mrow:last-child{border-bottom:0}
+.mrow b{flex:1;font-weight:500}
+.lead{background:#ffd84a;color:#141414;font-size:12px;border-radius:999px;padding:2px 8px;font-weight:600}
+.tpast{display:flex;align-items:center;gap:10px;padding:8px 0}.tpast div{flex:1;line-height:1.3}.tpast span{display:block;font-size:13px;color:var(--mute)}
+.tmsg{min-height:20px;color:#e4002b;font-size:14px;margin:6px 0 0}
+</style>
 <div class="sheet" id="shPass" role="dialog" aria-label="พาสปอร์ต"><div class="sh"><h3>พาสปอร์ตนักตะลุยกิน</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sb"><div class="kpis" id="kpis"></div>
   <h4>ตราประทับล่าสุด</h4><div class="stamps" id="stamps"></div>
@@ -364,6 +389,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div class="sb">
   <div class="opt"><div>บัญชี</div><div id="acct"></div></div>
   <div class="opt" id="adminBox" hidden><div>แอดมิน</div><button type="button" id="adminBtn" class="danger" style="width:100%">รีวิวที่ถูกรายงาน</button><p class="small" style="margin:6px 0 0">รีวิวที่ AI หรือระบบตรวจว่าไร้สาระ/แรงเกินไป และที่ผู้ใช้กดรายงาน จะมารออยู่ที่นี่ แอดมินลบรีวิวของใครก็ได้</p></div>
+  <div class="opt"><div>ทริปกับเพื่อน</div><button type="button" id="tripSet" style="width:100%">ชวนเพื่อนเข้าทริป / ใส่โค้ดทริป</button><p class="small" style="margin:6px 0 0">หัวหน้าทริปเป็นคนทอย ทุกคนเขียนรีวิวของตัวเอง แล้วรวมเป็นคลิปเดียวที่มีทุกคน</p></div>
   <div class="opt"><div>จำนวนลูกเต๋า</div><div class="seg" id="optDice"></div></div>
   <div class="opt"><div>ทิศทาง</div><div class="seg" id="optDir"></div></div>
   <div class="opt"><div>จุดเริ่มของแต่ละตา</div><div class="seg" id="optStart"></div></div>
@@ -379,7 +405,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
     <span class="small" id="toolMsg" role="status"></span>
   </div>
-  <p class="small">เวอร์ชัน 2.0</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
+  <p class="small">เวอร์ชัน 2.7 · ทริปกับเพื่อน</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
   <p class="small">แผนที่เป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
 
 
@@ -512,24 +538,32 @@ const fromRow=x=>({id:x.id,by:x.user_id,line:x.line_id,code:x.station_code,st:x.
   price:x.price==null?null:+x.price,pm:x.price_mode||'pp',ppl:x.people,exit:x.exit_label||'',walk:x.walk_min,stars:x.stars||0,tags:x.tags||[],
   note:x.note||'',photos:x.photos||[],mission:x.mission||'',r:x.tilt||0,ts:Date.parse(x.created_at)});
 const tripRow=t=>({id:t.id,line_id:t.line,station_code:t.code,station_name:t.st,roll:t.roll,from_name:t.from||null,vals:t.vals||[],path:t.path||[],
-  mission:t.mission||null,budget:t.budget==null?null:t.budget,kind:t.kind==='pin'?'pin':'roll',created_at:iso(t.ts)});
+  mission:t.mission||null,budget:t.budget==null?null:t.budget,kind:t.kind==='pin'?'pin':'roll',group_id:t.group||null,created_at:iso(t.ts)});
 const tripFrom=x=>({id:x.id,by:x.user_id,ts:Date.parse(x.created_at),line:x.line_id,code:x.station_code,st:x.station_name,roll:x.roll,from:x.from_name||'',
-  vals:x.vals||[],path:x.path||[],mission:x.mission||'',budget:x.budget,kind:x.kind||'roll'});
+  vals:x.vals||[],path:x.path||[],mission:x.mission||'',budget:x.budget,kind:x.kind||'roll',group:x.group_id||null});
 function need(){if(!me){const e=new Error('ต้องเข้าสู่ระบบก่อน');e.code='auth';throw e}}
 function fail(error){const e=new Error(error.message||'error');e.code=/row-level security|permission/i.test(error.message||'')?'rls':error.code;return e}
 async function loadReviews(){const my=++seq;const {data,error}=await sb.from('reviews').select('*').order('created_at',{ascending:false}).limit(1000);
   if(my!==seq)return;if(error){cbs.onStatus('โหลดรีวิวไม่สำเร็จ: '+error.message);return}
   cbs.onStatus(me?'ออนไลน์ · เข้าสู่ระบบแล้ว':'ออนไลน์ · เข้าสู่ระบบด้วย Google เพื่อโพสต์รีวิว');cbs.onReviews((data||[]).map(fromRow),true)}
-async function loadTrips(){if(!me){cbs.onTrips(null);return}const {data,error}=await sb.from('trips').select('*').eq('user_id',me.id).order('created_at',{ascending:false}).limit(500);
+async function loadTrips(){if(!me){cbs.onTrips(null);return}const {data,error}=await sb.from('trips').select('*').order('created_at',{ascending:false}).limit(800);
   if(error)return;cbs.onTrips((data||[]).map(tripFrom))}
-let admin=false,repTimer=null;
+let admin=false,repTimer=null,gTimer=null;
+async function loadGroups(){if(!me){cbs.onGroups&&cbs.onGroups([]);return}
+  const {data:mm,error}=await sb.from('trip_members').select('group_id').eq('user_id',me.id);if(error)return;
+  const ids=(mm||[]).map(x=>x.group_id);if(!ids.length){cbs.onGroups&&cbs.onGroups([]);return}
+  const [g,m]=await Promise.all([sb.from('trip_groups').select('*').in('id',ids),sb.from('trip_members').select('*').in('group_id',ids)]);if(g.error||m.error)return;
+  cbs.onGroups&&cbs.onGroups((g.data||[]).map(x=>({id:x.id,name:x.name,owner:x.owner_id,ts:Date.parse(x.created_at),
+    members:(m.data||[]).filter(y=>y.group_id===x.id).sort((a,b)=>Date.parse(a.joined_at)-Date.parse(b.joined_at)).map(y=>({uid:y.user_id,nick:y.nick,face:y.face||null,ch:y.ch||0}))})))}
+function gErr(error){const e=fail(error);if(/ไม่พบทริป/.test(error.message||''))e.code='notfound';else if(/เต็ม/.test(error.message||''))e.code='full';return e}
 async function setUser(u){me=u||null;A.signedIn=!!me;const md=(me&&me.user_metadata)||{};admin=false;
   if(me){try{const {data}=await sb.from('profiles').select('role').eq('id',me.id).maybeSingle();admin=!!data&&data.role==='admin'}catch(e){}}
-  cbs.onMe(me?{id:me.id,name:md.full_name||md.name||'',owner:false,admin}:{id:null,name:'',owner:false,admin:false});await loadTrips();
+  cbs.onMe(me?{id:me.id,name:md.full_name||md.name||'',owner:false,admin}:{id:null,name:'',owner:false,admin:false});await loadTrips();await loadGroups();
+  clearInterval(gTimer);if(me)gTimer=setInterval(()=>{loadTrips();loadGroups()},20000);
   clearInterval(repTimer);if(admin){await loadReports();repTimer=setInterval(loadReports,30000)}else cbs.onReports([])}
 async function loadReports(){if(!admin)return;const {data,error}=await sb.from('reports').select('*').order('created_at',{ascending:false}).limit(300);if(error)return;
   cbs.onReports((data||[]).map(x=>({id:x.id,reviewId:x.review_id,category:x.category,reason:x.reason||'',src:x.source,by:x.reporter_id,ts:Date.parse(x.created_at)})))}
-const A={name:'supabase',canSignIn:!!(SUPABASE_URL&&SUPABASE_ANON_KEY),canSave:true,signedIn:false,
+const A={name:'supabase',canSignIn:!!(SUPABASE_URL&&SUPABASE_ANON_KEY),canSave:true,canGroup:!!(SUPABASE_URL&&SUPABASE_ANON_KEY),signedIn:false,
 async start(cb){cbs=cb;
   if(!SUPABASE_URL||!SUPABASE_ANON_KEY||!window.supabase){cb.onStatus('โหมดทดลอง: ยังไม่ได้ใส่ค่า Supabase · บันทึกในเครื่องนี้');A.canSignIn=false;return false}
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
@@ -551,6 +585,11 @@ async profiles(ids){if(!sb||!ids.length)return {};const {data}=await sb.from('re
 async report(rp){need();const {error}=await sb.from('reports').upsert({id:rp.id,review_id:rp.reviewId,category:rp.category,reason:rp.reason||null,source:rp.src==='user'?'user':'rule'},{onConflict:'id',ignoreDuplicates:true});if(error)throw fail(error);if(admin)loadReports()},
 async deleteReport(id){const {error}=await sb.from('reports').delete().eq('id',id);if(error)throw fail(error);if(admin)loadReports()},
 async moderate(r){if(!me)return null;try{const {data,error}=await sb.functions.invoke('moderate-review',{body:{review_id:r.id}});if(error||!data||typeof data.flag!=='boolean')return null;if(admin&&data.flag)setTimeout(loadReports,500);return {flag:data.flag,category:data.category,reason:data.reason,src:data.source||'ai',reported:!!data.flag}}catch(e){return null}},
+async createGroup(o){need();const {data,error}=await sb.rpc('create_trip_group',{p_name:o.name||'',p_nick:o.nick||'',p_face:o.face||null,p_ch:o.ch||0});if(error)throw gErr(error);await loadGroups();return data},
+async joinGroup(code,o){need();const {data,error}=await sb.rpc('join_trip_group',{p_code:code,p_nick:o.nick||'',p_face:o.face||null,p_ch:o.ch||0});if(error)throw gErr(error);await loadGroups();await loadTrips();return data},
+async updateMember(gid,o){if(!me)return;const {error}=await sb.from('trip_members').update({nick:o.nick,face:o.face||null,ch:o.ch||0}).eq('group_id',gid).eq('user_id',me.id);if(error)throw fail(error);await loadGroups()},
+async leaveGroup(gid){need();const {error}=await sb.from('trip_members').delete().eq('group_id',gid).eq('user_id',me.id);if(error)throw fail(error);await loadGroups()},
+async refreshGroups(){if(!me)return;await loadTrips();await loadGroups()},
 async saveFile(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return {status:'saved'}},
 async signIn(){if(!sb){const e=new Error('ยังไม่ได้เชื่อม Supabase');e.code='nosb';throw e}const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error},
 async signOut(){if(!sb)return;await sb.auth.signOut();await setUser(null)}};
@@ -561,7 +600,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&
 const okUrl=u=>typeof u==='string'&&(u.startsWith('https://')||u.startsWith('/_blob/')||u.startsWith('data:image/'));
 const K='bkkrail.v1';
 let S={line:'suk',pos:null,dice:2,dir:'rand',start:'mid',edge:'bounce',ch:0,snd:1,last:null,mission:null,bud:'rand',bMin:50,bMax:300,bFix:150,mis:1};
-let reviews=[],trips=[];
+let reviews=[],trips=[],GROUPS={};
 try{const o=JSON.parse(localStorage.getItem(K)||'{}');Object.assign(S,o.S||{});reviews=o.reviews||[];trips=o.trips||[]}catch(e){}
 let online=false,tripsRemote=false;
 const saveLocal=()=>{try{localStorage.setItem(K,JSON.stringify({S,reviews:online?[]:reviews,trips:tripsRemote?[]:trips}))}catch(e){}};
@@ -625,16 +664,16 @@ const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const dieHTML=v=>`<div class="die${v===1?' one':''}">${Array.from({length:9},(_,i)=>`<b class="${PIPS[v].includes(i)?'on':''}"></b>`).join('')}</div>`;
 const renderDice=v=>{$('dice').innerHTML=v.map(dieHTML).join('')};
 const rnd6=()=>1+Math.floor(Math.random()*6);
-function roll(){if(busy)return;busy=true;$('rollBtn').disabled=true;const vals=Array.from({length:S.dice},rnd6);let k=0;const t=setInterval(()=>{renderDice(vals.map(rnd6));document.querySelectorAll('.die').forEach(d=>d.classList.add('roll'));beep(300+Math.random()*300,.03,.04);if(++k>9){clearInterval(t);renderDice(vals);go(vals)}},80)}
+function roll(){if(busy)return;if(isFollower()){toast('ทริปนี้หัวหน้าเป็นคนทอย รอแป๊บนะ');return}busy=true;$('rollBtn').disabled=true;const vals=Array.from({length:S.dice},rnd6);let k=0;const t=setInterval(()=>{renderDice(vals.map(rnd6));document.querySelectorAll('.die').forEach(d=>d.classList.add('roll'));beep(300+Math.random()*300,.03,.04);if(++k>9){clearInterval(t);renderDice(vals);go(vals)}},80)}
 function go(vals){const l=L(),total=vals.reduce((a,b)=>a+b,0);let dir=S.dir==='rand'?(Math.random()<.5?-1:1):(S.dir==='left'?-1:1);if(S.start==='mid')S.pos=mid(l);const from=S.pos;const pathArr=[from];const toward=dir<0?l.s[0].t:l.s[l.s.length-1].t;
 showDock(false);$('rollLbl').textContent=`ได้ ${total} แต้ม`;$('result').innerHTML=`กำลังเดินไปทาง <em>${esc(toward)}</em>`;pathSet=new Set([from]);renderNet();centerNet();
 let left=total,bounced=false;const step=()=>{if(left<=0)return finish(vals,total,pathArr,from,bounced);let nx=S.pos+dir;if(nx<0||nx>=l.s.length){if(S.edge==='stop')return finish(vals,total,pathArr,from,'stop');dir=-dir;bounced=true;nx=S.pos+dir;if(nx<0||nx>=l.s.length)return finish(vals,total,pathArr,from,bounced)}S.pos=nx;left--;pathSet.add(nx);pathArr.push(nx);placeNet(true);centerNet();beep(520+(total-left)*25,.05,.06);setTimeout(step,280)};setTimeout(step,450)}
 function finish(vals,total,pathArr,from,edge){const l=L(),s=l.s[S.pos];busy=false;$('rollBtn').disabled=false;beep(880,.12);setTimeout(()=>beep(1175,.18),130);
 $('result').innerHTML=`ได้ <em>${total}</em> จาก ${esc(l.s[from].t)}${edge==='stop'?' · ชนปลายสาย':edge?' · เด้งกลับ':''}`;$('rollLbl').textContent='ทอยอีกตา';
-const tr={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),line:l.id,code:s.c,st:s.t,roll:total,from:l.s[from].t,vals,path:pathArr,by:ME.id||null};S.last=tr;newMission();arrive();addTrip(tr);saveLocal();setTimeout(drawClipLbl,50)}
+const tr={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),line:l.id,code:s.c,st:s.t,roll:total,from:l.s[from].t,vals,path:pathArr,by:ME.id||null,group:isLeader()?S.group:null};S.last=tr;newMission();arrive();addTrip(tr);saveLocal();setTimeout(drawClipLbl,50)}
 function pickBud(){if(S.bud==='off')return null;if(S.bud==='fixed')return Math.max(0,+S.bFix||0);const lo=Math.max(0,+S.bMin||0),hi=Math.max(lo,+S.bMax||lo),st=10,n=Math.floor((hi-lo)/st);return lo+st*Math.floor(Math.random()*(n+1))}
 function todayBud(create){if(S.bud==='off')return null;const k=dayKey(Date.now());if(!S.day||S.day.key!==k){if(!create)return null;S.day={key:k,b:pickBud(),since:Date.now()}}return S.day.b}
-function wallet(){const b=todayBud(false);if(b==null)return null;const since=(S.day&&S.day.since)||0;const spent=reviews.filter(r=>isToday(r.ts)&&mine(r)&&r.ts>=since).reduce((a,r)=>a+(ppOf(r)||0),0);return {b,spent,rem:b-spent}}
+function wallet(){const gb=grpBud(),b=gb?gb.b:todayBud(false);if(b==null)return null;const since=gb?gb.since:((S.day&&S.day.since)||0);const spent=reviews.filter(r=>isToday(r.ts)&&mine(r)&&r.ts>=since).reduce((a,r)=>a+(ppOf(r)||0),0);return {b,spent,rem:b-spent}}
 const baht=n=>(n<0?'-':'')+Math.abs(Math.round(n)).toLocaleString('th-TH')+' ฿';
 function drawMission(){const m=S.mission||{};$('misRow').hidden=!S.mis||!m.m;$('msText').textContent=m.m||'';const w=wallet();$('budBtn').hidden=!w;if(!w)return;$('budBtn').classList.toggle('neg',w.rem<0);$('msBud').textContent=baht(w.rem);$('budLbl').textContent=w.rem<0?`ยอดไม่พอ · งบ ${w.b} ฿`:(w.spent?`ใช้ไป ${baht(w.spent)} จาก ${w.b} ฿`:'ต่อคน ทั้งวัน')}
 function showNeg(rem,b){$('negAmt').textContent=baht(rem);$('negSub').textContent=`ใช้เกินงบวันนี้ (${b} ฿) ไปแล้ว เล่นต่อได้ แต่คลิปจะขึ้นว่าติดลบ`;const e=$('negPop');e.classList.remove('show');void e.offsetWidth;e.classList.add('show');beep(330,.25,.12);setTimeout(()=>beep(220,.4,.12),260);clearTimeout(showNeg.t);showNeg.t=setTimeout(()=>e.classList.remove('show'),2800)}
@@ -645,7 +684,8 @@ $('rollBtn').addEventListener('click',roll);$('msNew').addEventListener('click',
 $('aWrite').addEventListener('click',()=>writeGate(S.line,S.pos));
 $('aStation').addEventListener('click',()=>openStation(S.line,S.pos));
 const realTrip=t=>(t.vals&&t.vals.length)||t.kind==='pin';
-function dayItems(key){const tt=trips.filter(t=>dayKey(t.ts)===key&&realTrip(t)&&mine(t)).sort((a,b)=>a.ts-b.ts);return tt.map(t=>({trip:t,revs:reviews.filter(r=>dayKey(r.ts)===key&&mine(r)&&r.line===t.line&&r.code===t.code&&r.ts>=t.ts-1000).sort((a,b)=>a.ts-b.ts)}))}
+function tripRevs(t,key){const g=groupOfTrip(t),who=g?new Set(g.members.map(m=>m.uid)):null;return reviews.filter(r=>dayKey(r.ts)===key&&(who?(who.has(r.by)||(!r.by&&mine(r))):mine(r))&&r.line===t.line&&r.code===t.code&&r.ts>=t.ts-1000).sort((a,b)=>a.ts-b.ts)}
+function dayItems(key){const tt=trips.filter(t=>dayKey(t.ts)===key&&realTrip(t)&&myTrip(t)).sort((a,b)=>a.ts-b.ts);return tt.map(t=>({trip:t,revs:tripRevs(t,key)}))}
 function dailyStatus(){const it=dayItems(dayKey(Date.now()));return {rolled:it.length>0,ready:it.filter(x=>x.revs.length).length}}
 function drawClipLbl(){const st=dailyStatus(),b=$('clipBadge');b.hidden=!st.ready;b.textContent=st.ready;b.classList.add('ok')}
 let cpSel={};
@@ -654,11 +694,11 @@ const keyFromIso=v=>{const[y,m,d]=v.split('-').map(Number);return y+'-'+m+'-'+d}
 
 let cpOrder=[],cpArm=null;
 function renderPicker(){const v=$('cpDate').value||isoDay(new Date()),key=keyFromIso(v),all=dayItems(key),items=all.filter(it=>it.revs.length);
-const days=[...new Set(trips.filter(t=>realTrip(t)&&mine(t)&&reviews.some(r=>mine(r)&&r.line===t.line&&r.code===t.code&&r.ts>=t.ts-1000&&dayKey(r.ts)===dayKey(t.ts))).map(t=>isoDay(new Date(t.ts))))].sort().reverse().slice(0,10);
+const days=[...new Set(trips.filter(t=>realTrip(t)&&myTrip(t)&&tripRevs(t,dayKey(t.ts)).length).map(t=>isoDay(new Date(t.ts))))].sort().reverse().slice(0,10);
 $('cpDays').innerHTML=days.map(d=>{const dt=new Date(d+'T00:00:00');return `<button type="button" data-d="${d}" aria-pressed="${d===v}">${dt.toLocaleDateString('th-TH',{day:'numeric',month:'short'})}</button>`}).join('');
 if(!items.length){const today=v===isoDay(new Date()),pend=all.length;$('cpList').innerHTML=`<div class="empty">${pend?`มี ${pend} ตาที่ยังไม่ได้รีวิว<br>เขียนรีวิวที่สถานีนั้นก่อน แล้วตาจะขึ้นให้ทำคลิป`:(today?'วันนี้ยังไม่มีตาที่รีวิวแล้ว<br>ทอยเต๋าหรือปักหมุด แล้วเขียนรีวิวที่สถานีนั้น':'วันนี้ไม่มีตาที่รีวิวไว้')}<br><button type="button" class="wbtn" id="cpGoRoll" style="margin:12px 0 0">${today&&pend?'ไปเขียนรีวิว':'ไปทอยเต๋า'}</button></div>`;const g=$('cpGoRoll');if(g)g.onclick=()=>{hideSheet('shClip');if(today&&pend){const t=all[all.length-1].trip,l=LBY[t.line];openForm(null,l.id,l.s.findIndex(x=>x.c===t.code))}};updPicker();return}
 $('cpList').innerHTML=items.map((it,n)=>{const t=it.trip,l=LBY[t.line]||LINES[0],ok=it.revs.length>0,k=cpOrder.indexOf(t.id),tm=new Date(t.ts).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}),pin=t.kind==='pin';
-return `<div class="cpi${ok?'':' off'}${k>=0?' on':''}" data-t="${esc(t.id)}" role="checkbox" aria-checked="${k>=0}" aria-disabled="${!ok}" tabindex="${ok?0:-1}"><button type="button" class="cpdel" data-del="${esc(t.id)}" aria-label="ลบตานี้">${cpArm===t.id?'ลบตานี้?':'×'}</button><span class="cpn">${k>=0?k+1:''}</span><span class="sgc" style="background:${l.c};color:${l.id==='yellow'?'#141414':'#fff'};min-width:44px;height:44px;font-size:15px">${esc(t.code)}</span><span class="cpt"><b>${esc(t.st)}</b><span>${tm} · ${pin?'ปักหมุด (วาร์ป)':`ทอยได้ ${esc(t.roll)} จาก ${esc(t.from)}`}</span>${ok?`<span class="cprv">${it.revs.slice(0,3).map(r=>esc(r.shop)).join(' · ')}${it.revs.length>3?` +${it.revs.length-3}`:''}</span>`:`<span class="cpno">ยังไม่มีรีวิว${key===dayKey(Date.now())?` <button type="button" data-w="${esc(t.id)}">เขียนรีวิว</button>`:''}</span>`}</span></div>`}).join('');updPicker()}
+return `<div class="cpi${ok?'':' off'}${k>=0?' on':''}" data-t="${esc(t.id)}" role="checkbox" aria-checked="${k>=0}" aria-disabled="${!ok}" tabindex="${ok?0:-1}">${mine(t)?`<button type="button" class="cpdel" data-del="${esc(t.id)}" aria-label="ลบตานี้">${cpArm===t.id?'ลบตานี้?':'×'}</button>`:''}<span class="cpn">${k>=0?k+1:''}</span><span class="sgc" style="background:${l.c};color:${l.id==='yellow'?'#141414':'#fff'};min-width:44px;height:44px;font-size:15px">${esc(t.code)}</span><span class="cpt"><b>${esc(t.st)}</b><span>${tm} · ${pin?'ปักหมุด (วาร์ป)':`ทอยได้ ${esc(t.roll)} จาก ${esc(t.from)}`}</span>${groupOfTrip(t)?`<span class="cprv">ทริป ${esc(groupOfTrip(t).name)} · รีวิวจาก ${new Set(it.revs.map(r=>r.by)).size} คน</span>`:''}${ok?`<span class="cprv">${it.revs.slice(0,3).map(r=>esc(r.shop)).join(' · ')}${it.revs.length>3?` +${it.revs.length-3}`:''}</span>`:`<span class="cpno">ยังไม่มีรีวิว${key===dayKey(Date.now())?` <button type="button" data-w="${esc(t.id)}">เขียนรีวิว</button>`:''}</span>`}</span></div>`}).join('');updPicker()}
 function updPicker(){const key=keyFromIso($('cpDate').value||isoDay(new Date())),items=dayItems(key);cpOrder=cpOrder.filter(id=>items.some(it=>it.trip.id===id&&it.revs.length));
 $('cpTray').innerHTML=cpOrder.length?cpOrder.map((id,k)=>{const it=items.find(x=>x.trip.id===id),l=LBY[it.trip.line]||LINES[0];return `${k?'<i>→</i>':''}<span class="tch" style="--c:${l.c}"><b>${k+1}</b>${esc(it.trip.st)}</span>`}).join(''):'<span class="small">แตะทีละตาเพื่อเรียงลำดับในคลิป</span>';
 $('cpMake').disabled=!cpOrder.length;$('cpMake').textContent=cpOrder.length>1?`รวม ${cpOrder.length} ตาเป็นคลิป`:'สร้างคลิป'}
@@ -668,16 +708,16 @@ $('cpDays').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 function cpToggle(card){if(card.classList.contains('off'))return;const id=card.dataset.t,k=cpOrder.indexOf(id);if(k>=0)cpOrder.splice(k,1);else{cpOrder.push(id);beep(660+cpOrder.length*80,.06)}renderPicker();const el=document.querySelector(`.cpi[data-t="${CSS.escape(id)}"]`);if(el&&k<0){el.classList.add('pop')}const last=$('cpTray').lastElementChild;if(last&&k<0)last.classList.add('fly')}
 $('cpList').addEventListener('click',async e=>{const dl=e.target.closest('[data-del]');if(dl){e.stopPropagation();const id=dl.dataset.del;if(cpArm!==id){cpArm=id;renderPicker();setTimeout(()=>{if(cpArm===id){cpArm=null;renderPicker()}},4000);return}cpArm=null;cpOrder=cpOrder.filter(x=>x!==id);trips=trips.filter(t=>t.id!==id);saveLocal();if(online){try{await Store.deleteTrip(id)}catch(err){}}renderPicker();drawClipLbl();toast('ลบตานี้แล้ว รีวิวยังอยู่ให้คนอื่นดู');return}const b=e.target.closest('[data-w]');if(b){e.stopPropagation();const t=trips.find(x=>x.id===b.dataset.w);if(!t)return;const l=LBY[t.line];openForm(null,l.id,l.s.findIndex(x=>x.c===t.code));return}const c=e.target.closest('.cpi');if(c)cpToggle(c)});
 $('cpList').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){const c=e.target.closest('.cpi');if(c){e.preventDefault();cpToggle(c)}}});
-$('cpMake').addEventListener('click',()=>{const key=keyFromIso($('cpDate').value),items=dayItems(key);const sel=cpOrder.map(id=>items.find(it=>it.trip.id===id)).filter(Boolean).map(it=>({trip:it.trip,revs:it.revs.slice(0,3)}));if(!sel.length)return;hideSheet('shClip');openStory({key,items:sel})});
+$('cpMake').addEventListener('click',()=>{const key=keyFromIso($('cpDate').value),items=dayItems(key);const sel=cpOrder.map(id=>items.find(it=>it.trip.id===id)).filter(Boolean).map(it=>({trip:it.trip,revs:it.revs.slice(0,groupOfTrip(it.trip)?6:3)}));if(!sel.length)return;hideSheet('shClip');openStory({key,items:sel})});
 
 /* station sheet */
 function openStation(lid,i){view={lid,i};const l=LBY[lid],s=l.s[i];$('stBadge').textContent=s.c;$('stBadge').style.background=l.c;$('stBadge').style.color=l.id==='yellow'?'#141414':'#fff';$('stCode').textContent=`${s.e} · ${l.name}`;$('stTitle').textContent=s.t;
 const q=encodeURIComponent(`ร้านอาหาร ใกล้ สถานี${s.t} ${l.sys}`),q2=encodeURIComponent(`#สถานี${s.t.replace(/[\s.]/g,'')} #ของกิน`);
 $('stLinks').innerHTML=`<a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Google Maps</a><a href="https://www.tiktok.com/search?q=${q2}" target="_blank" rel="noopener">TikTok #สถานี${esc(s.t.replace(/[\s.]/g,''))} #ของกิน</a>`;
-$('stMove').hidden=(lid===S.line&&i===S.pos);renderStWall();showSheet('shSt')}
+$('stMove').hidden=(lid===S.line&&i===S.pos)||isFollower();renderStWall();showSheet('shSt')}
 function renderStWall(){if(!view)return;const s=LBY[view.lid].s[view.i];const list=reviews.filter(r=>r.line===view.lid&&r.code===s.c).sort((a,b)=>(b.ts||0)-(a.ts||0));$('stCount').textContent=list.length?`รีวิว ${list.length} ร้านที่สถานีนี้`:'';setTimeout(whoRefresh,0);$('stWall').innerHTML=list.length?list.map(piHTML).join(''):'<div class="empty">ยังไม่มีรีวิวที่สถานีนี้ เป็นคนแรกเลย</div>'}
 $('stWrite').addEventListener('click',()=>view&&writeGate(view.lid,view.i));
-$('stMove').addEventListener('click',()=>{if(!view||busy)return;S.line=view.lid;S.pos=view.i;pathSet=new Set();const l=L(),st=l.s[S.pos];const tr={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),line:l.id,code:st.c,st:st.t,roll:0,from:'',vals:[],path:[S.pos],kind:'pin',by:ME.id||null};S.last=tr;setLineColor();renderNet();hideSheet('shSt');newMission();arrive();addTrip(tr);saveLocal();drawClipLbl();$('rollLbl').textContent='ทอยเต๋าต่อ';$('result').innerHTML=`ปักหมุดวาร์ปมาที่ <em>${esc(st.t)}</em>`;beep(990,.08);setTimeout(()=>beep(1480,.15),90)});
+$('stMove').addEventListener('click',()=>{if(!view||busy||isFollower())return;S.line=view.lid;S.pos=view.i;pathSet=new Set();const l=L(),st=l.s[S.pos];const tr={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),line:l.id,code:st.c,st:st.t,roll:0,from:'',vals:[],path:[S.pos],kind:'pin',by:ME.id||null,group:isLeader()?S.group:null};S.last=tr;setLineColor();renderNet();hideSheet('shSt');newMission();arrive();addTrip(tr);saveLocal();drawClipLbl();$('rollLbl').textContent='ทอยเต๋าต่อ';$('result').innerHTML=`ปักหมุดวาร์ปมาที่ <em>${esc(st.t)}</em>`;beep(990,.08);setTimeout(()=>beep(1480,.15),90)});
 
 
 /* review form */
@@ -728,11 +768,11 @@ $('lb').addEventListener('click',()=>$('lb').classList.remove('show'));
 
 /* passport */
 function renderPass(){const visited=new Set(reviews.map(r=>r.line+':'+r.code)),spent=reviews.reduce((a,r)=>a+billOf(r),0),rated=reviews.filter(r=>r.stars>0),avg=rated.length?(rated.reduce((a,r)=>a+r.stars,0)/rated.length).toFixed(1):'–';
-$('kpis').innerHTML=[[trips.length,'ครั้งที่ทอย'],[visited.size,'สถานีที่รีวิว'],[spent.toLocaleString('th-TH')+' ฿','ใช้เงินไปแล้ว'],[avg,'คะแนนเฉลี่ย']].map(([b,s])=>`<div class="kpi"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
+$('kpis').innerHTML=[[trips.filter(myTrip).length,'ครั้งที่ทอย'],[visited.size,'สถานีที่รีวิว'],[spent.toLocaleString('th-TH')+' ฿','ใช้เงินไปแล้ว'],[avg,'คะแนนเฉลี่ย']].map(([b,s])=>`<div class="kpi"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
 $('prog').innerHTML=LINES.map(l=>{const n=l.s.filter(s=>visited.has(l.id+':'+s.c)).length;return `<div class="pr" style="--c:${l.c}"><span>${esc(l.name)}</span><span class="bar"><i style="width:${n/l.s.length*100}%"></i></span><span class="n">${n}/${l.s.length}</span></div>`}).join('');
 const seen=new Set(),st=[];reviews.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(r=>{const k=r.line+':'+r.code;if(!seen.has(k)&&st.length<12){seen.add(k);st.push(r)}});
 $('stamps').innerHTML=st.length?st.map((r,i)=>`<div class="stamp" style="--c:${(LBY[r.line]||LINES[0]).c};--r:${(i%2?1:-1)*(4+i%5*2)}deg">${esc(r.st)}<br>${esc(r.code)}</div>`).join(''):'<span class="small">รีวิวสถานีแรกเพื่อรับตราประทับ</span>';
-const tl=trips.slice().sort((a,b)=>b.ts-a.ts).slice(0,40);$('log').innerHTML=tl.length?tl.map(t=>{const d=new Date(t.ts);return `<li><time>${d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})} ${d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}</time>${esc((LBY[t.line]||{}).name||'')} · ${t.kind==='pin'?'ปักหมุด':`ได้ ${esc(t.roll)} จาก ${esc(t.from)}`} → <b>${esc(t.st)}</b></li>`}).join(''):'<li class="small">ยังไม่มีการทอย</li>'}
+const tl=trips.filter(myTrip).sort((a,b)=>b.ts-a.ts).slice(0,40);$('log').innerHTML=tl.length?tl.map(t=>{const d=new Date(t.ts);return `<li><time>${d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})} ${d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}</time>${esc((LBY[t.line]||{}).name||'')} · ${t.kind==='pin'?'ปักหมุด':`ได้ ${esc(t.roll)} จาก ${esc(t.from)}`} → <b>${esc(t.st)}</b></li>`}).join(''):'<li class="small">ยังไม่มีการทอย</li>'}
 function renderAll(){drawClipLbl();drawMission();renderNet();renderWall();renderStWall();renderPass();const n=reviews.length;$('rvBadge').hidden=!n;$('rvBadge').textContent=n;if($('dock').classList.contains('arrived'))arrive()}
 
 /* settings */
@@ -742,7 +782,7 @@ seg('optDice',[[1,'1 ลูก'],[2,'2 ลูก'],[3,'3 ลูก']],'dice',idl
 seg('optDir',[['rand','สุ่มซ้าย/ขวา'],['left','ไปทางต้นสาย'],['right','ไปทางปลายสาย']],'dir');
 seg('optStart',[['mid','สถานีกลางทุกตา'],['cont','เดินต่อจากจุดเดิม']],'start');
 seg('optEdge',[['bounce','เด้งกลับ'],['stop','หยุดที่ปลายสาย']],'edge');
-seg('optChar',CHARS.map((c,i)=>[i,c.n]),'ch',renderNet);
+seg('optChar',CHARS.map((c,i)=>[i,c.n]),'ch',()=>{renderNet();syncMe()});
 seg('optSnd',[[1,'เปิด'],[0,'ปิด']],'snd');
 function budUI(){$('budRand').style.display=S.bud==='rand'?'':'none';$('budFixW').style.display=S.bud==='fixed'?'':'none';$('bMin').value=S.bMin;$('bMax').value=S.bMax;$('bFix').value=S.bFix;$('budHint').textContent=S.bud==='rand'?`สุ่มระหว่าง ${S.bMin}–${S.bMax} ฿ · สุ่มครั้งเดียวตอนทอยตาแรกของวัน ทุกร้านวันนี้หักจากงบนี้`:S.bud==='fixed'?'ทุกตาใช้งบเท่ากัน':'ไม่แสดงงบ'}
 const budApply=()=>{if(S.bud!=='off'&&S.day&&S.day.key===dayKey(Date.now()))S.day.b=pickBud();if(S.mission){S.mission.b=todayBud(false);if(S.last)S.last.budget=S.mission.b}drawMission();saveLocal()};
@@ -781,7 +821,9 @@ function tripPath(t){const l=LBY[t.line];if(t.path&&t.path.length)return t.path;
 async function buildSeg(trip,revs,opt){const l=LBY[trip.line],path=tripPath(trip),vals=trip.vals&&trip.vals.length?trip.vals:[trip.roll],to=l.s[path[path.length-1]],steps=path.length-1;
 const ep=Math.max(1,trips.slice().sort((a,b)=>a.ts-b.ts).findIndex(x=>x.id===trip.id)+1||trips.length);
 const imgs=await Promise.all(revs.map(r=>loadImg((r.photos||[])[0])));await resolveNames(revs.map(r=>r.by));
-const ch=await loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 74" width="180" height="222">${CHARINNER(CHARS[S.ch].c,faceOK())}</svg>`));
+const grp=groupOfTrip(trip),cast=grp?await castImgs(grp):[await charImg(S.ch,faceOK())],ch=cast[0];
+function drawCast(c,x,y,w,h,t){for(let j=Math.min(cast.length,6)-1;j>=1;j--){const im=cast[j];if(!im)continue;const side=j%2?-1:1,row=Math.ceil(j/2),s=.78,dx=side*row*w*.46,dy=-row*h*.07+Math.sin(t*11+j*1.7)*5;c.drawImage(im,x+dx+w*(1-s)/2,y+dy+h*(1-s),w*s,h*s)}if(ch)c.drawImage(ch,x,y,w,h)}
+const whoName=r=>{const m=grp&&gMember(grp,r.by);return m?m.nick:maskName(nameCache[r.by])};
 const light=l.id==='yellow';const onC=light?'#141414':'#fff';
 const isPin=trip.kind==='pin';const T={intro:opt.first?1.6:0,dice:isPin?0:2.2,walk:isPin?2.6:1+steps*.42,arrive:2.6,rv:3.4,out:2.2};
 const W=null;T.sum=0;T.out=0;const t1=T.intro,t2=t1+T.dice,t3=t2+T.walk,t4=t3+T.arrive,t5=t4+revs.length*T.rv,tS=t5+T.sum,dur=tS+T.out;
@@ -793,7 +835,7 @@ function foot(c,col){tx(c,'#เต๋าทอย',CW/2,CH-48,26,col,'center',50
 function draw(c,t){c.save();c.clearRect(0,0,CW,CH);
 if(t<t1){const u=t/T.intro;c.fillStyle=l.c;c.fillRect(0,0,CW,CH);c.globalAlpha=.18;c.fillStyle=onC;for(let i=0;i<9;i++){c.fillRect(0,180+i*130,CW,10);for(let j=0;j<7;j++){c.beginPath();c.arc(((j*120+t*260+i*60)%(CW+120))-60,185+i*130,16,0,7);c.fill()}}c.globalAlpha=1;
 const s=.6+.4*ease(u*2);c.translate(CW/2,600);c.scale(s,s);tx(c,'ทอยเต๋า',0,-60,120,onC,'center',600);tx(c,'ตะลุยกิน',0,80,130,onC,'center',600);rr(c,-110,130,220,70,35);c.fillStyle=onC;c.fill();tx(c,'EP.'+ep,0,180,46,l.c,'center',600);tx(c,new Date(trip.ts).toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),0,270,32,onC,'center',400,'IBM Plex Sans Thai');c.setTransform(1,0,0,1,0,0);
-c.globalAlpha=ease((u-.4)*3);rr(c,CW/2-260,880,520,90,45);c.fillStyle=light?'#fff':'rgba(0,0,0,.25)';c.fill();tx(c,opt.count>1?`${opt.count} สถานีในวันเดียว`:l.name,CW/2,940,44,onC,'center',500);c.globalAlpha=1;foot(c,onC)}
+c.globalAlpha=ease((u-.4)*3);rr(c,CW/2-260,880,520,90,45);c.fillStyle=light?'#fff':'rgba(0,0,0,.25)';c.fill();tx(c,grp?'ทริป '+grp.name:opt.count>1?`${opt.count} สถานีในวันเดียว`:l.name,CW/2,940,44,onC,'center',500);if(grp&&cast.length>1){const n=Math.min(cast.length,6),w=96,gap=104;cast.slice(0,n).forEach((im,j)=>{if(im)c.drawImage(im,CW/2+(j-(n-1)/2)*gap-w/2,1000+Math.sin(t*8+j)*6,w,w*74/60)})}c.globalAlpha=1;foot(c,onC)}
 else if(t<t2){const u=t-t1;c.fillStyle='#f4f4f1';c.fillRect(0,0,CW,CH);tx(c,opt.count>1?`ตาที่ ${opt.idx+1} · ทอยเต๋า!`:'ทอยลูกเต๋า!',CW/2,240,68,'#141414','center',600);if(opt.count>1){rr(c,CW/2-230,300,460,64,32);c.fillStyle=l.c;c.fill();tx(c,l.name,CW/2,344,32,onC,'center',500)}const rolling=u<1.3,n=vals.length,sz=n>2?170:210,gap=sz+40;const r=rnd(Math.floor(u*12)+7);
 vals.forEach((v,i)=>{const x=CW/2+(i-(n-1)/2)*gap,y=560+(rolling?Math.sin(u*30+i)*30:0);drawDie(c,x,y,sz,rolling?1+Math.floor(r()*6):v,rolling?Math.sin(u*25+i*2)*.5:0)});
 if(!rolling){const p=ease((u-1.3)*4);c.save();c.translate(CW/2,880);c.scale(.5+.5*p,.5+.5*p);tx(c,`ได้ ${trip.roll} แต้ม!`,0,0,110,l.id==='yellow'?'#b38600':l.c,'center',600);c.restore();c.globalAlpha=p;const dirTo=path.length>1?(path[1]<path[0]?l.s[0].t:l.s[l.s.length-1].t):to.t;wtx(c,'ไปทาง '+dirTo,CW/2,990,44,'#141414',620,2);c.globalAlpha=1}foot(c,'#62656b')}
@@ -803,7 +845,7 @@ const di=path[0];l.s.forEach((s2,i)=>{const[x,y]=P(i);c.beginPath();c.arc(x,y,i=
 const [px,py]=P(di);
 for(let r2=0;r2<3;r2++){const q=clamp((u-.75-r2*.18)/.9,0,1);if(q>0&&q<1){c.beginPath();c.arc(px,py,20+q*150,0,7);c.lineWidth=8*(1-q);c.strokeStyle=l.c;c.globalAlpha=1-q;c.stroke();c.globalAlpha=1}}
 const dp=clamp(u/.75,0,1),bo=dp<1?(1-ease(dp))*-520:Math.sin(clamp((u-.75)/.3,0,1)*Math.PI)*-26;c.save();c.translate(px,py+bo);c.fillStyle='#e4002b';c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-34,-46,-34,-92,0,-92);c.bezierCurveTo(34,-92,34,-46,0,0);c.fill();c.beginPath();c.arc(0,-62,13,0,7);c.fillStyle='#fff';c.fill();c.restore();
-const cq=clamp((u-1.2)/.5,0,1);if(cq>0&&ch){c.save();c.translate(px-80,py-40);c.rotate((1-ease(cq))*-6);const sc=ease(cq)*(1+Math.sin(cq*Math.PI)*.25);c.scale(sc,sc);c.drawImage(ch,-60,-140,120,148);c.restore();const rs=rnd(7);for(let i=0;i<14;i++){const a=rs()*7,dd=40+cq*120*rs();c.globalAlpha=1-cq;c.fillStyle=['#ffd84a',l.c,'#ff5c8a'][i%3];c.beginPath();c.arc(px-80+Math.cos(a)*dd,py-90+Math.sin(a)*dd,6,0,7);c.fill()}c.globalAlpha=1}
+const cq=clamp((u-1.2)/.5,0,1);if(cq>0&&ch){c.save();c.translate(px-80,py-40);c.rotate((1-ease(cq))*-6);const sc=ease(cq)*(1+Math.sin(cq*Math.PI)*.25);c.scale(sc,sc);drawCast(c,-60,-140,120,148,u);c.restore();const rs=rnd(7);for(let i=0;i<14;i++){const a=rs()*7,dd=40+cq*120*rs();c.globalAlpha=1-cq;c.fillStyle=['#ffd84a',l.c,'#ff5c8a'][i%3];c.beginPath();c.arc(px-80+Math.cos(a)*dd,py-90+Math.sin(a)*dd,6,0,7);c.fill()}c.globalAlpha=1}
 c.restore();
 rr(c,40,1010,CW-80,200,32);c.fillStyle='#141414';c.fill();tx(c,'ปักหมุด · วาร์ปมาที่',CW/2,1070,32,'#ffd84a','center',500);wtx(c,to.t,CW/2,1150,62,'#fff',CW-140,1)}
 else if(t<t3){const u=t-t2;c.fillStyle='#ffffff';c.fillRect(0,0,CW,CH);rr(c,40,60,CW-80,96,48);c.fillStyle=l.c;c.fill();tx(c,l.name,CW/2,124,44,onC,'center',500);
@@ -812,7 +854,7 @@ const p=clamp((u-.4)/.42,0,steps),pi=Math.floor(p),pf=ease((p-pi)*1.4);const don
 l.s.forEach((s,i)=>{const[x,y]=P(i);c.beginPath();c.arc(x,y,i===path[0]||i===path[path.length-1]?14:10,0,7);c.fillStyle=done.has(i)?l.c:'#fff';c.fill();c.lineWidth=6;c.strokeStyle=l.c;c.stroke()});
 const [ax,ay]=P(path[pi]),[bx,by]=P(path[Math.min(pi+1,steps)]),hx=ax+(bx-ax)*pf,hy=ay+(by-ay)*pf-Math.sin(pf*Math.PI)*28;
 [path[0],path[path.length-1]].forEach((i,j)=>{const[x,y]=P(i);c.font='600 26px Mitr';const w=c.measureText(l.s[i].t).width+28;rr(c,x-w/2,y+24,w,46,23);c.fillStyle=j?'#ffd84a':'#141414';c.fill();tx(c,l.s[i].t,x,y+56,26,j?'#141414':'#fff','center',600)});
-l.s.forEach((s2,i)=>{if(i===path[0]||i===path[path.length-1])return;const[x,y]=P(i);c.font='500 22px "IBM Plex Sans Thai"';c.lineWidth=6;c.strokeStyle='#fff';c.textAlign='left';c.strokeText(s2.t,x+20,y+8);tx(c,s2.t,x+20,y+8,22,done.has(i)?'#141414':'#8a8d92','left',500,'IBM Plex Sans Thai')});if(ch)c.drawImage(ch,hx-60,hy-150,120,148);c.restore();
+l.s.forEach((s2,i)=>{if(i===path[0]||i===path[path.length-1])return;const[x,y]=P(i);c.font='500 22px "IBM Plex Sans Thai"';c.lineWidth=6;c.strokeStyle='#fff';c.textAlign='left';c.strokeText(s2.t,x+20,y+8);tx(c,s2.t,x+20,y+8,22,done.has(i)?'#141414':'#8a8d92','left',500,'IBM Plex Sans Thai')});drawCast(c,hx-60,hy-150,120,148,u);c.restore();
 const cur=l.s[path[Math.min(pi+(pf>.5?1:0),steps)]];rr(c,40,1010,CW-80,200,32);c.fillStyle='#141414';c.fill();tx(c,`ก้าวที่ ${Math.min(steps,pi+(pf>.5?1:0))} / ${steps}`,CW/2,1070,32,'#bbbbbb','center',500);wtx(c,cur.t,CW/2,1150,62,'#fff',CW-140,1)}
 else if(t<t4){const u=t-t3;c.fillStyle=l.c;c.fillRect(0,0,CW,CH);const r=rnd(42);for(let i=0;i<70;i++){const x=r()*CW,sp=200+r()*400,y=(r()*-400+u*sp)%(CH+100);c.save();c.translate(x,y);c.rotate(u*3+i);c.fillStyle=['#ffd84a','#fff','#ff5c8a','#4fc3f7'][i%4];c.fillRect(-8,-4,16,8);c.restore()}
 const p=ease(u*2.5);tx(c,'ถึงแล้ว!',CW/2,250,64,onC,'center',500);c.save();c.translate(CW/2,0);c.scale(.6+.4*p,.6+.4*p);const h=wtx(c,to.t,0,430,to.t.length>10?96:130,onC,600,2,1.1,'center',600);c.restore();
@@ -823,7 +865,7 @@ tx(c,`รีวิว ${i+1}/${revs.length} · สถานี${to.t}`,CW/2,120,
 const chH=im?920:600,p=ease(u*2.2),cw=600,cx=60,cy=(im?200:330)+(1-p)*900;c.save();c.translate(CW/2,cy+460);c.rotate(((+r.r||0)*Math.PI/180)*(.4+.6*p));c.translate(-CW/2,-(cy+460));
 c.shadowColor='rgba(0,0,0,.28)';c.shadowBlur=30;c.shadowOffsetY=16;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+cw,cy);c.lineTo(cx+cw,cy+chH);for(let zx=cx+cw;zx>cx;zx-=30){c.lineTo(zx-15,cy+chH-15);c.lineTo(zx-30,cy+chH)}c.closePath();c.fillStyle='#fffdf6';c.fill();c.shadowColor='transparent';
 let y=cy+40;if(im){c.save();rr(c,cx+30,y,cw-60,400,16);c.clip();cover(c,im,cx+30,y,cw-60,400);c.restore();y+=440}else y+=20;
-y+=wtx(c,r.shop,cx+40,y+50,54,'#1a1a1a',cw-(im?80:170),2,1.15,'left',600)+10;tx(c,stars(r.stars),cx+40,y+40,40,'#c2410c','left',400,'sans-serif');if(r.by)tx(c,'โดย '+maskName(nameCache[r.by]),cx+cw-40,y+36,26,'#6b6b6b','right',500,'IBM Plex Sans Thai');y+=60;c.setLineDash([12,10]);c.strokeStyle='#d3cdc1';c.lineWidth=3;c.beginPath();c.moveTo(cx+30,y);c.lineTo(cx+cw-30,y);c.stroke();c.setLineDash([]);y+=24;
+y+=wtx(c,r.shop,cx+40,y+50,54,'#1a1a1a',cw-(im?80:170),2,1.15,'left',600)+10;tx(c,stars(r.stars),cx+40,y+40,40,'#c2410c','left',400,'sans-serif');if(r.by)tx(c,'โดย '+whoName(r),cx+cw-40,y+36,26,'#6b6b6b','right',500,'IBM Plex Sans Thai');y+=60;c.setLineDash([12,10]);c.strokeStyle='#d3cdc1';c.lineWidth=3;c.beginPath();c.moveTo(cx+30,y);c.lineTo(cx+cw-30,y);c.stroke();c.setLineDash([]);y+=24;
 if(r.price!=null){tx(c,priceTxt(r),cx+40,y+24,32,'#1a1a1a','left',500);y+=56}
 if(r.menu){y+=wtx(c,String(r.menu).split('\n').filter(Boolean).slice(0,3).join(' · '),cx+40,y+20,30,'#333',cw-80,2,1.3,'left',400,'IBM Plex Sans Thai')+6}
 if(r.note&&y<cy+chH-60)wtx(c,'“'+r.note+'”',cx+40,y+24,30,'#1a1a1a',cw-80,Math.max(1,Math.floor((cy+chH-30-y)/40)),1.3,'left',400,'IBM Plex Sans Thai');c.save();c.translate(cx+cw-80,cy+(im?500:80));c.rotate(.2);c.beginPath();c.arc(0,0,50,0,7);c.lineWidth=6;c.strokeStyle=l.c;c.globalAlpha=.85;c.stroke();tx(c,to.c,0,12,30,l.c,'center',600);c.restore();c.restore();foot(c,'#62656b')}
@@ -841,11 +883,15 @@ return {dur,draw,cues,name:`ep${ep}-${to.t.replace(/[^\p{L}\p{N}]+/gu,'-')}`}}
 function walletFor(key){if(key===dayKey(Date.now())){const w=wallet();if(w)return w}let b=null;if(b==null){const t=trips.filter(x=>dayKey(x.ts)===key&&mine(x)&&x.budget!=null).sort((a,c)=>a.ts-c.ts)[0];b=t?t.budget:null}if(b==null)return null;const spent=reviews.filter(r=>dayKey(r.ts)===key&&mine(r)).reduce((a,r)=>a+(ppOf(r)||0),0);return {b,spent,rem:b-spent}}
 function footG(c,col){tx(c,'#เต๋าทอย',CW/2,CH-48,26,col,'center',500)}
 const BRAND={};['die','word'].forEach(n=>{const im=new Image();im.onload=()=>{BRAND[n]=im};im.src='brand/'+n+'.png'});
-function buildEnd(W,dayTs,trip,count){const l=LBY[trip.line]||LINES[0],to=l.s.find(x=>x.c===trip.code)||l.s[0],Ts=W?3:0,dur=Ts+3,cues=[{t:Ts+.35,f:520,d:.08},{t:Ts+.55,f:780,d:.08},{t:Ts+.9,f:1040,d:.18}];
+function buildEnd(W,dayTs,trip,count,GW){if(GW&&GW.length)W=null;const negN=GW?GW.filter(x=>x.rem<0).length:0;const l=LBY[trip.line]||LINES[0],to=l.s.find(x=>x.c===trip.code)||l.s[0],Ts=GW&&GW.length?3.2+GW.length*.18:W?3:0,dur=Ts+3,cues=[{t:Ts+.35,f:520,d:.08},{t:Ts+.55,f:780,d:.08},{t:Ts+.9,f:1040,d:.18}];
 const ttl=isToday(dayTs)?'สรุปงบวันนี้':'สรุปงบวันที่ '+new Date(dayTs).toLocaleDateString('th-TH',{day:'numeric',month:'short'});
+if(GW&&GW.length){GW.forEach((m,i)=>cues.push({t:.25+i*.18,f:600+i*40,d:.06}));const tq=.5+GW.length*.18;if(negN)cues.push({t:tq,f:330,d:.25,v:.12},{t:tq+.25,f:220,d:.4,v:.12});else cues.push({t:tq,f:880,d:.12},{t:tq+.15,f:1320,d:.2})}
 if(W){cues.push({t:.25,f:600,d:.06},{t:.5,f:600,d:.06});if(W.rem<0)cues.push({t:.85,f:330,d:.25,v:.12},{t:1.1,f:220,d:.4,v:.12});else cues.push({t:.85,f:880,d:.12},{t:1,f:1320,d:.2})}
 function draw(c,t){c.save();c.clearRect(0,0,CW,CH);
-if(t<Ts){const u=t,neg=W.rem<0;c.fillStyle=neg?'#e4002b':'#1d9a4a';c.fillRect(0,0,CW,CH);tx(c,ttl,CW/2,230,56,'#fff','center',500);
+if(t<Ts&&GW&&GW.length){c.fillStyle=negN?'#c8001f':'#1d9a4a';c.fillRect(0,0,CW,CH);tx(c,isToday(dayTs)?'สรุปงบทริปวันนี้':'สรุปงบทริป',CW/2,190,56,'#fff','center',500);tx(c,'งบคนละ '+baht(GW[0].b),CW/2,250,32,'rgba(255,255,255,.88)','center',400,'IBM Plex Sans Thai');
+const rowH=Math.min(112,660/GW.length);GW.forEach((m,i)=>{const y=290+i*rowH,h=rowH-14;c.globalAlpha=clamp((t-.2-i*.18)*4,0,1);rr(c,56,y,CW-112,h,22);c.fillStyle=m.rem<0?'#fff':'rgba(255,255,255,.18)';c.fill();const ah=h-12,aw=ah*60/74;if(m.im)c.drawImage(m.im,72,y+6,aw,ah);const col=m.rem<0?'#e4002b':'#fff',fs=Math.min(36,h*.42);tx(c,m.nick,72+aw+14,y+h/2+fs*.36,fs,col,'left',500);tx(c,(m.rem<0?'':'เหลือ ')+baht(m.rem),CW-80,y+h/2+fs*.4,fs*1.1,col,'right',600)});c.globalAlpha=1;
+const q=ease((t-.5-GW.length*.18)*3);if(q>0){c.save();c.translate(CW/2+(negN&&q<1?Math.sin(t*40)*8:0),1060);c.rotate(negN?-.06:0);c.scale(.5+.5*q,.5+.5*q);rr(c,-270,-72,540,144,30);c.fillStyle='#fff';c.fill();tx(c,negN?`ติดลบ ${negN} คน!`:'ผ่านงบทั้งทริป!',0,22,58,negN?'#e4002b':'#1d9a4a','center',600);c.restore()}footG(c,'#fff')}
+else if(t<Ts){const u=t,neg=W.rem<0;c.fillStyle=neg?'#e4002b':'#1d9a4a';c.fillRect(0,0,CW,CH);tx(c,ttl,CW/2,230,56,'#fff','center',500);
 [['งบต่อคน',baht(W.b)],['ใช้ไป'+(count>1?` (${count} สถานี)`:''),baht(W.spent)]].forEach(([a,b2],i)=>{c.globalAlpha=clamp((u-.2-i*.25)*4,0,1);rr(c,80,300+i*120,CW-160,96,24);c.fillStyle='rgba(255,255,255,.18)';c.fill();tx(c,a,120,362+i*120,36,'#fff','left',400,'IBM Plex Sans Thai');tx(c,b2,CW-120,362+i*120,46,'#fff','right',600)});c.globalAlpha=1;
 const q=ease((u-.8)*3);if(q>0){c.save();c.translate(CW/2+(neg&&u<1.6?Math.sin(u*40)*10:0),780);c.rotate(neg?-.08:0);c.scale(.4+.6*q,.4+.6*q);rr(c,-280,-150,560,300,36);c.fillStyle='#fff';c.fill();c.lineWidth=10;c.strokeStyle=neg?'#7a0018':'#0d5c2b';rr(c,-260,-130,520,260,28);c.stroke();
 tx(c,neg?'ภารกิจติดลบ!':'ผ่านงบ!',0,-35,64,neg?'#e4002b':'#1d9a4a','center',600);tx(c,neg?baht(W.rem):'เหลือ '+baht(W.rem),0,75,84,neg?'#e4002b':'#1d9a4a','center',600);c.restore()}
@@ -858,7 +904,7 @@ c.globalAlpha=ease((u-1.2)*3);tx(c,'ทอยเต๋า ตะลุยกิ�
 c.restore()}
 return {dur,draw,cues}}
 async function buildStory(sel){const n=sel.items.length,segs=[];for(let i=0;i<n;i++)segs.push(await buildSeg(sel.items[i].trip,sel.items[i].revs.slice(0,6),{first:i===0,idx:i,count:n}));
-segs.push(buildEnd(walletFor(sel.key),sel.items[0].trip.ts,sel.items[n-1].trip,n));let off=0;const parts=segs.map(sg=>{const p={sg,off};off+=sg.dur;return p});
+const sg=sel.items.map(it=>groupOfTrip(it.trip)).find(Boolean),GW=sg?await groupWallets(sel.key,sg):null;segs.push(buildEnd(walletFor(sel.key),sel.items[0].trip.ts,sel.items[n-1].trip,n,GW));let off=0;const parts=segs.map(sg=>{const p={sg,off};off+=sg.dur;return p});
 const cues=parts.flatMap(p=>p.sg.cues.map(q=>({...q,t:q.t+p.off})));
 function draw(c,t){let p=parts[parts.length-1];for(const x of parts){if(t<x.off+x.sg.dur){p=x;break}}p.sg.draw(c,Math.max(0,Math.min(t-p.off,p.sg.dur-1e-3)))}
 const d=new Date(sel.items[0].trip.ts);return {dur:off,draw,cues,name:`thoytao-${isoDay(d)}-${n}st`}}
@@ -892,7 +938,7 @@ el.innerHTML=`<div class="acc"><span class="av" id="accAv"></span><div><b id="ac
 
 const faceOK=()=>typeof S.face==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(S.face)&&S.faceOn!==0?S.face:null;
 function renderFaceUI(){const f=faceOK();$('faceBox').innerHTML=(S.face?`<img src="${esc(S.face)}" alt="หน้าของคุณ" class="fprev">`:'')+`<button type="button" id="faceAdd">${S.face?'เปลี่ยนหน้า':'ใส่หน้าตัวเอง (ถ่ายรูป/เลือกรูป)'}</button>`+(S.face?`<button type="button" id="faceToggle">${f?'ใช้หน้าการ์ตูน':'ใช้หน้าตัวเอง'}</button><button type="button" id="faceDel">ลบรูปหน้า</button>`:'')}
-$('faceBox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='faceAdd')$('faceFile').click();if(b.id==='faceToggle'){S.faceOn=faceOK()?0:1;saveLocal();renderFaceUI();renderNet()}if(b.id==='faceDel'){S.face=null;saveLocal();renderFaceUI();renderNet()}});
+$('faceBox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='faceAdd')$('faceFile').click();if(b.id==='faceToggle'){S.faceOn=faceOK()?0:1;saveLocal();renderFaceUI();renderNet();syncMe()}if(b.id==='faceDel'){S.face=null;saveLocal();renderFaceUI();renderNet();syncMe()}});
 const FE={img:null,z:1,x:0,y:0,drag:null};
 function feDraw(){const cv=$('fcv'),c=cv.getContext('2d'),W=cv.width;c.fillStyle='#111';c.fillRect(0,0,W,W);if(!FE.img)return;const im=FE.img,base=W/Math.min(im.width,im.height),k=base*FE.z,w=im.width*k,h=im.height*k;c.drawImage(im,W/2-w/2+FE.x,W/2-h/2+FE.y,w,h);c.save();c.fillStyle='rgba(0,0,0,.6)';c.beginPath();c.rect(0,0,W,W);c.arc(W/2,W/2,W*.42,0,7,true);c.fill('evenodd');c.strokeStyle='#ffd84a';c.lineWidth=4;c.setLineDash([12,10]);c.beginPath();c.arc(W/2,W/2,W*.42,0,7);c.stroke();c.restore()}
 $('faceFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{FE.img=im;FE.z=1;FE.x=0;FE.y=0;$('fz').value=1;feDraw();showSheet('shFace');URL.revokeObjectURL(u)};im.onerror=()=>{URL.revokeObjectURL(u);msg('เปิดรูปนี้ไม่ได้')};im.src=u});
@@ -901,8 +947,67 @@ const fcv=$('fcv');const sc=()=>fcv.width/fcv.getBoundingClientRect().width;
 fcv.addEventListener('pointerdown',e=>{FE.drag={x:e.clientX,y:e.clientY,ox:FE.x,oy:FE.y};fcv.setPointerCapture(e.pointerId)});
 fcv.addEventListener('pointermove',e=>{if(!FE.drag)return;FE.x=FE.drag.ox+(e.clientX-FE.drag.x)*sc();FE.y=FE.drag.oy+(e.clientY-FE.drag.y)*sc();feDraw()});
 fcv.addEventListener('pointerup',()=>{FE.drag=null});fcv.addEventListener('pointercancel',()=>{FE.drag=null});
-$('faceUse').addEventListener('click',()=>{if(!FE.img)return;const W=fcv.width,r=W*.42,out=document.createElement('canvas');out.width=out.height=200;const c=out.getContext('2d'),im=FE.img,base=W/Math.min(im.width,im.height),k=base*FE.z,w=im.width*k,h=im.height*k,f=200/(2*r);c.fillStyle='#fff';c.fillRect(0,0,200,200);c.drawImage(im,(W/2-w/2+FE.x-(W/2-r))*f,(W/2-h/2+FE.y-(W/2-r))*f,w*f,h*f);S.face=out.toDataURL('image/jpeg',.82);S.faceOn=1;saveLocal();hideSheet('shFace');renderFaceUI();renderNet();setTimeout(()=>centerNet(),60)});
+$('faceUse').addEventListener('click',()=>{if(!FE.img)return;const W=fcv.width,r=W*.42,out=document.createElement('canvas');out.width=out.height=200;const c=out.getContext('2d'),im=FE.img,base=W/Math.min(im.width,im.height),k=base*FE.z,w=im.width*k,h=im.height*k,f=200/(2*r);c.fillStyle='#fff';c.fillRect(0,0,200,200);c.drawImage(im,(W/2-w/2+FE.x-(W/2-r))*f,(W/2-h/2+FE.y-(W/2-r))*f,w*f,h*f);S.face=out.toDataURL('image/jpeg',.82);S.faceOn=1;saveLocal();hideSheet('shFace');renderFaceUI();renderNet();syncMe();setTimeout(()=>centerNet(),60)});
 renderFaceUI();renderAcct();
+
+/* trips with friends */
+function myTrip(t){return mine(t)||(!!t.group&&!!GROUPS[t.group])}
+function curG(){return (S.group&&GROUPS[S.group])||null}
+function isLeader(){const g=curG();return !!g&&g.owner===ME.id}
+function isFollower(){const g=curG();return !!g&&!!ME.id&&g.owner!==ME.id}
+function groupOfTrip(t){return t&&t.group?GROUPS[t.group]||null:null}
+function gMember(g,uid){return g&&uid?g.members.find(m=>m.uid===uid):null}
+function faceValid(f){return typeof f==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(f)?f:null}
+function firstG(n){n=String(n||'?');return thGr?([...thGr.segment(n)][0]||{segment:'?'}).segment:n.slice(0,1)}
+function myNick(){return String(S.nick||String(ME.name||'').trim().split(/\s+/)[0]||'นักชิม').slice(0,20)}
+function memberPayload(){return {nick:myNick(),face:faceOK(),ch:S.ch}}
+function mFace(m){return m.uid===ME.id?faceOK():faceValid(m.face)}
+function avHTML(m,sz=34){const f=mFace(m),c=CHARS[(m.ch||0)%CHARS.length].c;return f?`<img class="gav" src="${esc(f)}" alt="" style="width:${sz}px;height:${sz}px;border-color:${c}">`:`<span class="gav" style="width:${sz}px;height:${sz}px;background:${c}">${esc(firstG(m.nick))}</span>`}
+function charImg(ch,face){return loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 74" width="180" height="222">${CHARINNER(CHARS[(ch||0)%CHARS.length].c,face)}</svg>`))}
+function castOrder(g){const ms=g.members.slice();ms.sort((a,b)=>(b.uid===g.owner)-(a.uid===g.owner));return ms}
+function castImgs(g){return Promise.all(castOrder(g).slice(0,6).map(m=>charImg(m.ch,mFace(m))))}
+function grpBud(){const g=curG();if(!g||g.owner===ME.id)return null;const t=trips.filter(x=>x.group===g.id&&x.by===g.owner&&isToday(x.ts)&&x.budget!=null).sort((a,b)=>a.ts-b.ts)[0];return t?{b:t.budget,since:t.ts-1000}:null}
+async function groupWallets(key,g){const gt=trips.filter(x=>x.group===g.id&&dayKey(x.ts)===key).sort((a,b)=>a.ts-b.ts),first=gt.find(x=>x.budget!=null);if(!first)return null;
+  const ms=castOrder(g),ims=await Promise.all(ms.map(m=>charImg(m.ch,mFace(m))));
+  return ms.map((m,i)=>{const spent=reviews.filter(r=>r.by===m.uid&&dayKey(r.ts)===key&&r.ts>=gt[0].ts-1000).reduce((a,r)=>a+(ppOf(r)||0),0);return {nick:m.nick,b:first.budget,spent,rem:first.budget-spent,im:ims[i]}}).slice(0,8)}
+let syncT=0;function syncMe(){const g=curG();if(!g||!Store.updateMember)return;clearTimeout(syncT);syncT=setTimeout(()=>{Store.updateMember(g.id,memberPayload()).catch(()=>{})},600)}
+function followLeader(){const g=curG();if(!g||g.owner===ME.id||busy)return;const lt=trips.filter(t=>t.group===g.id&&t.by===g.owner&&isToday(t.ts)).sort((a,b)=>b.ts-a.ts)[0];if(!lt||(S.last&&S.last.id===lt.id))return;
+  const l=LBY[lt.line];if(!l)return;const i=l.s.findIndex(x=>x.c===lt.code);if(i<0)return;const fresh=!!S.last||Date.now()-lt.ts<10*60e3;
+  S.line=lt.line;S.pos=i;pathSet=new Set(lt.path||[i]);S.last={...lt};S.mission={m:lt.mission||'',b:lt.budget};saveLocal();setLineColor();renderNet();arrive();
+  const lead=gMember(g,g.owner),who=lead?lead.nick:'หัวหน้า';$('rollLbl').textContent='หัวหน้าเป็นคนทอย';$('result').innerHTML=`${esc(who)} ${lt.kind==='pin'?'ปักหมุดวาร์ป':`ทอยได้ ${esc(lt.roll)}`} มาที่ <em>${esc(lt.st)}</em>`;
+  if(fresh){toast(`${who} ${lt.kind==='pin'?'ปักหมุด':'ทอยได้ '+lt.roll} → สถานี${lt.st} ไปรีวิวกัน!`);beep(880,.12);setTimeout(()=>beep(1175,.18),130)}setTimeout(()=>centerNet(),60)}
+function drawGroupUI(){const g=curG(),p=$('tripPill'),nG=Object.keys(GROUPS).length;$('tripBadge').hidden=!g;if(g)$('tripBadge').textContent=g.members.length;
+  if(!g){p.hidden=true}else{p.hidden=false;const ms=castOrder(g);p.innerHTML=`<span class="gavs">${ms.slice(0,4).map(m=>avHTML(m,28)).join('')}</span><b>${esc(g.name)}</b><span class="r">· ${isLeader()?'คุณทอย':'หัวหน้าทอย'}</span>`}
+  if(isFollower()&&!busy&&!(S.last&&S.last.group===g.id))$('rollLbl').textContent='รอหัวหน้าทอย';if(open.includes('shTrip'))renderTrip()}
+let tpArm=null,tpBusy=false;
+function shareUrl(code){return Store.name==='supabase'&&/^https:/.test(location.origin)?location.origin+location.pathname+'?trip='+code:''}
+function renderTrip(msg){const b=$('tripBody'),g=curG();
+  if(!Store.canGroup||!ME.id){b.innerHTML=Store.canSignIn&&!ME.id?`<p style="margin:0 0 6px">ชวนเพื่อนมาตะลุยกินด้วยกัน ต้องเข้าสู่ระบบก่อน เพื่อให้เพื่อนเห็นชื่อและหน้าของคุณในทริป</p>${S.joinCode?`<p class="small">โค้ดทริปที่ได้รับ: <b>${esc(S.joinCode)}</b> ล็อกอินเสร็จจะพาเข้าทริปให้</p>`:''}<button type="button" class="gbtn" id="tpLogin" style="min-height:52px">เข้าสู่ระบบด้วย Google</button>`:`<div class="empty">ระบบทริปใช้ได้เมื่อออนไลน์และเข้าสู่ระบบแล้ว<br>${Store.name==='supabase'?'ผู้ดูแลต้องเชื่อม Supabase ก่อน':'เปิดหน้านี้ใน claude.ai ที่ล็อกอินอยู่ และมีสิทธิ์แก้ไข'}</div>`;const lb=$('tpLogin');if(lb)lb.onclick=()=>doSignIn(lb);return}
+  const past=Object.values(GROUPS).filter(x=>!g||x.id!==g.id).sort((a,c)=>(c.ts||0)-(a.ts||0));
+  const pastHTML=past.length?`<div class="tbox"><h4>ทริปที่เคยไป</h4>${past.map(x=>`<div class="tpast"><span class="gavs">${castOrder(x).slice(0,3).map(m=>avHTML(m,28)).join('')}</span><div><b>${esc(x.name)}</b><span>${x.members.length} คน · โค้ด ${esc(x.id)}</span></div><button type="button" data-use="${esc(x.id)}">เล่นต่อ</button></div>`).join('')}</div>`:'';
+  const nickHTML=`<div class="tbox"><h4>ชื่อเล่นในทริป</h4><div class="trow"><input class="tin" id="tpNick" maxlength="20" value="${esc(myNick())}" aria-label="ชื่อเล่น"><button type="button" id="tpNickSave" style="flex:0 0 auto">บันทึก</button></div><p class="small" style="margin:6px 0 0">เพื่อนในทริปเห็นชื่อนี้เต็ม ๆ ในคลิป ส่วนบอร์ดรีวิวสาธารณะยังแสดงแบบปิดบัง · หน้าตัวละครและสีเสื้อใช้ตามตั้งค่า</p></div>`;
+  if(g){const lead=isLeader(),url=shareUrl(g.id);b.innerHTML=`<div class="tbox" style="text-align:center"><h4>${esc(g.name)}</h4><div class="small">โค้ดชวนเพื่อน</div><div class="tcode">${esc(g.id)}</div><div class="trow"><button type="button" id="tpCopy">คัดลอกโค้ด</button>${url?`<button type="button" id="tpShare">ส่งลิงก์ชวน</button>`:''}</div></div>
+  <div class="tbox"><h4>สมาชิก ${g.members.length} คน</h4>${castOrder(g).map(m=>`<div class="mrow">${avHTML(m,40)}<b>${esc(m.nick)}${m.uid===ME.id?' (คุณ)':''}</b>${m.uid===g.owner?'<span class="lead">หัวหน้า · ทอยเต๋า</span>':''}</div>`).join('')}<p class="small" style="margin:8px 0 0">${lead?'คุณเป็นหัวหน้า: ทอยเต๋าหรือปักหมุดได้คนเดียว ตาของคุณคือตาของทั้งทริป':'หัวหน้าเป็นคนทอย ตัวละครของคุณจะเดินตามเอง แล้วเขียนรีวิวของคุณที่สถานีนั้นได้เลย'}</p></div>
+  ${nickHTML}<div class="trow" style="margin-bottom:8px"><button type="button" id="tpSolo">กลับไปเล่นคนเดียว</button><button type="button" class="danger" id="tpLeave">${tpArm==='leave'?'ยืนยันออกจากทริป':'ออกจากทริป'}</button></div><p class="small">กลับไปเล่นคนเดียว: ยังอยู่ในทริป กลับมาเล่นต่อได้ · ออกจากทริป: ลบชื่อคุณออกจากสมาชิก</p><p class="tmsg" id="tpMsg">${esc(msg||'')}</p>${pastHTML}`}
+  else{b.innerHTML=`<div class="tbox"><h4>เข้าร่วมทริปเพื่อน</h4><div class="trow"><input class="tin code" id="tpCode" maxlength="12" placeholder="WHPMV2" value="${esc(S.joinCode||'')}" autocomplete="off" aria-label="โค้ดทริป"><button type="button" class="primary" id="tpJoin" style="flex:0 0 auto;min-height:48px">เข้าร่วม</button></div></div>
+  <div class="tbox"><h4>สร้างทริปใหม่</h4><div class="trow"><input class="tin" id="tpName" maxlength="40" placeholder="ตะลุยสายสีม่วง" aria-label="ชื่อทริป"><button type="button" class="primary" id="tpNew" style="flex:0 0 auto;min-height:48px">สร้าง</button></div><p class="small" style="margin:6px 0 0">คุณจะเป็นหัวหน้า ได้โค้ด 6 ตัวไว้ส่งให้เพื่อน</p></div>
+  ${nickHTML}<p class="tmsg" id="tpMsg">${esc(msg||'')}</p>${pastHTML}`}}
+function gErrTxt(e){return e&&e.code==='notfound'?'ไม่พบทริปนี้ เช็กโค้ดอีกครั้ง':e&&e.code==='full'?'ทริปนี้เต็มแล้ว (12 คน)':e&&e.code==='auth'?'ต้องเข้าสู่ระบบก่อน':'ทำรายการไม่สำเร็จ ลองใหม่'}
+async function tpRun(fn){if(tpBusy)return;tpBusy=true;document.querySelectorAll('#tripBody button').forEach(x=>x.disabled=true);try{await fn()}catch(e){renderTrip(gErrTxt(e))}tpBusy=false;document.querySelectorAll('#tripBody button').forEach(x=>x.disabled=false)}
+function enterGroup(id,txt){S.group=id;S.joinCode=null;S.last=null;saveLocal();drawGroupUI();renderTrip();if(txt)toast(txt);followLeader();if(isLeader()){$('rollLbl').textContent='แตะเพื่อทอย'}}
+$('tripBody').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.id==='tpNickSave'){const v=$('tpNick').value.trim().slice(0,20);if(!v)return;S.nick=v;saveLocal();syncMe();toast('บันทึกชื่อเล่นแล้ว');return}
+  if(t.id==='tpCopy'){copy(curG().id,'คัดลอกโค้ดแล้ว ส่งให้เพื่อนได้เลย');return}
+  if(t.id==='tpShare'){const g=curG(),url=shareUrl(g.id),text=`มาตะลุยกินด้วยกัน! ทริป "${g.name}" โค้ด ${g.id}`;if(navigator.share)navigator.share({title:'เต๋าทอย',text,url}).catch(()=>{});else copy(text+' '+url,'คัดลอกลิงก์ชวนแล้ว');return}
+  if(t.id==='tpSolo'){S.group=null;saveLocal();drawGroupUI();renderTrip();$('rollLbl').textContent='แตะเพื่อทอย';toast('กลับมาเล่นคนเดียวแล้ว');return}
+  if(t.id==='tpLeave'){if(tpArm!=='leave'){tpArm='leave';renderTrip();setTimeout(()=>{if(tpArm==='leave'){tpArm=null;if(open.includes('shTrip'))renderTrip()}},4000);return}tpArm=null;const id=S.group;tpRun(async()=>{await Store.leaveGroup(id);delete GROUPS[id];S.group=null;saveLocal();drawGroupUI();renderTrip();$('rollLbl').textContent='แตะเพื่อทอย';toast('ออกจากทริปแล้ว')});return}
+  if(t.id==='tpJoin'){const code=$('tpCode').value.trim();if(!code){renderTrip('ใส่โค้ดทริปก่อน');return}if($('tpNick')&&$('tpNick').value.trim())S.nick=$('tpNick').value.trim().slice(0,20);tpRun(async()=>{const id=await Store.joinGroup(code,memberPayload());enterGroup(id,'เข้าทริปแล้ว รอหัวหน้าทอยได้เลย')});return}
+  if(t.id==='tpNew'){const name=$('tpName').value.trim()||'ทริปตะลุยกิน';if($('tpNick')&&$('tpNick').value.trim())S.nick=$('tpNick').value.trim().slice(0,20);tpRun(async()=>{const id=await Store.createGroup({name,...memberPayload()});enterGroup(id,'สร้างทริปแล้ว ส่งโค้ด '+id+' ให้เพื่อน')});return}
+  if(t.dataset.use){enterGroup(t.dataset.use,'กลับมาเล่นทริปนี้แล้ว');return}});
+function openTrip(){renderTrip();showSheet('shTrip');Store.refreshGroups&&Store.refreshGroups().catch(()=>{})}
+$('tripBtn').addEventListener('click',openTrip);$('tripPill').addEventListener('click',openTrip);$('tripSet').addEventListener('click',()=>{hideSheet('shSet');openTrip()});
+try{const q=new URLSearchParams(location.search).get('trip');if(q&&/^[A-Za-z0-9-]{4,12}$/.test(q)){S.joinCode=q.toUpperCase().replace(/[^A-Z0-9]/g,'');saveLocal();history.replaceState(null,'',location.pathname)}}catch(e){}
+function onGroupsLoaded(){if(S.joinCode&&ME.id){if(GROUPS[S.joinCode]){enterGroup(S.joinCode)}else if(!open.includes('shTrip')){openTrip()}}}
 
 /* moderation + admin */
 let reportsList=[];
@@ -955,9 +1060,10 @@ const netRO=new ResizeObserver(()=>{if(!busy)centerNet(false)});netRO.observe($(
 {const localR=reviews.slice(),localT=trips.slice();let migrated=false;
 Store.start({
   onStatus:t=>{$('sync').textContent=t;renderAcct()},
-  onMe:m=>{ME.id=m.id;ME.name=m.name||'';ME.owner=!!m.owner;ME.admin=!!m.admin;drawAdmin();resumeWrite();if(ME.id)nameCache[ME.id]=ME.name;renderAcct();renderWall();renderStWall();drawClipLbl();drawMission()},
+  onMe:m=>{ME.id=m.id;ME.name=m.name||'';ME.owner=!!m.owner;ME.admin=!!m.admin;drawAdmin();resumeWrite();if(ME.id)nameCache[ME.id]=ME.name;renderAcct();drawGroupUI();if(S.joinCode&&!ME.id&&Store.canSignIn&&!open.includes('shTrip'))openTrip();renderWall();renderStWall();drawClipLbl();drawMission()},
   onReviews:(list,fresh)=>{online=true;reviews=list;if(!migrated&&fresh&&Store.name==='claude'){migrated=true;const have=new Set(list.map(r=>r.id));localR.filter(r=>!have.has(r.id)).forEach(r=>Store.saveReview(r).catch(()=>{}));localT.forEach(t=>Store.saveTrip(t).catch(()=>{}));saveLocal()}renderAll()},
-  onTrips:list=>{if(list===null){tripsRemote=false;return}tripsRemote=true;trips=list;saveLocal();drawClipLbl();if(open.includes('shPass'))renderPass();if(open.includes('shClip'))renderPicker()},
+  onTrips:list=>{if(list===null){tripsRemote=false;return}tripsRemote=true;trips=list;saveLocal();followLeader();drawClipLbl();drawMission();if(open.includes('shPass'))renderPass();if(open.includes('shClip'))renderPicker()},
+  onGroups:list=>{GROUPS={};(list||[]).forEach(g=>{GROUPS[g.id]=g});drawGroupUI();followLeader();drawClipLbl();drawMission();onGroupsLoaded();if(open.includes('shClip'))renderPicker()},
   onReports:list=>{reportsList=list||[];drawAdmin()},
   onOffline:()=>{online=false}
 }).catch(()=>{});}

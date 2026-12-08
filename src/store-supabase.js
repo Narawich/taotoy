@@ -14,24 +14,32 @@ const fromRow=x=>({id:x.id,by:x.user_id,line:x.line_id,code:x.station_code,st:x.
   price:x.price==null?null:+x.price,pm:x.price_mode||'pp',ppl:x.people,exit:x.exit_label||'',walk:x.walk_min,stars:x.stars||0,tags:x.tags||[],
   note:x.note||'',photos:x.photos||[],mission:x.mission||'',r:x.tilt||0,ts:Date.parse(x.created_at)});
 const tripRow=t=>({id:t.id,line_id:t.line,station_code:t.code,station_name:t.st,roll:t.roll,from_name:t.from||null,vals:t.vals||[],path:t.path||[],
-  mission:t.mission||null,budget:t.budget==null?null:t.budget,kind:t.kind==='pin'?'pin':'roll',created_at:iso(t.ts)});
+  mission:t.mission||null,budget:t.budget==null?null:t.budget,kind:t.kind==='pin'?'pin':'roll',group_id:t.group||null,created_at:iso(t.ts)});
 const tripFrom=x=>({id:x.id,by:x.user_id,ts:Date.parse(x.created_at),line:x.line_id,code:x.station_code,st:x.station_name,roll:x.roll,from:x.from_name||'',
-  vals:x.vals||[],path:x.path||[],mission:x.mission||'',budget:x.budget,kind:x.kind||'roll'});
+  vals:x.vals||[],path:x.path||[],mission:x.mission||'',budget:x.budget,kind:x.kind||'roll',group:x.group_id||null});
 function need(){if(!me){const e=new Error('ต้องเข้าสู่ระบบก่อน');e.code='auth';throw e}}
 function fail(error){const e=new Error(error.message||'error');e.code=/row-level security|permission/i.test(error.message||'')?'rls':error.code;return e}
 async function loadReviews(){const my=++seq;const {data,error}=await sb.from('reviews').select('*').order('created_at',{ascending:false}).limit(1000);
   if(my!==seq)return;if(error){cbs.onStatus('โหลดรีวิวไม่สำเร็จ: '+error.message);return}
   cbs.onStatus(me?'ออนไลน์ · เข้าสู่ระบบแล้ว':'ออนไลน์ · เข้าสู่ระบบด้วย Google เพื่อโพสต์รีวิว');cbs.onReviews((data||[]).map(fromRow),true)}
-async function loadTrips(){if(!me){cbs.onTrips(null);return}const {data,error}=await sb.from('trips').select('*').eq('user_id',me.id).order('created_at',{ascending:false}).limit(500);
+async function loadTrips(){if(!me){cbs.onTrips(null);return}const {data,error}=await sb.from('trips').select('*').order('created_at',{ascending:false}).limit(800);
   if(error)return;cbs.onTrips((data||[]).map(tripFrom))}
-let admin=false,repTimer=null;
+let admin=false,repTimer=null,gTimer=null;
+async function loadGroups(){if(!me){cbs.onGroups&&cbs.onGroups([]);return}
+  const {data:mm,error}=await sb.from('trip_members').select('group_id').eq('user_id',me.id);if(error)return;
+  const ids=(mm||[]).map(x=>x.group_id);if(!ids.length){cbs.onGroups&&cbs.onGroups([]);return}
+  const [g,m]=await Promise.all([sb.from('trip_groups').select('*').in('id',ids),sb.from('trip_members').select('*').in('group_id',ids)]);if(g.error||m.error)return;
+  cbs.onGroups&&cbs.onGroups((g.data||[]).map(x=>({id:x.id,name:x.name,owner:x.owner_id,ts:Date.parse(x.created_at),
+    members:(m.data||[]).filter(y=>y.group_id===x.id).sort((a,b)=>Date.parse(a.joined_at)-Date.parse(b.joined_at)).map(y=>({uid:y.user_id,nick:y.nick,face:y.face||null,ch:y.ch||0}))})))}
+function gErr(error){const e=fail(error);if(/ไม่พบทริป/.test(error.message||''))e.code='notfound';else if(/เต็ม/.test(error.message||''))e.code='full';return e}
 async function setUser(u){me=u||null;A.signedIn=!!me;const md=(me&&me.user_metadata)||{};admin=false;
   if(me){try{const {data}=await sb.from('profiles').select('role').eq('id',me.id).maybeSingle();admin=!!data&&data.role==='admin'}catch(e){}}
-  cbs.onMe(me?{id:me.id,name:md.full_name||md.name||'',owner:false,admin}:{id:null,name:'',owner:false,admin:false});await loadTrips();
+  cbs.onMe(me?{id:me.id,name:md.full_name||md.name||'',owner:false,admin}:{id:null,name:'',owner:false,admin:false});await loadTrips();await loadGroups();
+  clearInterval(gTimer);if(me)gTimer=setInterval(()=>{loadTrips();loadGroups()},20000);
   clearInterval(repTimer);if(admin){await loadReports();repTimer=setInterval(loadReports,30000)}else cbs.onReports([])}
 async function loadReports(){if(!admin)return;const {data,error}=await sb.from('reports').select('*').order('created_at',{ascending:false}).limit(300);if(error)return;
   cbs.onReports((data||[]).map(x=>({id:x.id,reviewId:x.review_id,category:x.category,reason:x.reason||'',src:x.source,by:x.reporter_id,ts:Date.parse(x.created_at)})))}
-const A={name:'supabase',canSignIn:!!(SUPABASE_URL&&SUPABASE_ANON_KEY),canSave:true,signedIn:false,
+const A={name:'supabase',canSignIn:!!(SUPABASE_URL&&SUPABASE_ANON_KEY),canSave:true,canGroup:!!(SUPABASE_URL&&SUPABASE_ANON_KEY),signedIn:false,
 async start(cb){cbs=cb;
   if(!SUPABASE_URL||!SUPABASE_ANON_KEY||!window.supabase){cb.onStatus('โหมดทดลอง: ยังไม่ได้ใส่ค่า Supabase · บันทึกในเครื่องนี้');A.canSignIn=false;return false}
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
@@ -53,6 +61,11 @@ async profiles(ids){if(!sb||!ids.length)return {};const {data}=await sb.from('re
 async report(rp){need();const {error}=await sb.from('reports').upsert({id:rp.id,review_id:rp.reviewId,category:rp.category,reason:rp.reason||null,source:rp.src==='user'?'user':'rule'},{onConflict:'id',ignoreDuplicates:true});if(error)throw fail(error);if(admin)loadReports()},
 async deleteReport(id){const {error}=await sb.from('reports').delete().eq('id',id);if(error)throw fail(error);if(admin)loadReports()},
 async moderate(r){if(!me)return null;try{const {data,error}=await sb.functions.invoke('moderate-review',{body:{review_id:r.id}});if(error||!data||typeof data.flag!=='boolean')return null;if(admin&&data.flag)setTimeout(loadReports,500);return {flag:data.flag,category:data.category,reason:data.reason,src:data.source||'ai',reported:!!data.flag}}catch(e){return null}},
+async createGroup(o){need();const {data,error}=await sb.rpc('create_trip_group',{p_name:o.name||'',p_nick:o.nick||'',p_face:o.face||null,p_ch:o.ch||0});if(error)throw gErr(error);await loadGroups();return data},
+async joinGroup(code,o){need();const {data,error}=await sb.rpc('join_trip_group',{p_code:code,p_nick:o.nick||'',p_face:o.face||null,p_ch:o.ch||0});if(error)throw gErr(error);await loadGroups();await loadTrips();return data},
+async updateMember(gid,o){if(!me)return;const {error}=await sb.from('trip_members').update({nick:o.nick,face:o.face||null,ch:o.ch||0}).eq('group_id',gid).eq('user_id',me.id);if(error)throw fail(error);await loadGroups()},
+async leaveGroup(gid){need();const {error}=await sb.from('trip_members').delete().eq('group_id',gid).eq('user_id',me.id);if(error)throw fail(error);await loadGroups()},
+async refreshGroups(){if(!me)return;await loadTrips();await loadGroups()},
 async saveFile(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return {status:'saved'}},
 async signIn(){if(!sb){const e=new Error('ยังไม่ได้เชื่อม Supabase');e.code='nosb';throw e}const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error},
 async signOut(){if(!sb)return;await sb.auth.signOut();await setUser(null)}};

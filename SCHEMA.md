@@ -142,3 +142,15 @@ RLS: insert ได้เฉพาะ `reporter_id = auth.uid()` และ source
 | Vercel Environment Variables | `SUPABASE_SERVICE_ROLE_KEY`, `POSTGRES_*` ที่ Vercel สร้างให้ | ห้าม แต่ไม่ถูกใส่ลงหน้าเว็บ (สคริปต์ใช้แค่ URL + anon) |
 | Supabase secrets | `ANTHROPIC_API_KEY` | ห้าม ใส่ในหน้าเว็บหรือ Git |
 | Supabase (อัตโนมัติ) | `SUPABASE_SERVICE_ROLE_KEY` | ห้าม ใช้เฉพาะใน Edge Function |
+
+## ทริปกับเพื่อน (v2.7)
+
+| ตาราง | คอลัมน์หลัก | ใครเห็น/แก้ได้ |
+|---|---|---|
+| `trip_groups` | `id` (โค้ด 6 ตัว), `name`, `owner_id` | สมาชิกในทริปอ่านได้ · หัวหน้าแก้ชื่อ/ลบได้ |
+| `trip_members` | `group_id`, `user_id`, `nick`, `face` (รูปหน้า data:image/jpeg ≤ 60KB), `ch` | สมาชิกอ่านได้ · แก้ได้แค่ชื่อเล่น/หน้า/สีเสื้อของตัวเอง · ออกเองหรือหัวหน้าเอาออก |
+| `trips.group_id` | ตาที่ทอยในทริป | สมาชิกในทริปเห็น · ใส่ `group_id` ได้เฉพาะหัวหน้า |
+
+- สร้าง/เข้าร่วมทริปผ่านฟังก์ชัน `create_trip_group(...)` และ `join_trip_group(code, ...)` เท่านั้น (ต้องรู้โค้ด จำกัด 12 คนต่อทริป)
+- รีวิวไม่ต้องเปลี่ยน: คลิปทริปรวมรีวิวของสมาชิกทุกคนที่สถานีนั้น วันเดียวกัน หลังเวลาที่หัวหน้าทอย
+- ลิงก์ชวน: `https://taotoy.vercel.app/?trip=โค้ด`

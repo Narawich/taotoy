@@ -134,6 +134,105 @@ grant select, insert, update, delete on public.reviews, public.trips to authenti
 revoke update on public.profiles from authenticated;
 grant select on public.profiles to authenticated;
 
+-- ---------- ทริปกับเพื่อน (หัวหน้าทอย ทุกคนรีวิว แล้วรวมเป็นคลิปเดียว) ----------
+create table if not exists public.trip_groups (
+  id text primary key check (id ~ '^[A-Z0-9]{6}$'),
+  name text not null check (char_length(name) between 1 and 40),
+  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.trip_members (
+  group_id text not null references public.trip_groups(id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  nick text not null check (char_length(nick) between 1 and 20),
+  face text check (face is null or (char_length(face) <= 60000 and face like 'data:image/jpeg;base64,%')),
+  ch int not null default 0 check (ch between 0 and 11),
+  joined_at timestamptz not null default now(),
+  primary key (group_id, user_id)
+);
+create index if not exists trip_members_user on public.trip_members (user_id);
+
+-- ฟังก์ชันเช็กสมาชิก (security definer กัน policy วนเรียกตัวเอง)
+create or replace function public.is_trip_member(g text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.trip_members where group_id = g and user_id = auth.uid())
+$$;
+create or replace function public.is_trip_owner(g text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.trip_groups where id = g and owner_id = auth.uid())
+$$;
+grant execute on function public.is_trip_member(text), public.is_trip_owner(text) to authenticated;
+
+alter table public.trip_groups enable row level security;
+drop policy if exists "trip_groups: members read" on public.trip_groups;
+create policy "trip_groups: members read" on public.trip_groups for select to authenticated using (public.is_trip_member(id));
+drop policy if exists "trip_groups: owner update" on public.trip_groups;
+create policy "trip_groups: owner update" on public.trip_groups for update to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+drop policy if exists "trip_groups: owner delete" on public.trip_groups;
+create policy "trip_groups: owner delete" on public.trip_groups for delete to authenticated using (owner_id = auth.uid());
+
+alter table public.trip_members enable row level security;
+drop policy if exists "trip_members: members read" on public.trip_members;
+create policy "trip_members: members read" on public.trip_members for select to authenticated using (public.is_trip_member(group_id));
+drop policy if exists "trip_members: update own" on public.trip_members;
+create policy "trip_members: update own" on public.trip_members for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "trip_members: leave or kick" on public.trip_members;
+create policy "trip_members: leave or kick" on public.trip_members for delete to authenticated using (user_id = auth.uid() or public.is_trip_owner(group_id));
+grant select, delete on public.trip_groups, public.trip_members to authenticated;
+-- แก้ได้เฉพาะชื่อเล่น/หน้า/สีเสื้อ (ย้ายตัวเองไปทริปอื่นโดยไม่มีโค้ดไม่ได้) และหัวหน้าแก้ชื่อทริปได้
+revoke update on public.trip_groups, public.trip_members from authenticated;
+grant update (nick, face, ch) on public.trip_members to authenticated;
+grant update (name) on public.trip_groups to authenticated;
+-- สร้าง/เข้าร่วมทริปทำผ่านฟังก์ชันด้านล่างเท่านั้น (ต้องรู้โค้ด)
+
+create or replace function public.create_trip_group(p_name text, p_nick text, p_face text, p_ch int) returns text
+language plpgsql security definer set search_path = public as $$
+declare code text; alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; i int;
+begin
+  if auth.uid() is null then raise exception 'ต้องเข้าสู่ระบบก่อน'; end if;
+  if (select count(*) from public.trip_groups where owner_id = auth.uid() and created_at > now() - interval '1 day') >= 20 then
+    raise exception 'สร้างทริปวันนี้เยอะเกินไปแล้ว'; end if;
+  loop
+    code := '';
+    for i in 1..6 loop code := code || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1); end loop;
+    exit when not exists (select 1 from public.trip_groups where id = code);
+  end loop;
+  insert into public.trip_groups (id, name, owner_id) values (code, left(coalesce(nullif(btrim(p_name), ''), 'ทริปตะลุยกิน'), 40), auth.uid());
+  insert into public.trip_members (group_id, user_id, nick, face, ch)
+  values (code, auth.uid(), left(coalesce(nullif(btrim(p_nick), ''), 'หัวหน้า'), 20), p_face, greatest(0, least(11, coalesce(p_ch, 0))));
+  return code;
+end $$;
+
+create or replace function public.join_trip_group(p_code text, p_nick text, p_face text, p_ch int) returns text
+language plpgsql security definer set search_path = public as $$
+declare code text := upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'));
+begin
+  if auth.uid() is null then raise exception 'ต้องเข้าสู่ระบบก่อน'; end if;
+  if length(code) = 9 and left(code, 3) = 'TOY' then code := substr(code, 4); end if;
+  if not exists (select 1 from public.trip_groups where id = code) then raise exception 'ไม่พบทริปนี้' using errcode = 'P0002'; end if;
+  if not public.is_trip_member(code) and (select count(*) from public.trip_members where group_id = code) >= 12 then
+    raise exception 'ทริปนี้เต็มแล้ว (12 คน)'; end if;
+  insert into public.trip_members (group_id, user_id, nick, face, ch)
+  values (code, auth.uid(), left(coalesce(nullif(btrim(p_nick), ''), 'เพื่อน'), 20), p_face, greatest(0, least(11, coalesce(p_ch, 0))))
+  on conflict (group_id, user_id) do update set nick = excluded.nick, face = excluded.face, ch = excluded.ch;
+  return code;
+end $$;
+revoke execute on function public.create_trip_group(text, text, text, int), public.join_trip_group(text, text, text, int) from public, anon;
+grant execute on function public.create_trip_group(text, text, text, int), public.join_trip_group(text, text, text, int) to authenticated;
+
+-- ตาที่ทอยในทริป: เพื่อนในทริปเห็นด้วย แต่ทอยในทริปได้เฉพาะหัวหน้า
+alter table public.trips add column if not exists group_id text references public.trip_groups(id) on delete set null;
+create index if not exists trips_group on public.trips (group_id, created_at desc) where group_id is not null;
+drop policy if exists "trips: read own" on public.trips;
+create policy "trips: read own" on public.trips for select to authenticated
+  using (user_id = auth.uid() or (group_id is not null and public.is_trip_member(group_id)));
+drop policy if exists "trips: insert own" on public.trips;
+create policy "trips: insert own" on public.trips for insert to authenticated
+  with check (user_id = auth.uid() and (group_id is null or public.is_trip_owner(group_id)));
+drop policy if exists "trips: update own" on public.trips;
+create policy "trips: update own" on public.trips for update to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid() and (group_id is null or public.is_trip_owner(group_id)));
+
 -- ---------- รายงานรีวิว (AI/ระบบ/ผู้ใช้ รายงาน → แอดมินตรวจ) ----------
 create table if not exists public.reports (
   id text primary key check (char_length(id) between 1 and 160),
