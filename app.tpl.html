@@ -339,7 +339,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
 <div class="sheet" id="shClip" role="dialog" aria-label="เลือกทำคลิป"><div class="sh"><h3>เลือกทำคลิป</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sb"><div class="cpd"><label class="small">วันที่<input type="date" id="cpDate"></label><div class="seg cpdays" id="cpDays"></div></div>
-  <p class="small" style="margin:6px 0 12px">แตะเลือกทีละตา ลำดับที่แตะคือลำดับในคลิป ตาที่เลือกได้ต้องทอยเต๋าหรือปักหมุดมา และส่งรีวิวที่สถานีนั้นแล้วในวันเดียวกัน</p>
+  <p class="small" style="margin:6px 0 12px">แตะเลือกทีละตา ลำดับที่แตะคือลำดับในคลิป ตาจะขึ้นที่นี่เมื่อทอยเต๋าหรือปักหมุดมา และส่งรีวิวที่สถานีนั้นแล้ว</p>
   <div id="cpList"></div>
   <div class="save cpfoot"><div class="tray2" id="cpTray"></div><button type="button" class="primary" id="cpMake">สร้างคลิป</button></div></div></div>
 
@@ -349,6 +349,11 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
 <div class="sheet top" id="shAdmin" role="dialog" aria-label="รีวิวที่ถูกรายงาน"><div class="sh"><h3>รีวิวที่ถูกรายงาน</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sb"><div id="admList"></div></div></div>
+
+<div class="sheet top" id="shLogin" role="dialog" aria-labelledby="lgTitle"><div class="sh"><h3 id="lgTitle">เข้าสู่ระบบก่อนโพสต์รีวิว</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sb"><p style="margin:0 0 6px">ทอยเต๋าและดูรีวิวได้โดยไม่ต้องล็อกอิน แต่การโพสต์รีวิวต้องมีบัญชี เพื่อให้รีวิวมีชื่อผู้เขียน (แสดงแบบปิดบัง เช่น สม***)</p><p class="small" style="margin:0 0 16px">ล็อกอินเสร็จจะกลับมาที่ฟอร์มรีวิวของสถานีนี้ให้เอง</p>
+  <button type="button" class="gbtn" id="lgGo" style="min-height:52px;font-size:17px"><svg viewBox="0 0 48 48" width="22" height="22" style="vertical-align:-5px;margin-right:8px" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>เข้าสู่ระบบด้วย Google</button>
+  <button type="button" data-close style="width:100%;margin-top:8px">ไว้ทีหลัง</button></div></div>
 
 <div class="sheet" id="shPass" role="dialog" aria-label="พาสปอร์ต"><div class="sh"><h3>พาสปอร์ตนักตะลุยกิน</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sb"><div class="kpis" id="kpis"></div>
@@ -372,7 +377,6 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div class="opt"><div>ตัวละคร (สีเสื้อ)</div><div class="seg" id="optChar"></div><div class="facebox" id="faceBox"></div><input type="file" id="faceFile" accept="image/*" capture="user" hidden></div>
   <div class="opt"><div>เสียงประกอบ</div><div class="seg" id="optSnd"></div></div>
   <div class="tools">
-    <button id="clipBtn">โหมดถ่ายคลิป (ซ่อนแท็บและปุ่มซูม)</button>
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
     <button id="capBtn">คัดลอกแคปชันคลิป</button>
     <button id="backupBtn">คัดลอกข้อมูลสำรอง (JSON)</button>
@@ -582,7 +586,7 @@ function newMission(){S.mission={m:S.mis?MISSIONS[Math.floor(Math.random()*MISSI
 function drawSign(){const l=L(),s=l.s[S.pos];if(!s)return;$('sgCode').textContent=s.c;$('arName').textContent=s.t;$('arEn').textContent=`${s.e} · ${l.name}`}
 function arrive(){const l=L(),s=l.s[S.pos];drawSign();if(!S.mission)newMission();drawMission();const n=reviewedSet(l.id)[s.c]||0;$('aStLbl').textContent=n?`รีวิว ${n} ร้าน`:'ร้านรอบสถานี';showDock(true);setTimeout(()=>centerNet(),40)}
 $('rollBtn').addEventListener('click',roll);$('msNew').addEventListener('click',()=>{if(!S.mission)return newMission();S.mission.m=MISSIONS[Math.floor(Math.random()*MISSIONS.length)];if(S.last)S.last.mission=S.mission.m;drawMission();saveLocal()});$('budBtn').addEventListener('click',()=>{setTab('set');showSheet('shSet')});
-$('aWrite').addEventListener('click',()=>openForm(null,S.line,S.pos));
+$('aWrite').addEventListener('click',()=>writeGate(S.line,S.pos));
 $('aStation').addEventListener('click',()=>openStation(S.line,S.pos));
 const realTrip=t=>(t.vals&&t.vals.length)||t.kind==='pin';
 function dayItems(key){const tt=trips.filter(t=>dayKey(t.ts)===key&&realTrip(t)&&mine(t)).sort((a,b)=>a.ts-b.ts);return tt.map(t=>({trip:t,revs:reviews.filter(r=>dayKey(r.ts)===key&&mine(r)&&r.line===t.line&&r.code===t.code&&r.ts>=t.ts-1000).sort((a,b)=>a.ts-b.ts)}))}
@@ -593,10 +597,10 @@ const isoDay=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+S
 const keyFromIso=v=>{const[y,m,d]=v.split('-').map(Number);return y+'-'+m+'-'+d};
 
 let cpOrder=[],cpArm=null;
-function renderPicker(){const v=$('cpDate').value||isoDay(new Date()),key=keyFromIso(v),items=dayItems(key);
-const days=[...new Set(trips.filter(t=>realTrip(t)&&mine(t)).map(t=>isoDay(new Date(t.ts))))].sort().reverse().slice(0,10);
+function renderPicker(){const v=$('cpDate').value||isoDay(new Date()),key=keyFromIso(v),all=dayItems(key),items=all.filter(it=>it.revs.length);
+const days=[...new Set(trips.filter(t=>realTrip(t)&&mine(t)&&reviews.some(r=>mine(r)&&r.line===t.line&&r.code===t.code&&r.ts>=t.ts-1000&&dayKey(r.ts)===dayKey(t.ts))).map(t=>isoDay(new Date(t.ts))))].sort().reverse().slice(0,10);
 $('cpDays').innerHTML=days.map(d=>{const dt=new Date(d+'T00:00:00');return `<button type="button" data-d="${d}" aria-pressed="${d===v}">${dt.toLocaleDateString('th-TH',{day:'numeric',month:'short'})}</button>`}).join('');
-if(!items.length){$('cpList').innerHTML=`<div class="empty">${v===isoDay(new Date())?'วันนี้ยังไม่มีการทอยเต๋าหรือปักหมุด':'วันนี้ไม่มีการทอยเต๋าหรือปักหมุด'}<br><button type="button" class="wbtn" id="cpGoRoll" style="margin:12px 0 0">ไปทอยเต๋า</button></div>`;const g=$('cpGoRoll');if(g)g.onclick=()=>hideSheet('shClip');updPicker();return}
+if(!items.length){const today=v===isoDay(new Date()),pend=all.length;$('cpList').innerHTML=`<div class="empty">${pend?`มี ${pend} ตาที่ยังไม่ได้รีวิว<br>เขียนรีวิวที่สถานีนั้นก่อน แล้วตาจะขึ้นให้ทำคลิป`:(today?'วันนี้ยังไม่มีตาที่รีวิวแล้ว<br>ทอยเต๋าหรือปักหมุด แล้วเขียนรีวิวที่สถานีนั้น':'วันนี้ไม่มีตาที่รีวิวไว้')}<br><button type="button" class="wbtn" id="cpGoRoll" style="margin:12px 0 0">${today&&pend?'ไปเขียนรีวิว':'ไปทอยเต๋า'}</button></div>`;const g=$('cpGoRoll');if(g)g.onclick=()=>{hideSheet('shClip');if(today&&pend){const t=all[all.length-1].trip,l=LBY[t.line];openForm(null,l.id,l.s.findIndex(x=>x.c===t.code))}};updPicker();return}
 $('cpList').innerHTML=items.map((it,n)=>{const t=it.trip,l=LBY[t.line]||LINES[0],ok=it.revs.length>0,k=cpOrder.indexOf(t.id),tm=new Date(t.ts).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}),pin=t.kind==='pin';
 return `<div class="cpi${ok?'':' off'}${k>=0?' on':''}" data-t="${esc(t.id)}" role="checkbox" aria-checked="${k>=0}" aria-disabled="${!ok}" tabindex="${ok?0:-1}"><button type="button" class="cpdel" data-del="${esc(t.id)}" aria-label="ลบตานี้">${cpArm===t.id?'ลบตานี้?':'×'}</button><span class="cpn">${k>=0?k+1:''}</span><span class="sgc" style="background:${l.c};color:${l.id==='yellow'?'#141414':'#fff'};min-width:44px;height:44px;font-size:15px">${esc(t.code)}</span><span class="cpt"><b>${esc(t.st)}</b><span>${tm} · ${pin?'ปักหมุด (วาร์ป)':`ทอยได้ ${esc(t.roll)} จาก ${esc(t.from)}`}</span>${ok?`<span class="cprv">${it.revs.slice(0,3).map(r=>esc(r.shop)).join(' · ')}${it.revs.length>3?` +${it.revs.length-3}`:''}</span>`:`<span class="cpno">ยังไม่มีรีวิว${key===dayKey(Date.now())?` <button type="button" data-w="${esc(t.id)}">เขียนรีวิว</button>`:''}</span>`}</span></div>`}).join('');updPicker()}
 function updPicker(){const key=keyFromIso($('cpDate').value||isoDay(new Date())),items=dayItems(key);cpOrder=cpOrder.filter(id=>items.some(it=>it.trip.id===id&&it.revs.length));
@@ -616,7 +620,7 @@ const q=encodeURIComponent(`ร้านอาหาร ใกล้ สถา�
 $('stLinks').innerHTML=`<a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Google Maps</a><a href="https://www.tiktok.com/search?q=${q2}" target="_blank" rel="noopener">TikTok #สถานี${esc(s.t.replace(/[\s.]/g,''))} #ของกิน</a>`;
 $('stMove').hidden=(lid===S.line&&i===S.pos);renderStWall();showSheet('shSt')}
 function renderStWall(){if(!view)return;const s=LBY[view.lid].s[view.i];const list=reviews.filter(r=>r.line===view.lid&&r.code===s.c).sort((a,b)=>(b.ts||0)-(a.ts||0));$('stCount').textContent=list.length?`รีวิว ${list.length} ร้านที่สถานีนี้`:'';setTimeout(whoRefresh,0);$('stWall').innerHTML=list.length?list.map(piHTML).join(''):'<div class="empty">ยังไม่มีรีวิวที่สถานีนี้ เป็นคนแรกเลย</div>'}
-$('stWrite').addEventListener('click',()=>view&&openForm(null,view.lid,view.i));
+$('stWrite').addEventListener('click',()=>view&&writeGate(view.lid,view.i));
 $('stMove').addEventListener('click',()=>{if(!view||busy)return;S.line=view.lid;S.pos=view.i;pathSet=new Set();const l=L(),st=l.s[S.pos];const tr={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),line:l.id,code:st.c,st:st.t,roll:0,from:'',vals:[],path:[S.pos],kind:'pin',by:ME.id||null};S.last=tr;setLineColor();renderNet();hideSheet('shSt');newMission();arrive();addTrip(tr);saveLocal();drawClipLbl();$('rollLbl').textContent='ทอยเต๋าต่อ';$('result').innerHTML=`ปักหมุดวาร์ปมาที่ <em>${esc(st.t)}</em>`;beep(990,.08);setTimeout(()=>beep(1480,.15),90)});
 
 
@@ -702,8 +706,6 @@ reviews=reviews.filter(r=>!rIds.has(r.id));trips=trips.filter(t=>!tIds.has(t.id)
 S.day=null;S.mission=null;S.last=null;S.pos=mid(L());pathSet=new Set();saveLocal();$('rsGo').disabled=false;
 hideSheet('shReset');hideSheet('shSet');showDock(false);$('rollLbl').textContent='แตะเพื่อทอย';$('result').innerHTML=`รีเซ็ตแล้ว · เริ่มที่สถานีกลาง <em>${esc(L().s[S.pos].t)}</em>`;renderAll();setTimeout(()=>centerNet(),60)});
 $('backupBtn').addEventListener('click',()=>copy(JSON.stringify({reviews,trips},null,1),'คัดลอกข้อมูลสำรองแล้ว'));
-$('clipBtn').addEventListener('click',()=>{const on=$('app').classList.toggle('clip');$('clipBtn').textContent=on?'ออกจากโหมดถ่ายคลิป':'โหมดถ่ายคลิป (ซ่อนแท็บและปุ่มซูม)';hideSheet('shSet')});
-$('app').addEventListener('dblclick',e=>{if($('app').classList.contains('clip')&&e.target.closest('.net')){$('app').classList.remove('clip');$('clipBtn').textContent='โหมดถ่ายคลิป (ซ่อนแท็บและปุ่มซูม)'}});
 
 /* story video (9:16) */
 const CW=720,CH=1280;let story=null,stRaf=0,recDest=null,recBlob=null,recExt='webm',recBusy=false;
@@ -884,6 +886,11 @@ $('admList').addEventListener('click',async e=>{const del=e.target.closest('[dat
   wallClick(e)});
 async function reportReview(id){if(!online||!ME.id){toast('ต้องเข้าสู่ระบบก่อนรายงาน');return}try{await Store.report({id:'u-'+id+'-'+ME.id,reviewId:id,category:'user',reason:'ผู้ใช้รายงานว่าไม่เหมาะสม',src:'user',by:ME.id,ts:Date.now()});toast('ส่งรายงานให้แอดมินแล้ว ขอบคุณครับ')}catch(e){toast('ส่งรายงานไม่สำเร็จ')}}
 
+/* login gate */
+function writeGate(lid,i){if(Store.canSignIn&&!ME.id){S.pendingWrite={lid,i,ts:Date.now()};saveLocal();showSheet('shLogin');return}openForm(null,lid,i)}
+$('lgGo').addEventListener('click',()=>{$('lgGo').disabled=true;$('lgGo').textContent='กำลังไปหน้า Google...';Store.signIn()});
+function resumeWrite(){const p=S.pendingWrite;if(!p||!ME.id)return;S.pendingWrite=null;saveLocal();if(Date.now()-p.ts<30*60e3&&LBY[p.lid]){hideSheet('shLogin');setTimeout(()=>openForm(null,p.lid,p.i),300)}}
+
 /* init */
 setLineColor();idleDice();renderAll();
 if(S.last&&S.last.line===S.line&&S.mission)arrive();else $('result').innerHTML=`${S.dice} ลูก · เริ่มที่สถานีกลาง <em>${esc(L().s[S.pos].t)}</em>`;
@@ -893,7 +900,7 @@ const netRO=new ResizeObserver(()=>{if(!busy)centerNet(false)});netRO.observe($(
 {const localR=reviews.slice(),localT=trips.slice();let migrated=false;
 Store.start({
   onStatus:t=>{$('sync').textContent=t},
-  onMe:m=>{ME.id=m.id;ME.name=m.name||'';ME.owner=!!m.owner;ME.admin=!!m.admin;drawAdmin();if(ME.id)nameCache[ME.id]=ME.name;renderAcct();renderWall();renderStWall();drawClipLbl();drawMission()},
+  onMe:m=>{ME.id=m.id;ME.name=m.name||'';ME.owner=!!m.owner;ME.admin=!!m.admin;drawAdmin();resumeWrite();if(ME.id)nameCache[ME.id]=ME.name;renderAcct();renderWall();renderStWall();drawClipLbl();drawMission()},
   onReviews:(list,fresh)=>{online=true;reviews=list;if(!migrated&&fresh&&Store.name==='claude'){migrated=true;const have=new Set(list.map(r=>r.id));localR.filter(r=>!have.has(r.id)).forEach(r=>Store.saveReview(r).catch(()=>{}));localT.forEach(t=>Store.saveTrip(t).catch(()=>{}));saveLocal()}renderAll()},
   onTrips:list=>{if(list===null){tripsRemote=false;return}tripsRemote=true;trips=list;saveLocal();drawClipLbl();if(open.includes('shPass'))renderPass();if(open.includes('shClip'))renderPicker()},
   onReports:list=>{reportsList=list||[];drawAdmin()},
