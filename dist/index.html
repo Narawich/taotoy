@@ -456,7 +456,7 @@ img.gav{border-width:2.5px;border-style:solid}
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
     <span class="small" id="toolMsg" role="status"></span>
   </div>
-  <p class="small">เวอร์ชัน 2.14 · เติมพิกัดทุกสถานี</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
+  <p class="small">เวอร์ชัน 2.15 · แอดมินรวมร้านซ้ำ</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
   <p class="small">แผนที่ร้าน: © ผู้ร่วมพัฒนา OpenStreetMap · แผนที่รถไฟเป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
 
 
@@ -647,6 +647,7 @@ async function loadTrips(){if(!me){cbs.onTrips(null);return}const {data,error}=a
   if(error)return;cbs.onTrips((data||[]).map(tripFrom))}
 let admin=false,repTimer=null,gTimer=null;
 const placeFrom=x=>({id:x.id,name:x.name,lat:x.lat,lng:x.lng,line:x.line_id,code:x.station_code,photo:x.photo||null,status:x.status,by:x.created_by,ts:Date.parse(x.created_at)});
+async function loadMerges(){if(!sb)return;const {data,error}=await sb.from('shop_merges').select('line_id,station_code,src,dst').limit(5000);if(error)return;cbs.onMerges&&cbs.onMerges((data||[]).map(x=>({line:x.line_id,code:x.station_code,src:x.src,dst:x.dst})))}
 async function loadStationGeo(){if(!sb)return;const {data,error}=await sb.from('station_geo').select('line_id,station_code,lat,lng').limit(2000);if(error)return;cbs.onStationGeo&&cbs.onStationGeo((data||[]).map(x=>({line:x.line_id,code:x.station_code,lat:x.lat,lng:x.lng})))}
 async function loadPlaces(){if(!sb)return;const {data,error}=await sb.from('places').select('*').order('created_at',{ascending:false}).limit(3000);if(error)return;cbs.onPlaces&&cbs.onPlaces((data||[]).map(placeFrom))}
 async function loadGroups(){if(!me){cbs.onGroups&&cbs.onGroups([]);return}
@@ -669,7 +670,7 @@ async start(cb){cbs=cb;
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
   const {data:{session}}=await sb.auth.getSession();await setUser(session&&session.user);
   sb.auth.onAuthStateChange((_e,s)=>{const u=s&&s.user;if((u&&u.id)!==(me&&me.id))setUser(u)});
-  loadStationGeo();await loadReviews();if(!me)loadPlaces();setInterval(loadPlaces,60000);
+  loadStationGeo();loadMerges();await loadReviews();if(!me)loadPlaces();setInterval(loadPlaces,60000);
   sb.channel('reviews-live').on('postgres_changes',{event:'*',schema:'public',table:'reviews'},()=>{clearTimeout(timer);timer=setTimeout(loadReviews,300)}).subscribe();
   setInterval(loadReviews,30000);
   return true},
@@ -695,6 +696,7 @@ async deletePlace(id){const {error}=await sb.from('places').delete().eq('id',id)
 async pageReviews(o){if(!sb)return [];let q=sb.from('reviews').select('*').eq('line_id',o.line);if(o.code)q=q.eq('station_code',o.code);q=q.order('created_at',{ascending:false}).range(o.offset,o.offset+o.limit-1);
   const t=String(o.q||'').replace(/[%_,()*\\:"']/g,' ').replace(/\s+/g,' ').trim();if(t){const p='%'+t+'%';q=q.or(`shop.ilike.${p},menu.ilike.${p},station_name.ilike.${p},note.ilike.${p}`)}
   const {data,error}=await q;if(error)throw fail(error);return (data||[]).map(fromRow)},
+async mergeShops(rows){if(!rows.length)return;const {error}=await sb.from('shop_merges').upsert(rows.map(r=>({line_id:r.line,station_code:r.code,src:r.src,dst:r.dst})));if(error)throw fail(error);await loadMerges()},
 async setStationGeo(line,code,lat,lng){const {error}=await sb.from('station_geo').upsert({line_id:line,station_code:code,lat,lng});if(error)throw fail(error);await loadStationGeo()},
 async refreshGroups(){if(!me)return;await loadTrips();await loadGroups()},
 async saveFile(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return {status:'saved'}},
@@ -894,14 +896,17 @@ function catSvg(c,cls){return `<svg class="${cls}" viewBox="0 0 120 84" aria-hid
 function drawCat(){$('fCat').innerHTML=CATS.map(c=>`<button type="button" data-c="${c.id}" aria-pressed="${fm.cat===c.id}" style="--g1:${c.g[0]};--g2:${c.g[1]}">${catSvg(c,'')}${esc(c.th)}</button>`).join('')}
 $('fCat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fm.cat=fm.cat===b.dataset.c?null:b.dataset.c;drawCat()});
 /* รวมร้านที่ชื่อคล้ายกันในสถานีเดียวกัน */
-function normName(x){return String(x||'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/gu,'').replace(/^(ร้าน|shop)/,'').replace(/[\u0E47-\u0E4C]/g,'')}
+function normName(x){const n=String(x||'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/gu,'').replace(/^(ร้าน|shop)/,'').replace(/[\u0E47-\u0E4C]/g,'');const t=n.replace(/(ba+n+g*k+o+k+|bkk|thailand|กรุงเทพมหานคร|กรุงเทพ|กทม|ประเทศไทย|ไทยแลนด|สาขา.*|branch.*)$/,'');return t.length>=3?t:n}
 function simName(a,b){if(!a||!b)return 0;if(a===b)return 1;const la=[...a],lb=[...b];if(la.length<3||lb.length<3)return 0;const sh=la.length<lb.length?a:b,lo=sh===a?b:a;if([...sh].length>=6&&lo.includes(sh)&&[...sh].length/[...lo].length>=.7)return .9;
   const bg=x=>{const c=[...x],m=new Map();for(let i=0;i<c.length-1;i++){const k=c[i]+c[i+1];m.set(k,(m.get(k)||0)+1)}return m},A=bg(a),B=bg(b);let hit=0,n=0;A.forEach((v,k)=>{n+=v;if(B.has(k))hit+=Math.min(v,B.get(k))});B.forEach(v=>n+=v);return 2*hit/n}
 const SIM_OK=.82;
 function groupShops(list){const by={};for(const r of list.slice().sort((a,b)=>(a.ts||0)-(b.ts||0))){const k=r.line+':'+r.code;(by[k]=by[k]||[]).push(r)}const out=[];
   for(const k in by){const gs=[];for(const r of by[k]){const n=normName(r.shop);let g=r.place?gs.find(x=>x.place===r.place):null;if(!g)g=gs.find(x=>(!r.place||!x.place)&&[...x.norms].some(m=>simName(m,n)>=SIM_OK));
       if(!g){g={line:r.line,code:r.code,st:r.st,place:null,norms:new Set(),names:{},revs:[]};gs.push(g)}if(r.place&&!g.place){g.place=r.place;g.plat=r.plat;g.plng=r.plng;g.pname=r.shop}g.norms.add(n);g.names[r.shop]=(g.names[r.shop]||0)+1;g.revs.push(r)}
-    gs.forEach(g=>{g.name=g.pname||Object.entries(g.names).sort((a,b)=>b[1]-a[1])[0][0];g.id=g.place||('n:'+g.line+':'+g.code+':'+normName(g.name));g.revs.sort((a,b)=>(b.ts||0)-(a.ts||0));g.last=g.revs[0].ts||0});out.push(...gs)}return out}
+    const M=MERGES[k];if(M){const keyOf=g=>[g.place&&'p:'+g.place,...[...g.norms].map(n=>'n:'+n)].filter(Boolean);for(let pass=0;pass<3;pass++){let ch=false;for(const g of gs.slice()){if(g.dead)continue;const dst=keyOf(g).map(x=>M[x]).find(Boolean);if(!dst)continue;const t=gs.find(x=>!x.dead&&x!==g&&keyOf(x).includes(dst));if(!t)continue;
+      t.revs.push(...g.revs);g.norms.forEach(n=>t.norms.add(n));for(const nm in g.names)t.names[nm]=(t.names[nm]||0)+g.names[nm];if(!t.place&&g.place){t.place=g.place;t.plat=g.plat;t.plng=g.plng;t.pname=g.pname}g.dead=true;ch=true}if(!ch)break}}
+    gs.filter(g=>!g.dead).forEach(g=>{g.name=g.pname||Object.entries(g.names).sort((a,b)=>b[1]-a[1])[0][0];g.id=g.place||('n:'+g.line+':'+g.code+':'+normName(g.name));g.revs.sort((a,b)=>(b.ts||0)-(a.ts||0));g.last=g.revs[0].ts||0;out.push(g)})}return out}
+let MERGES={};function setMerges(rows){MERGES={};(rows||[]).forEach(r=>{const k=r.line+':'+r.code;(MERGES[k]=MERGES[k]||{})[r.src]=r.dst});GMEMO.k=''}
 function shopAgg(g){const rs=g.revs,st=rs.filter(r=>r.stars>0),pps=rs.filter(r=>r.price!=null).map(ppOf).filter(x=>x>0),cats={};rs.forEach(r=>{if(r.cat)cats[r.cat]=(cats[r.cat]||0)+1});
   const menus=new Map();rs.forEach(r=>String(r.menu||'').split('\n').map(x=>x.trim()).filter(Boolean).forEach(m=>{const k=normName(m.replace(/\s*[x×]\s*\d+$/i,''));if(!k)return;const e=menus.get(k)||{name:m.replace(/\s*[x×]\s*\d+$/i,''),n:0};e.n++;menus.set(k,e)}));
   return {n:rs.length,avg:st.length?st.reduce((a,r)=>a+r.stars,0)/st.length:0,pp:pps.length?pps.reduce((a,x)=>a+x,0)/pps.length:null,min:pps.length?Math.min(...pps):null,max:pps.length?Math.max(...pps):null,cat:Object.entries(cats).sort((a,b)=>b[1]-a[1])[0]?.[0]||null,
@@ -1333,10 +1338,16 @@ function renderShop(loading){if(!SHOP)return;const g=SHOP.g,l=LBY[g.line],a=shop
   $('shpBody').innerHTML=`<div class="shpcov" style="--g1:${c.g[0]};--g2:${c.g[1]}">${a.photos[0]?`<img src="${esc(a.photos[0])}" alt="">`:catSvg(c,'ill')}${CLD}</div>${alias.length?`<p class="shpnames">ชื่อที่คนรีวิวใช้ด้วย: ${alias.slice(0,4).map(esc).join(', ')}</p>`:''}
   <div class="shpk"><div><b>${a.avg?'★ '+a.avg.toFixed(1):'—'}</b><span>ดาวเฉลี่ย</span></div><div><b>${a.pp!=null?'~'+Math.round(a.pp):'—'}</b><span>${a.pp!=null&&a.min!==a.max?`฿/คน (${Math.round(a.min)}–${Math.round(a.max)})`:'฿ ต่อคน'}</span></div><div><b>${a.n}</b><span>รีวิว · ${a.people} คน</span></div></div>
   <div class="row2" style="gap:8px;display:flex"><button type="button" class="primary" id="shpRv" style="flex:1">รีวิวร้านนี้</button>${g.plat!=null||g.place?`<button type="button" id="shpMap" style="flex:1">ดูในแผนที่</button>`:''}</div>
+  ${ME.admin&&!loading?`<div style="margin-top:8px"><button type="button" id="shpMerge" style="width:100%;min-height:40px;font-size:14px">แอดมิน: รวมร้านนี้กับร้านอื่นในสถานีเดียวกัน</button><div id="shpMergeBox"></div></div>`:''}
   ${a.menus.length?`<div class="shpsec">เมนูที่คนสั่ง</div><ul class="shpmenu">${a.menus.map(m=>`<li>${esc(m.name)}<span>${m.n>1?'สั่ง '+m.n+' ครั้ง':'1 ครั้ง'}</span></li>`).join('')}</ul>`:''}
   ${a.photos.length>1?`<div class="shpsec">รูปจากคนรีวิว</div><div class="shpph">${a.photos.map(u=>`<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`:''}
   <div class="shpsec">รีวิวทั้งหมด${loading?' · กำลังโหลด...':''}</div><div class="rvgrid" id="shpWall">${g.revs.length?g.revs.map(revMini).join(''):'<div class="empty">ยังไม่มีรีวิว เป็นคนแรกเลย</div>'}</div>`;
   $('shpRv').onclick=()=>{const pl=g.place?{id:g.place,name:g.pname||g.name,lat:g.plat,lng:g.plng}:null;const i=l.s.findIndex(x=>x.c===g.code);if(pl&&pl.lat!=null)writeGate(g.line,i,pl);else{writeGate(g.line,i);setTimeout(()=>{if(open.includes('shForm')&&!$('fShop').value){$('fShop').value=g.name;if(a.cat&&!fm.cat){fm.cat=a.cat;drawCat()}}},350)}};
+  const mg=$('shpMerge');if(mg)mg.onclick=async()=>{const list=await stationRevs(g.line,g.code),others=groupShops(list).filter(x=>x.id!==g.id);const box=$('shpMergeBox');
+    box.innerHTML=others.length?`<p class="small" style="margin:8px 0 6px">เลือกร้านที่เป็นร้านเดียวกับ "${esc(g.name)}" (รีวิวทั้งหมดจะรวมไว้ที่ร้านที่เลือก):</p>`+others.map((o,i)=>`<button type="button" data-mg="${i}" style="width:100%;min-height:40px;margin-bottom:6px;text-align:left;padding:0 12px">${esc(o.name)} · ${o.revs.length} รีวิว</button>`).join(''):'<p class="small">สถานีนี้ไม่มีร้านอื่นให้รวม</p>';
+    box.querySelectorAll('[data-mg]').forEach(b=>b.onclick=async()=>{const t=others[+b.dataset.mg];if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='กดอีกครั้งเพื่อยืนยันรวมกับ '+t.name;return}
+      const dst=t.place?'p:'+t.place:'n:'+normName(t.name),rows=[g.place&&'p:'+g.place,...[...g.norms].map(n=>'n:'+n)].filter(Boolean).filter(x=>x!==dst).map(src=>({line:g.line,code:g.code,src,dst}));
+      try{if(Store.mergeShops)await Store.mergeShops(rows);const cur=Object.entries(MERGES).flatMap(([k,m])=>Object.entries(m).map(([src,d])=>{const [line,code]=k.split(':');return {line,code,src,dst:d}}));setMerges(cur.concat(rows));toast('รวมร้านแล้ว');const ng=groupShops(list).find(x=>x.revs.some(r=>r.id===t.revs[0].id));if(ng){SHOP={id:ng.id,place:ng.place,name:ng.name,line:ng.line,code:ng.code,g:ng};renderShop()}renderWall();if(view&&open.includes('shSt'))renderStWall()}catch(e){toast('รวมร้านไม่สำเร็จ')}})};
   const mb=$('shpMap');if(mb)mb.onclick=()=>{const i=l.s.findIndex(x=>x.c===g.code);hideSheet('shShop');openArea(g.line,i).then(()=>{if(g.place){AR.sel=g.place;arRender()}})};setTimeout(whoRefresh,0)}
 function revMini(r){const ph=(r.photos||[]).filter(okUrl),st=Math.max(0,Math.min(5,+r.stars||0)),txt=r.note||String(r.menu||'').split('\n').map(x=>x.trim()).filter(Boolean).join(' · ')||'',d=new Date(r.ts||Date.now());
   return `<button type="button" class="rvm2" data-open="${esc(r.id)}">${ph[0]?`<span class="m2ph"><img src="${esc(ph[0])}" alt="" loading="lazy">${ph.length>1?`<i>${ph.length}</i>`:''}</span>`:''}<span class="m2b"><span class="m2st">${'★'.repeat(st)}<i>${'★'.repeat(5-st)}</i></span>${txt?`<span class="m2t">${esc(txt)}</span>`:''}<span class="m2f">${r.by?`<b class="who" data-uid="${esc(r.by)}">${esc(maskName(nameCache[r.by]))}</b> · `:''}${d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})}</span></span></button>`}
@@ -1410,6 +1421,7 @@ Store.start({
   onGroups:list=>{GROUPS={};(list||[]).forEach(g=>{GROUPS[g.id]=g});drawGroupUI();followLeader();drawClipLbl();drawMission();onGroupsLoaded();if(open.includes('shClip'))renderPicker()},
   onReports:list=>{reportsList=list||[];drawAdmin()},
   onPlaces:list=>{PLACES=list||[];drawAdmin();if(areaOpen())arRender()},
+  onMerges:rows=>{setMerges(rows);renderWall();if(view&&open.includes('shSt'))renderStWall()},
   onStationGeo:rows=>{STA_DB={};(rows||[]).forEach(r=>{if(typeof r.lat==='number'&&typeof r.lng==='number')STA_DB[r.line+':'+r.code]=[r.lat,r.lng]})},
   onOffline:()=>{online=false}
 }).catch(()=>{});}

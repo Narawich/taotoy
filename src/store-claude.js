@@ -20,6 +20,7 @@ async start(cb){
   gcb=cb.onGroups;A.canGroup=!!meId;
   db.collection('groups').onSnapshot(s=>{GS=s.docs.map(d=>({...d.data(),id:d.id}));pushG()},()=>{});
   db.collection('members').onSnapshot(s=>{MS=s.docs.map(d=>d.data());pushG()},()=>{});
+  db.collection('shopMerges').onSnapshot(s=>cb.onMerges&&cb.onMerges(s.docs.map(d=>d.data())),()=>{});
   db.collection('stationGeo').onSnapshot(s=>cb.onStationGeo&&cb.onStationGeo(s.docs.map(d=>d.data())),()=>{});
   db.collection('places').onSnapshot(s=>cb.onPlaces&&cb.onPlaces(s.docs.map(d=>({...d.data(),id:d.id})).filter(x=>x.status==='approved'||x.by===meId||owner)),()=>{});isOwner=owner;
   if(owner)db.collection('reports').onSnapshot(s=>cb.onReports(s.docs.map(d=>({...d.data(),id:d.id}))),()=>{});
@@ -42,6 +43,7 @@ async leaveGroup(gid){if(!db||!meId)return;await db.collection('members').doc(gi
 async refreshGroups(){},
 async addPlace(p){if(!db||!meId)throw {code:'auth'};await db.collection('places').doc(p.id).set({name:String(p.name).slice(0,80),lat:+p.lat,lng:+p.lng,line:p.line,code:p.code,photo:p.photo||null,status:isOwner?'approved':'pending',by:meId,ts:Date.now()})},
 async setPlaceStatus(id,status){if(!db||!isOwner)return;const s=await db.collection('places').doc(id).get();if(s.exists)await db.collection('places').doc(id).set({...s.data(),status})},
+async mergeShops(rows){if(!db||!isOwner)throw {code:'auth'};for(const r of rows)await db.collection('shopMerges').doc((r.line+'_'+r.code+'_'+r.src).replace(/[^\w:-]/g,'_').slice(0,140)).set(r)},
 async setStationGeo(line,code,lat,lng){if(!db||!isOwner)throw {code:'auth'};await db.collection('stationGeo').doc(line+'_'+code).set({line,code,lat,lng,ts:Date.now()})},
 async deletePlace(id){if(db)await db.collection('places').doc(id).delete()},
 async saveFile(blob,name){if(!dl)throw {code:'unavailable'};return dl.save({filename:name,data:blob})},

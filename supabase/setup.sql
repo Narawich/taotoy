@@ -325,6 +325,25 @@ create policy "station_geo: admin write" on public.station_geo for all to authen
 grant select on public.station_geo to anon, authenticated;
 grant insert, update, delete on public.station_geo to authenticated;
 
+-- ---------- แอดมินรวมร้านซ้ำ (ชื่อต่างกันแต่เป็นร้านเดียวกัน) ----------
+-- src/dst: 'p:<place_id>' หรือ 'n:<ชื่อร้านแบบ normalize>' ภายในสถานีเดียวกัน
+create table if not exists public.shop_merges (
+  line_id text not null check (char_length(line_id) <= 16),
+  station_code text not null check (char_length(station_code) <= 8),
+  src text not null check (char_length(src) between 3 and 120),
+  dst text not null check (char_length(dst) between 3 and 120),
+  created_by uuid default auth.uid() references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  primary key (line_id, station_code, src)
+);
+alter table public.shop_merges enable row level security;
+drop policy if exists "shop_merges: read" on public.shop_merges;
+create policy "shop_merges: read" on public.shop_merges for select to anon, authenticated using (true);
+drop policy if exists "shop_merges: admin write" on public.shop_merges;
+create policy "shop_merges: admin write" on public.shop_merges for all to authenticated using (public.is_admin()) with check (public.is_admin());
+grant select on public.shop_merges to anon, authenticated;
+grant insert, update, delete on public.shop_merges to authenticated;
+
 -- ---------- รายงานรีวิว (AI/ระบบ/ผู้ใช้ รายงาน → แอดมินตรวจ) ----------
 create table if not exists public.reports (
   id text primary key check (char_length(id) between 1 and 160),

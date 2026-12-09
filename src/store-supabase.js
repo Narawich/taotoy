@@ -26,6 +26,7 @@ async function loadTrips(){if(!me){cbs.onTrips(null);return}const {data,error}=a
   if(error)return;cbs.onTrips((data||[]).map(tripFrom))}
 let admin=false,repTimer=null,gTimer=null;
 const placeFrom=x=>({id:x.id,name:x.name,lat:x.lat,lng:x.lng,line:x.line_id,code:x.station_code,photo:x.photo||null,status:x.status,by:x.created_by,ts:Date.parse(x.created_at)});
+async function loadMerges(){if(!sb)return;const {data,error}=await sb.from('shop_merges').select('line_id,station_code,src,dst').limit(5000);if(error)return;cbs.onMerges&&cbs.onMerges((data||[]).map(x=>({line:x.line_id,code:x.station_code,src:x.src,dst:x.dst})))}
 async function loadStationGeo(){if(!sb)return;const {data,error}=await sb.from('station_geo').select('line_id,station_code,lat,lng').limit(2000);if(error)return;cbs.onStationGeo&&cbs.onStationGeo((data||[]).map(x=>({line:x.line_id,code:x.station_code,lat:x.lat,lng:x.lng})))}
 async function loadPlaces(){if(!sb)return;const {data,error}=await sb.from('places').select('*').order('created_at',{ascending:false}).limit(3000);if(error)return;cbs.onPlaces&&cbs.onPlaces((data||[]).map(placeFrom))}
 async function loadGroups(){if(!me){cbs.onGroups&&cbs.onGroups([]);return}
@@ -48,7 +49,7 @@ async start(cb){cbs=cb;
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
   const {data:{session}}=await sb.auth.getSession();await setUser(session&&session.user);
   sb.auth.onAuthStateChange((_e,s)=>{const u=s&&s.user;if((u&&u.id)!==(me&&me.id))setUser(u)});
-  loadStationGeo();await loadReviews();if(!me)loadPlaces();setInterval(loadPlaces,60000);
+  loadStationGeo();loadMerges();await loadReviews();if(!me)loadPlaces();setInterval(loadPlaces,60000);
   sb.channel('reviews-live').on('postgres_changes',{event:'*',schema:'public',table:'reviews'},()=>{clearTimeout(timer);timer=setTimeout(loadReviews,300)}).subscribe();
   setInterval(loadReviews,30000);
   return true},
@@ -74,6 +75,7 @@ async deletePlace(id){const {error}=await sb.from('places').delete().eq('id',id)
 async pageReviews(o){if(!sb)return [];let q=sb.from('reviews').select('*').eq('line_id',o.line);if(o.code)q=q.eq('station_code',o.code);q=q.order('created_at',{ascending:false}).range(o.offset,o.offset+o.limit-1);
   const t=String(o.q||'').replace(/[%_,()*\\:"']/g,' ').replace(/\s+/g,' ').trim();if(t){const p='%'+t+'%';q=q.or(`shop.ilike.${p},menu.ilike.${p},station_name.ilike.${p},note.ilike.${p}`)}
   const {data,error}=await q;if(error)throw fail(error);return (data||[]).map(fromRow)},
+async mergeShops(rows){if(!rows.length)return;const {error}=await sb.from('shop_merges').upsert(rows.map(r=>({line_id:r.line,station_code:r.code,src:r.src,dst:r.dst})));if(error)throw fail(error);await loadMerges()},
 async setStationGeo(line,code,lat,lng){const {error}=await sb.from('station_geo').upsert({line_id:line,station_code:code,lat,lng});if(error)throw fail(error);await loadStationGeo()},
 async refreshGroups(){if(!me)return;await loadTrips();await loadGroups()},
 async saveFile(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return {status:'saved'}},
