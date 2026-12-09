@@ -475,7 +475,7 @@ img.gav{border-width:2.5px;border-style:solid}
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
     <span class="small" id="toolMsg" role="status"></span>
   </div>
-  <p class="small">เวอร์ชัน 2.18 · แชร์คลิปไปสตอรี่</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
+  <p class="small">เวอร์ชัน 2.18.1 · แก้คลิป 1 วิ</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
   <p class="small">แผนที่ร้าน: © ผู้ร่วมพัฒนา OpenStreetMap · แผนที่รถไฟเป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
 
 
@@ -1061,8 +1061,8 @@ const types=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1.4D4
 story=await buildStory(curSel);const stream=cv.captureStream(30);try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume();recDest=ac.createMediaStreamDestination();recDest.stream.getAudioTracks().forEach(tk=>stream.addTrack(tk))}catch(e){recDest=null}
 let mr;try{mr=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:6e6}:{})}catch(e){$('stMsg').textContent='เริ่มอัดวิดีโอไม่ได้ ใช้การอัดหน้าจอแทน';return}
 const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};recBusy=true;$('story').classList.add('rec');$('stVid').hidden=true;$('stCv').hidden=false;$('stSave').hidden=true;$('stShare').hidden=true;
-mr.onstop=()=>{recBusy=false;recDest=null;$('story').classList.remove('rec');recBlob=new Blob(chunks,{type:mime||'video/webm'});const v=$('stVid');if(v.src)URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(recBlob);v.hidden=false;$('stCv').hidden=true;afterRec()};
-mr.start(250);playStory(()=>setTimeout(()=>mr.state!=='inactive'&&mr.stop(),400),t=>{$('stMsg').textContent=`กำลังอัด ${Math.floor(t)}/${Math.round(story.dur)} วิ อย่าปิดหน้านี้`})});
+mr.onstop=()=>{recBusy=false;recDest=null;$('story').classList.remove('rec');recBlob=new Blob(chunks,{type:mime||'video/webm'});const v=$('stVid');if(v.src)URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(recBlob);v.hidden=false;$('stCv').hidden=true;afterRec();v.onloadedmetadata=()=>{const d=v.duration;if(story&&isFinite(d)&&d>0&&d<story.dur*.6)$('stMsg').textContent+=` · คำเตือน: ไฟล์ยาวแค่ ${d.toFixed(1)} วิ (ควรได้ ${Math.round(story.dur)} วิ) ลองกดอัดใหม่โดยไม่สลับแอประหว่างอัด`;v.onloadedmetadata=null}};
+mr.start();playStory(()=>setTimeout(()=>mr.state!=='inactive'&&mr.stop(),400),t=>{$('stMsg').textContent=`กำลังอัด ${Math.floor(t)}/${Math.round(story.dur)} วิ อย่าปิดหน้านี้`})});
 /* แชร์คลิปผ่านเมนูแชร์ของมือถือ: เลือก Instagram (สตอรี่/Reels), TikTok, LINE หรือ "บันทึกวิดีโอ" ลงคลังรูป */
 const inApp=/Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly|Bytedance/i.test(navigator.userAgent);
 function recFile(){const nm=String(story&&story.name||'taotoy-clip').replace(/[^\p{L}\p{N} _.-]/gu,'').trim()||'taotoy-clip';return new File([recBlob],`${nm}.${recExt}`,{type:recExt==='mp4'?'video/mp4':'video/webm'})}
@@ -1073,7 +1073,11 @@ function afterRec(){const share=canShareFile(),mb=(recBlob.size/1048576).toFixed
     :inApp?'อัดเสร็จแล้ว แต่เบราว์เซอร์ในแอปนี้แชร์/บันทึกไฟล์ไม่ได้ กด ⋯ มุมขวาบน แล้วเลือก "เปิดใน Safari/Chrome" แล้วทำคลิปอีกครั้ง'
     :Store.canSave?`อัดเสร็จแล้ว (${mb} MB, .${recExt}) กด "บันทึกลงเครื่อง" แล้วอัปโหลดในแอป IG หรือ TikTok${long}`:'อัดเสร็จแล้ว แต่หน้านี้บันทึกไฟล์ไม่ได้ กดค้างที่วิดีโอเพื่อบันทึก หรือใช้การอัดหน้าจอ';
   if(recExt!=='mp4')$('stMsg').textContent+=' · หมายเหตุ: เครื่องนี้อัดได้เป็น .webm ซึ่ง IG บน iPhone อาจไม่รับ ถ้าอัปไม่ได้ ลองทำคลิปใน Chrome เวอร์ชันใหม่หรือ Safari'}
-$('stShare').addEventListener('click',async()=>{if(!recBlob)return;try{await navigator.share({files:[recFile()],title:story&&story.name||'เต๋าทอย',text:'ทอยเต๋าตะลุยกินรอบสถานี #เต๋าทอย'});$('stMsg').textContent='แชร์แล้ว'}catch(e){if(e&&e.name==='AbortError')return;$('stMsg').textContent=Store.canSave?'แชร์ไม่สำเร็จ ลองกด "บันทึกลงเครื่อง" แล้วอัปเองในแอป':'แชร์ไม่สำเร็จ'}});
+let sharing=false,shareT=0;
+$('stShare').addEventListener('click',()=>{if(!recBlob)return;if(sharing){$('stMsg').textContent='กำลังเปิดเมนูแชร์อยู่ ถ้าไม่ขึ้น รอสักครู่แล้วกดใหม่';return}
+  sharing=true;clearTimeout(shareT);shareT=setTimeout(()=>{sharing=false},2500);
+  let p;try{p=navigator.share({files:[recFile()]})}catch(e){sharing=false;$('stMsg').textContent='เปิดเมนูแชร์ไม่ได้ ลองอีกครั้ง';return}
+  p.then(()=>{$('stMsg').textContent='แชร์แล้ว กดแชร์ซ้ำได้ถ้าจะส่งอีกที่'}).catch(e=>{if(e&&e.name==='AbortError')return;$('stMsg').textContent=e&&e.name==='InvalidStateError'?'เมนูแชร์อันก่อนยังไม่ปิด รอ 1-2 วิแล้วกดใหม่':(Store.canSave?'แชร์ไม่สำเร็จ ลองกด "บันทึกลงเครื่อง" แล้วอัปเองในแอป':'แชร์ไม่สำเร็จ')}).finally(()=>{sharing=false;clearTimeout(shareT)})});
 $('stSave').addEventListener('click',async()=>{if(!recBlob||!Store.canSave)return;try{await Store.saveFile(recBlob,`${story.name}.${recExt}`);$('stMsg').textContent='บันทึกแล้ว พร้อมอัปลง IG หรือ TikTok'}catch(e){$('stMsg').textContent=e&&e.code==='declined'?'ยกเลิกการบันทึก':e&&e.code==='host_unavailable'?'แอปนี้บันทึกไฟล์ไม่ได้ ลองเปิดในเบราว์เซอร์':'บันทึกไม่สำเร็จ ลองอีกครั้ง'}});
 
 
