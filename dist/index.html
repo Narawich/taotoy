@@ -475,7 +475,7 @@ img.gav{border-width:2.5px;border-style:solid}
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
     <span class="small" id="toolMsg" role="status"></span>
   </div>
-  <p class="small">เวอร์ชัน 2.18.2 · ซูมแผนที่ 2 นิ้ว</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
+  <p class="small">เวอร์ชัน 2.19 · สร้างคลิปทีละเฟรม</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
   <p class="small">แผนที่ร้าน: © ผู้ร่วมพัฒนา OpenStreetMap · แผนที่รถไฟเป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
 
 
@@ -791,13 +791,16 @@ $('zIn').addEventListener('click',()=>{zoom=Math.min(2,+(zoom+.25).toFixed(2));a
 $('zOut').addEventListener('click',()=>{zoom=Math.max(.4,+(zoom-.25).toFixed(2));applyZoom()});
 $('zMe').addEventListener('click',()=>centerNet());
 /* ซูมแผนที่ด้วย 2 นิ้ว: ซูมเฉพาะแผนที่ ไม่ให้เบราว์เซอร์ซูม/ปัดหน้าเว็บ และไม่นับเป็นการแตะสถานี */
-let pinchAt=0;(()=>{const n=$('net');let P=null;const mid=t=>({x:(t[0].clientX+t[1].clientX)/2,y:(t[0].clientY+t[1].clientY)/2}),gap=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
-  const zoomAt=(nz,cx,cy)=>{nz=Math.max(.4,Math.min(2.5,nz));if(Math.abs(nz-zoom)<.001)return;const r=n.getBoundingClientRect(),px=cx-r.left,py=cy-r.top,ux=(n.scrollLeft+px)/zoom,uy=(n.scrollTop+py)/zoom;zoom=nz;applyZoom(false);n.scrollLeft=ux*zoom-px;n.scrollTop=uy*zoom-py};
-  n.addEventListener('touchstart',e=>{if(e.touches.length===2){const m=mid(e.touches);P={d:gap(e.touches),z:zoom,m};pinchAt=Date.now();e.preventDefault()}},{passive:false});
-  n.addEventListener('touchmove',e=>{if(P&&e.touches.length===2){e.preventDefault();const m=mid(e.touches);zoomAt(P.z*gap(e.touches)/P.d,m.x,m.y);n.scrollLeft-=m.x-P.m.x;n.scrollTop-=m.y-P.m.y;P.m=m;pinchAt=Date.now()}},{passive:false});
-  n.addEventListener('touchend',e=>{if(P&&e.touches.length<2){P=null;pinchAt=Date.now();zoom=+zoom.toFixed(2)}},{passive:true});
+let pinchAt=0;(()=>{const n=$('net'),cv=$('canvas');let P=null,raf=0;const mid=t=>({x:(t[0].clientX+t[1].clientX)/2,y:(t[0].clientY+t[1].clientY)/2}),gap=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),clampZ=z=>Math.max(.4,Math.min(2.5,z));
+  /* ระหว่างบีบนิ้วใช้ transform (ลื่น ไม่วาดแผนที่ใหม่) แล้วค่อยปรับขนาดจริงตอนปล่อยนิ้ว */
+  const draw=()=>{raf=0;if(!P)return;const s=clampZ(P.z*P.r)/P.z;cv.style.transformOrigin=`${P.fx}px ${P.fy}px`;cv.style.transform=`translate(${P.m.x-P.m0.x}px,${P.m.y-P.m0.y}px) scale(${s})`};
+  const commit=(z0,z,fx,fy,sx,sy)=>{const sv=$('nsvg');if(!sv)return;const a=sv.getBoundingClientRect(),c=cv.getBoundingClientRect(),ox=a.left-c.left,oy=a.top-c.top,ux=(fx-ox)/z0,uy=(fy-oy)/z0;zoom=+z.toFixed(3);sv.style.transition='none';applyZoom(false);void sv.getBoundingClientRect();n.scrollLeft=ox+ux*zoom-sx;n.scrollTop=oy+uy*zoom-sy;requestAnimationFrame(()=>{sv.style.transition=''})};
+  n.addEventListener('touchstart',e=>{if(e.touches.length===2){e.preventDefault();const m=mid(e.touches),r=n.getBoundingClientRect();P={d:gap(e.touches),z:zoom,r:1,m0:m,m,px:m.x-r.left,py:m.y-r.top,fx:n.scrollLeft+m.x-r.left,fy:n.scrollTop+m.y-r.top};cv.style.willChange='transform';pinchAt=Date.now()}},{passive:false});
+  n.addEventListener('touchmove',e=>{if(P&&e.touches.length===2){e.preventDefault();P.r=gap(e.touches)/P.d;P.m=mid(e.touches);pinchAt=Date.now();if(!raf)raf=requestAnimationFrame(draw)}},{passive:false});
+  n.addEventListener('touchend',e=>{if(P&&e.touches.length<2){const p=P;P=null;if(raf){cancelAnimationFrame(raf);raf=0}cv.style.transform='';cv.style.transformOrigin='';cv.style.willChange='';commit(p.z,clampZ(p.z*p.r),p.fx,p.fy,p.px+(p.m.x-p.m0.x),p.py+(p.m.y-p.m0.y));pinchAt=Date.now()}},{passive:true});
+  n.addEventListener('touchcancel',()=>{if(P){P=null;cv.style.transform='';cv.style.willChange=''}},{passive:true});
   ['gesturestart','gesturechange','gestureend'].forEach(t=>n.addEventListener(t,e=>e.preventDefault(),{passive:false}));
-  n.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoomAt(zoom*Math.exp(-e.deltaY*.01),e.clientX,e.clientY)},{passive:false})})();
+  n.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();const r=n.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;commit(zoom,clampZ(zoom*Math.exp(-e.deltaY*.01)),n.scrollLeft+px,n.scrollTop+py,px,py)},{passive:false})})();
 $('canvas').addEventListener('click',e=>{if(busy||Date.now()-pinchAt<450)return;const c=e.target.closest('.hit');if(c){openStation(S.line,+c.dataset.i);return}const ln=e.target.closest('.ln.off');if(ln)pickLine(ln.dataset.l)});
 
 /* dock */
@@ -1025,7 +1028,7 @@ function wtx(c,s,x,y,size,col,maxW,maxL,lh=1.25,align='center',w=500,font='Mitr'
 function rnd(seed){let s=seed%2147483647;if(s<=0)s+=2147483646;return()=>(s=s*16807%2147483647)/2147483647}
 function drawDie(c,x,y,sz,v,rot){c.save();c.translate(x,y);c.rotate(rot);c.shadowColor='rgba(0,0,0,.25)';c.shadowBlur=24;c.shadowOffsetY=10;rr(c,-sz/2,-sz/2,sz,sz,sz*.18);c.fillStyle='#fff';c.fill();c.shadowColor='transparent';c.fillStyle=v===1?'#e4002b':'#141414';const g=sz*.27,r=sz*.09;PIPS[v].forEach(i=>{const cx=(i%3-1)*g,cy=(Math.floor(i/3)-1)*g;c.beginPath();c.arc(cx,cy,v===1?r*1.5:r,0,7);c.fill()});c.restore()}
 function stars(n){n=clamp(+n||0,0,5);return '★'.repeat(n)+'☆'.repeat(5-n)}
-function loadImg(src){return new Promise(res=>{if(!okUrl(src))return res(null);const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src})}
+function loadImg(src){return new Promise(res=>{if(!okUrl(src))return res(null);const im=new Image();if(/^https?:/i.test(src)&&!src.startsWith(location.origin))im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src})}
 function cover(c,im,x,y,w,h){const k=Math.max(w/im.width,h/im.height),iw=im.width*k,ih=im.height*k;c.drawImage(im,x+(w-iw)/2,y+(h-ih)/2,iw,ih)}
 
 function tripPath(t){const l=LBY[t.line];if(t.path&&t.path.length)return t.path;let a=l.s.findIndex(x=>x.t===t.from),b=l.s.findIndex(x=>x.c===t.code);if(a<0)a=mid(l);if(b<0)b=a;const p=[];const d=b>=a?1:-1;for(let i=a;i!==b+d;i+=d)p.push(i);return p}
@@ -1127,13 +1130,36 @@ story=await buildStory(sel);$('stMsg').textContent=`ความยาว ${Math
 function playStory(onEnd,onTick){cancelAnimationFrame(stRaf);const c=$('stCv').getContext('2d');const t0=performance.now();let prev=-1;const loop=now=>{const t=Math.min((now-t0)/1000,story.dur);story.draw(c,t);story.cues.forEach(q=>{if(q.t>prev&&q.t<=t)beep(q.f,q.d,q.v||.08)});prev=t;onTick&&onTick(t);if(t<story.dur)stRaf=requestAnimationFrame(loop);else onEnd&&onEnd()};stRaf=requestAnimationFrame(loop)}
 $('stPlay').addEventListener('click',async()=>{if(recBusy)return;if(!curSel)return;$('stVid').hidden=true;$('stCv').hidden=false;story=await buildStory(curSel);playStory()});
 $('stClose').addEventListener('click',()=>{if(recBusy)return;cancelAnimationFrame(stRaf);$('story').classList.remove('show');const v=$('stVid');if(v.src){URL.revokeObjectURL(v.src);v.removeAttribute('src')}});
-$('stRec').addEventListener('click',async()=>{if(recBusy||!curSel)return;const cv=$('stCv');if(!window.MediaRecorder||!cv.captureStream){$('stMsg').textContent='เบราว์เซอร์นี้อัดวิดีโอในหน้าไม่ได้ ใช้การอัดหน้าจอของมือถือตอนกดเล่นแทน';return}
+/* อัดคลิปแบบเรนเดอร์ทีละเฟรม (WebCodecs + mp4-muxer): ได้ MP4 ความยาวครบทุกเครื่องที่รองรับ ไม่ขึ้นกับความเร็วเครื่อง/การสลับแอป
+   เครื่องที่ไม่รองรับ จะกลับไปใช้ MediaRecorder แบบเดิม */
+let MUXP=null;function loadMuxer(){if(window.Mp4Muxer)return Promise.resolve(window.Mp4Muxer);if(MUXP)return MUXP;MUXP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js';sc.onload=()=>window.Mp4Muxer?res(window.Mp4Muxer):rej(new Error('muxer'));sc.onerror=()=>{MUXP=null;rej(new Error('muxer'))};document.head.appendChild(sc)});return MUXP}
+async function pickAvc(){if(!window.VideoEncoder||!window.VideoFrame)return null;for(const codec of ['avc1.42001f','avc1.4d001f','avc1.42002a','avc1.640028']){try{const c={codec,width:CW,height:CH,bitrate:5e6,framerate:30,avc:{format:'avc'}};const r=await VideoEncoder.isConfigSupported(c);if(r&&r.supported)return c}catch(e){}}return null}
+async function pickAac(){if(!window.AudioEncoder||!window.AudioData||!S.snd)return null;try{const c={codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:1,bitrate:96000};const r=await AudioEncoder.isConfigSupported(c);return r&&r.supported?c:null}catch(e){return null}}
+async function renderCues(cues,dur,sr){const oc=new OfflineAudioContext(1,Math.ceil(sr*(dur+.3)),sr);cues.forEach(q=>{const o=oc.createOscillator(),g=oc.createGain();o.frequency.value=q.f;g.gain.setValueAtTime(q.v||.08,q.t);g.gain.exponentialRampToValueAtTime(.0001,q.t+q.d);o.connect(g);g.connect(oc.destination);o.start(q.t);o.stop(q.t+q.d+.02)});return (await oc.startRendering()).getChannelData(0)}
+async function encodeStory(onProg){const vc=await pickAvc();if(!vc)return null;const M=await loadMuxer();const ac2=await pickAac();
+  const target=new M.ArrayBufferTarget(),mux=new M.Muxer({target,video:{codec:'avc',width:CW,height:CH,frameRate:30},audio:ac2?{codec:'aac',numberOfChannels:1,sampleRate:48000}:undefined,fastStart:'in-memory',firstTimestampBehavior:'offset'});
+  let err=null;const ve=new VideoEncoder({output:(ch,meta)=>mux.addVideoChunk(ch,meta),error:e=>{err=e}});ve.configure(vc);
+  const cv=$('stCv'),c=cv.getContext('2d'),N=Math.ceil(story.dur*30)+1;
+  for(let i=0;i<N;i++){if(err)throw err;const t=Math.min(i/30,story.dur);story.draw(c,t);const fr=new VideoFrame(cv,{timestamp:Math.round(i*1e6/30),duration:Math.round(1e6/30)});ve.encode(fr,{keyFrame:i%60===0});fr.close();
+    {const w0=Date.now();while(ve.encodeQueueSize>6&&!err){if(Date.now()-w0>8000)throw new Error('encoder stalled');await new Promise(r=>setTimeout(r,4))}}if(i%6===0){onProg&&onProg(i/N);await new Promise(r=>setTimeout(r,0))}}
+  await ve.flush();ve.close();
+  if(ac2){try{const sr=48000,pcm=await renderCues(story.cues,story.dur,sr);const ae=new AudioEncoder({output:(ch,meta)=>mux.addAudioChunk(ch,meta),error:e=>{err=e}});ae.configure(ac2);
+    for(let o=0;o<pcm.length;o+=4800){const n=Math.min(4800,pcm.length-o);const ad=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:1,timestamp:Math.round(o/sr*1e6),data:pcm.slice(o,o+n)});ae.encode(ad);ad.close()}
+    await ae.flush();ae.close()}catch(e){console.warn('audio',e&&e.message||e)}}
+  if(err)throw err;mux.finalize();const out=new Blob([target.buffer],{type:'video/mp4'});out._silent=!ac2&&!!S.snd;return out}
+$('stRec').addEventListener('click',async()=>{if(recBusy||!curSel)return;
+  if(window.VideoEncoder){recBusy=true;$('story').classList.add('rec');$('stVid').hidden=true;$('stCv').hidden=false;$('stSave').hidden=true;$('stShare').hidden=true;$('stMsg').textContent='กำลังสร้างวิดีโอ...';
+    let blob=null;try{story=await buildStory(curSel);blob=await encodeStory(p=>{$('stMsg').textContent=`กำลังสร้างวิดีโอ ${Math.round(p*100)}%`})}catch(e){blob=null;console.warn('encodeStory',e&&e.message||e)}
+    recBusy=false;$('story').classList.remove('rec');
+    if(blob&&blob.size>1000){recBlob=blob;recExt='mp4';const v=$('stVid');if(v.src)URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(recBlob);v.hidden=false;$('stCv').hidden=true;afterRec();return}}
+  recLegacy()});
+async function recLegacy(){if(recBusy||!curSel)return;const cv=$('stCv');if(!window.MediaRecorder||!cv.captureStream){$('stMsg').textContent='เบราว์เซอร์นี้อัดวิดีโอในหน้าไม่ได้ ใช้การอัดหน้าจอของมือถือตอนกดเล่นแทน';return}
 const types=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1.4D401F,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];const mime=types.find(m=>MediaRecorder.isTypeSupported(m))||'';recExt=mime.includes('mp4')?'mp4':'webm';
-story=await buildStory(curSel);const stream=cv.captureStream(30);try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume();recDest=ac.createMediaStreamDestination();recDest.stream.getAudioTracks().forEach(tk=>stream.addTrack(tk))}catch(e){recDest=null}
+story=await buildStory(curSel);let stream;try{stream=cv.captureStream(30)}catch(e){$('stMsg').textContent='อัดวิดีโอไม่ได้ในเบราว์เซอร์นี้ ใช้การอัดหน้าจอของมือถือตอนกดเล่นแทน';return}try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume();recDest=ac.createMediaStreamDestination();recDest.stream.getAudioTracks().forEach(tk=>stream.addTrack(tk))}catch(e){recDest=null}
 let mr;try{mr=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:6e6}:{})}catch(e){$('stMsg').textContent='เริ่มอัดวิดีโอไม่ได้ ใช้การอัดหน้าจอแทน';return}
 const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};recBusy=true;$('story').classList.add('rec');$('stVid').hidden=true;$('stCv').hidden=false;$('stSave').hidden=true;$('stShare').hidden=true;
 mr.onstop=()=>{recBusy=false;recDest=null;$('story').classList.remove('rec');recBlob=new Blob(chunks,{type:mime||'video/webm'});const v=$('stVid');if(v.src)URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(recBlob);v.hidden=false;$('stCv').hidden=true;afterRec();v.onloadedmetadata=()=>{const d=v.duration;if(story&&isFinite(d)&&d>0&&d<story.dur*.6)$('stMsg').textContent+=` · คำเตือน: ไฟล์ยาวแค่ ${d.toFixed(1)} วิ (ควรได้ ${Math.round(story.dur)} วิ) ลองกดอัดใหม่โดยไม่สลับแอประหว่างอัด`;v.onloadedmetadata=null}};
-mr.start();playStory(()=>setTimeout(()=>mr.state!=='inactive'&&mr.stop(),400),t=>{$('stMsg').textContent=`กำลังอัด ${Math.floor(t)}/${Math.round(story.dur)} วิ อย่าปิดหน้านี้`})});
+mr.start();playStory(()=>setTimeout(()=>mr.state!=='inactive'&&mr.stop(),400),t=>{$('stMsg').textContent=`กำลังอัด ${Math.floor(t)}/${Math.round(story.dur)} วิ อย่าปิดหน้านี้`})}
 /* แชร์คลิปผ่านเมนูแชร์ของมือถือ: เลือก Instagram (สตอรี่/Reels), TikTok, LINE หรือ "บันทึกวิดีโอ" ลงคลังรูป */
 const inApp=/Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly|Bytedance/i.test(navigator.userAgent);
 function recFile(){const nm=String(story&&story.name||'taotoy-clip').replace(/[^\p{L}\p{N} _.-]/gu,'').trim()||'taotoy-clip';return new File([recBlob],`${nm}.${recExt}`,{type:recExt==='mp4'?'video/mp4':'video/webm'})}
@@ -1143,6 +1169,7 @@ function afterRec(){const share=canShareFile(),mb=(recBlob.size/1048576).toFixed
   $('stMsg').textContent=share?`อัดเสร็จแล้ว (${mb} MB) กด "แชร์ไปสตอรี่ / TikTok" แล้วเลือก Instagram หรือ TikTok · อยากเก็บไว้ก่อน เลือก "บันทึกวิดีโอ" ในเมนูแชร์${long}`
     :inApp?'อัดเสร็จแล้ว แต่เบราว์เซอร์ในแอปนี้แชร์/บันทึกไฟล์ไม่ได้ กด ⋯ มุมขวาบน แล้วเลือก "เปิดใน Safari/Chrome" แล้วทำคลิปอีกครั้ง'
     :Store.canSave?`อัดเสร็จแล้ว (${mb} MB, .${recExt}) กด "บันทึกลงเครื่อง" แล้วอัปโหลดในแอป IG หรือ TikTok${long}`:'อัดเสร็จแล้ว แต่หน้านี้บันทึกไฟล์ไม่ได้ กดค้างที่วิดีโอเพื่อบันทึก หรือใช้การอัดหน้าจอ';
+  if(recBlob&&recBlob._silent)$('stMsg').textContent+=' · เครื่องนี้ใส่เสียงประกอบในไฟล์ไม่ได้ ใส่เพลงเพิ่มในแอป IG / TikTok ได้เลย';
   if(recExt!=='mp4')$('stMsg').textContent+=' · หมายเหตุ: เครื่องนี้อัดได้เป็น .webm ซึ่ง IG บน iPhone อาจไม่รับ ถ้าอัปไม่ได้ ลองทำคลิปใน Chrome เวอร์ชันใหม่หรือ Safari'}
 let sharing=false,shareT=0;
 $('stShare').addEventListener('click',()=>{if(!recBlob)return;if(sharing){$('stMsg').textContent='กำลังเปิดเมนูแชร์อยู่ ถ้าไม่ขึ้น รอสักครู่แล้วกดใหม่';return}
