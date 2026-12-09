@@ -456,7 +456,7 @@ img.gav{border-width:2.5px;border-style:solid}
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
     <span class="small" id="toolMsg" role="status"></span>
   </div>
-  <p class="small">เวอร์ชัน 2.13 · หาพิกัดสถานีแม่นขึ้น</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
+  <p class="small">เวอร์ชัน 2.14 · เติมพิกัดทุกสถานี</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
   <p class="small">แผนที่ร้าน: © ผู้ร่วมพัฒนา OpenStreetMap · แผนที่รถไฟเป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
 
 
@@ -1205,7 +1205,7 @@ function stCands(list,l,x){const nt=stNorm(x.t),ne=stNorm(x.e),code=String(x.c).
   for(const c of list){const refs=c[5].toUpperCase().split(/[;,\s]+/).filter(Boolean);let sc=Math.max(simName(nt,stNorm(c[2])),simName(nt,stNorm(c[3])),simName(ne,stNorm(c[4])),simName(ne,stNorm(c[2])));
     if(refs.includes(code))sc=Math.max(sc,1)+1;if(sc<.8)continue;if(sre&&sre.test(c[6]+' '+c[2]+' '+c[4]))sc+=.3;out.push({c,sc})}return out.sort((a,b)=>b.sc-a.sc)}
 async function stationGeo(l,s){const k=l.id+':'+s.c;if(STA_DB[k])return {g:STA_DB[k],src:'db'};const G=lsGet('bkkrail.geo2')||{};if(G[k])return {g:G[k],src:'osm'};
-  const list=await allStations(),i=l.s.indexOf(s);
+  let list=[];try{list=await allStations()}catch(e){}const i=l.s.indexOf(s);
   const top=x=>{const kk=l.id+':'+x.c;if(STA_DB[kk])return STA_DB[kk];if(G[kk])return G[kk];const c=stCands(list,l,x)[0];return c?[c.c[0],c.c[1]]:null};
   const near=[];for(const d of [-1,1,-2,2,-3,3]){const x=l.s[i+d];if(!x)continue;const g=top(x);if(g)near.push({g,d})}
   let est=null;const pv=near.find(n=>n.d<0),nx=near.find(n=>n.d>0);if(pv&&nx){const t=-pv.d/(nx.d-pv.d);est=[pv.g[0]+(nx.g[0]-pv.g[0])*t,pv.g[1]+(nx.g[1]-pv.g[1])*t]}
@@ -1213,7 +1213,29 @@ async function stationGeo(l,s){const k=l.id+':'+s.c;if(STA_DB[k])return {g:STA_D
   if(cs.length){const best=cs[0].sc;const pool=cs.filter(x=>x.sc>=best-.35);if(est)pool.sort((a,b)=>dist(a.c[0],a.c[1],est[0],est[1])-dist(b.c[0],b.c[1],est[0],est[1]));const b0=pool[0];
     if(!est||dist(b0.c[0],b0.c[1],est[0],est[1])<5000){const same=pool.filter(x=>dist(x.c[0],x.c[1],b0.c[0],b0.c[1])<400);g=[same.reduce((a,x)=>a+x.c[0],0)/same.length,same.reduce((a,x)=>a+x.c[1],0)/same.length]}}
   if(g){G[k]=g;lsSet('bkkrail.geo2',G);return {g,src:'osm'}}
+  try{const n=await nomStation(l,s,est);if(n){G[k]=n;lsSet('bkkrail.geo2',G);return {g:n,src:'nom'}}}catch(e){}
   if(est)return {g:est,src:'est'};if(near[0])return {g:near[0].g,src:'est'};return null}
+/* สำรอง: ค้นชื่อสถานีด้วย Nominatim (ตัวค้นหาของ OpenStreetMap) */
+let NOM_T=0;async function nomStation(l,s,est){const wait=Math.max(0,NOM_T+1100-Date.now());if(wait)await new Promise(r=>setTimeout(r,wait));NOM_T=Date.now();
+  const qs=[`${s.e} station`,`สถานี${s.t}`];let best=null;
+  for(const q of qs){const u='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&countrycodes=th&bounded=1&viewbox=100.1,14.4,101.1,13.3&accept-language=th&q='+encodeURIComponent(q);
+    const r=await fetch(u,{headers:{'Accept':'application/json'}});if(!r.ok)continue;const arr=await r.json();
+    const ok=(arr||[]).filter(x=>/railway|public_transport|building/.test(x.category||x.class||'')&&/station|halt|stop|train_station|platform/.test(x.type||'')).map(x=>({g:[+x.lat,+x.lon],nm:String(x.name||x.display_name||'')}));
+    const pool=ok.filter(x=>simName(stNorm(x.nm),stNorm(s.t))>=.75||simName(stNorm(x.nm),stNorm(s.e))>=.75);if(!pool.length)continue;
+    if(est)pool.sort((a,b)=>dist(a.g[0],a.g[1],est[0],est[1])-dist(b.g[0],b.g[1],est[0],est[1]));const c=pool[0];if(est&&dist(c.g[0],c.g[1],est[0],est[1])>5000)continue;best=c.g;break}
+  return best}
+/* แอดมิน: หาพิกัดทุกสถานีครั้งเดียว แล้วบันทึกให้ทุกคนใช้ */
+let GEOFILL=null;
+function geoFillHTML(){const all=LINES.flatMap(l=>l.s.map(x=>({l,x}))),have=all.filter(o=>STA_DB[o.l.id+':'+o.x.c]).length,miss=GEOFILL&&GEOFILL.miss||[];
+  return `<div class="adm"><div class="admh"><span class="chip-cat">พิกัดสถานี</span><span class="small">ตั้งไว้แล้ว ${have}/${all.length} สถานี</span></div><p class="admr" style="margin:6px 0">ระบบจะหาตำแหน่งทุกสถานีจาก OpenStreetMap แล้วบันทึกในฐานข้อมูล ทุกคนเปิดแผนที่ร้านได้ทันทีไม่ต้องค้นเอง (ใช้เวลาไม่กี่นาที ปล่อยหน้านี้เปิดไว้)</p>
+  ${GEOFILL&&GEOFILL.run?`<p style="margin:6px 0;font-weight:500">${esc(GEOFILL.msg)}</p><button type="button" id="gfStop">หยุด</button>`:`<button type="button" class="primary" id="gfGo" style="width:100%">${have<all.length?'หาพิกัดสถานีที่ยังไม่มี':'ตรวจหาพิกัดใหม่ทั้งหมด'}</button>`}
+  ${miss.length?`<p class="small" style="margin:10px 0 4px">หาไม่เจอ ${miss.length} สถานี กดเพื่อไปตั้งหมุดเอง:</p><div style="display:flex;flex-wrap:wrap;gap:6px">${miss.map(o=>`<button type="button" data-gfo="${esc(o.l.id)}|${o.i}" style="min-height:34px;font-size:13px">${esc(o.x.c)} ${esc(o.x.t)}</button>`).join('')}</div>`:''}</div>`}
+async function geoFillRun(){if(!ME.admin||!Store.setStationGeo)return;const all=LINES.flatMap(l=>l.s.map((x,i)=>({l,x,i}))),redo=!all.some(o=>!STA_DB[o.l.id+':'+o.x.c]);GEOFILL={run:true,msg:'กำลังโหลดข้อมูลสถานี...',miss:[]};renderAdmin();
+  const G=lsGet('bkkrail.geo2')||{};let n=0,ok=0;
+  for(const o of all){if(!GEOFILL.run)break;const k=o.l.id+':'+o.x.c;n++;if(STA_DB[k]&&!redo)continue;GEOFILL.msg=`${n}/${all.length} · ${o.x.c} ${o.x.t}`;renderAdmin();
+    if(redo)delete G[k],lsSet('bkkrail.geo2',G);let r=null;try{r=await stationGeo(o.l,o.x)}catch(e){}
+    if(r&&(r.src==='osm'||r.src==='nom'||r.src==='db')){try{if(r.src!=='db')await Store.setStationGeo(o.l.id,o.x.c,+r.g[0].toFixed(6),+r.g[1].toFixed(6));STA_DB[k]=r.g;ok++}catch(e){GEOFILL.miss.push(o)}}else GEOFILL.miss.push(o)}
+  GEOFILL.run=false;GEOFILL.msg='';renderAdmin();toast(`บันทึกพิกัดเพิ่ม ${ok} สถานี${GEOFILL.miss.length?` · ยังไม่เจอ ${GEOFILL.miss.length}`:''}`)}
 function geoKnown(line,code){const k=line+':'+code;return STA_DB[k]||(lsGet('bkkrail.geo2')||{})[k]||null}
 async function areaOsm(k,lat,lng){const C=lsGet('bkkrail.osm')||{};if(C[k]&&Date.now()-C[k].ts<6*3600e3)return C[k].list;
   const a=`(around:800,${lat.toFixed(6)},${lng.toFixed(6)})`,q=`[out:json][timeout:25];(nwr${a}["amenity"~"^(restaurant|cafe|fast_food|food_court|bar|pub|ice_cream|biergarten)$"]["name"];nwr${a}["shop"~"^(bakery|coffee|pastry|deli|tea)$"]["name"];);out center 500;`;
@@ -1357,10 +1379,10 @@ async function moderateReview(r){if(!online)return;let res=null;try{res=await St
   if(res.flag&&!res.reported){try{await Store.report({id:'auto-'+r.id,reviewId:r.id,category:CAT_TH[res.category]?res.category:'other',reason:String(res.reason||'').slice(0,200),src:res.src,by:null,ts:Date.now()})}catch(e){}}}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
 function drawAdmin(){const n=reportsList.length+pendPlaces().length,b=$('setBadge');b.hidden=!(ME.admin&&n);b.textContent=n;$('admTab').hidden=!ME.admin;$('nav').classList.toggle('adm',!!ME.admin);if(open.includes('shAdmin'))renderAdmin()}
-function renderAdmin(){const list=reportsList.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)),pp=pendPlaces();$('admList').innerHTML=(pp.length?`<h4 style="margin:0 0 8px">ร้านใหม่รอตรวจ (${pp.length})</h4>`+pp.map(admPlaceHTML).join('')+'<h4 style="margin:16px 0 8px">รีวิวที่ถูกรายงาน</h4>':'')+(list.length?list.map(rp=>{const r=reviews.find(x=>x.id===rp.reviewId);const d=new Date(rp.ts||Date.now());
+function renderAdmin(){const list=reportsList.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)),pp=pendPlaces();$('admList').innerHTML=geoFillHTML()+(pp.length?`<h4 style="margin:0 0 8px">ร้านใหม่รอตรวจ (${pp.length})</h4>`+pp.map(admPlaceHTML).join('')+'<h4 style="margin:16px 0 8px">รีวิวที่ถูกรายงาน</h4>':'')+(list.length?list.map(rp=>{const r=reviews.find(x=>x.id===rp.reviewId);const d=new Date(rp.ts||Date.now());
 return `<div class="adm"><div class="admh"><span class="chip-cat">${esc(CAT_TH[rp.category]||rp.category)}</span><span class="small">${esc(SRC_TH[rp.src]||'')} · ${d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})} ${d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}</span></div>${rp.reason?`<p class="admr">${esc(rp.reason)}</p>`:''}${r?piHTML(r):'<div class="empty">รีวิวนี้ถูกลบไปแล้ว</div>'}<div class="admact">${r?`<button type="button" class="danger" data-adel="${esc(rp.id)}">ลบรีวิว</button>`:''}<button type="button" data-aok="${esc(rp.id)}">${r?'ไม่เป็นไร เก็บไว้':'ล้างรายการ'}</button></div></div>`}).join(''):'<div class="empty">ไม่มีรายงานค้าง</div>');setTimeout(whoRefresh,0)}
 
-$('admList').addEventListener('click',async e=>{const pa=e.target.closest('[data-pa]');if(pa){const id=pa.dataset.pa,st=pa.dataset.st;if(st==='rejected'&&pa.dataset.arm!=='1'){pa.dataset.arm='1';pa.textContent='ยืนยันไม่อนุมัติ';return}try{await Store.setPlaceStatus(id,st);const x=PLACES.find(p=>p.id===id);if(x)x.status=st;drawAdmin();toast(st==='approved'?'อนุมัติร้านแล้ว ขึ้นแผนที่ให้ทุกคนเห็น':'ไม่อนุมัติร้านนี้แล้ว');if(areaOpen())arRender()}catch(err){toast('ทำรายการไม่สำเร็จ')}return}
+$('admList').addEventListener('click',async e=>{if(e.target.closest('#gfGo')){geoFillRun();return}if(e.target.closest('#gfStop')){if(GEOFILL)GEOFILL.run=false;return}const gfo=e.target.closest('[data-gfo]');if(gfo){const [lid,i]=gfo.dataset.gfo.split('|');hideSheet('shAdmin');openArea(lid,+i);return}const pa=e.target.closest('[data-pa]');if(pa){const id=pa.dataset.pa,st=pa.dataset.st;if(st==='rejected'&&pa.dataset.arm!=='1'){pa.dataset.arm='1';pa.textContent='ยืนยันไม่อนุมัติ';return}try{await Store.setPlaceStatus(id,st);const x=PLACES.find(p=>p.id===id);if(x)x.status=st;drawAdmin();toast(st==='approved'?'อนุมัติร้านแล้ว ขึ้นแผนที่ให้ทุกคนเห็น':'ไม่อนุมัติร้านนี้แล้ว');if(areaOpen())arRender()}catch(err){toast('ทำรายการไม่สำเร็จ')}return}
   const del=e.target.closest('[data-adel]'),ok=e.target.closest('[data-aok]');
   if(del){const rp=reportsList.find(x=>x.id===del.dataset.adel);if(!rp)return;if(del.dataset.arm!=='1'){del.dataset.arm='1';del.textContent='ยืนยันลบรีวิว';return}try{await delReview(rp.reviewId)}catch(err){toast('ลบรีวิวไม่สำเร็จ');return}const rel=reportsList.filter(x=>x.reviewId===rp.reviewId);for(const x of rel){try{await Store.deleteReport(x.id)}catch(err){}}reportsList=reportsList.filter(x=>x.reviewId!==rp.reviewId);drawAdmin();toast('ลบรีวิวแล้ว');return}
   if(ok){try{await Store.deleteReport(ok.dataset.aok)}catch(err){}reportsList=reportsList.filter(x=>x.id!==ok.dataset.aok);drawAdmin();return}
