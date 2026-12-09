@@ -408,6 +408,18 @@ drop policy if exists "review-photos: delete own" on storage.objects;
 create policy "review-photos: delete own" on storage.objects for delete to authenticated
   using (bucket_id = 'review-photos' and (storage.foldername(name))[1] = auth.uid()::text);
 
+-- ---------- วิดีโอสั้นในรีวิว (v2.25) ----------
+alter table public.reviews add column if not exists video text;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('review-videos', 'review-videos', true, 8388608, array['video/mp4','video/quicktime'])
+on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists "review-videos: upload own folder" on storage.objects;
+create policy "review-videos: upload own folder" on storage.objects for insert to authenticated
+  with check (bucket_id = 'review-videos' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "review-videos: delete own" on storage.objects;
+create policy "review-videos: delete own" on storage.objects for delete to authenticated
+  using (bucket_id = 'review-videos' and (storage.foldername(name))[1] = auth.uid()::text);
+
 -- ---------- Realtime: บอร์ดรีวิวอัปเดตสด ----------
 do $$ begin
   if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'reviews') then

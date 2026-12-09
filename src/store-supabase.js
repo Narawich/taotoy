@@ -9,10 +9,10 @@ const iso=ts=>new Date(ts||Date.now()).toISOString();
 const toRow=r=>({id:r.id,line_id:r.line,station_code:r.code,station_name:r.st,station_en:r.stEn||null,shop:r.shop,menu:r.menu||null,
   price:r.price==null?null:r.price,price_mode:r.pm==='total'?'total':'pp',people:r.pm==='total'?(r.ppl||1):null,exit_label:r.exit||null,
   walk_min:r.walk==null?null:r.walk,stars:r.stars||0,tags:r.tags||[],note:r.note||null,photos:(r.photos||[]).filter(u=>/^https:\/\//.test(u)).slice(0,4),
-  mission:r.mission||null,tilt:r.r||0,cat:r.cat||null,here:!!r.here,place_id:r.place||null,place_lat:r.place?r.plat??null:null,place_lng:r.place?r.plng??null:null,created_at:iso(r.ts)});
+  mission:r.mission||null,tilt:r.r||0,cat:r.cat||null,here:!!r.here,place_id:r.place||null,place_lat:r.place?r.plat??null:null,place_lng:r.place?r.plng??null:null,...(r.video&&/^https:\/\//.test(r.video)?{video:r.video}:{}),created_at:iso(r.ts)});
 const fromRow=x=>({id:x.id,by:x.user_id,line:x.line_id,code:x.station_code,st:x.station_name,stEn:x.station_en||'',shop:x.shop,menu:x.menu||'',
   price:x.price==null?null:+x.price,pm:x.price_mode||'pp',ppl:x.people,exit:x.exit_label||'',walk:x.walk_min,stars:x.stars||0,tags:x.tags||[],
-  note:x.note||'',photos:x.photos||[],mission:x.mission||'',r:x.tilt||0,cat:x.cat||null,here:!!x.here,place:x.place_id||null,plat:x.place_lat,plng:x.place_lng,ts:Date.parse(x.created_at)});
+  note:x.note||'',photos:x.photos||[],mission:x.mission||'',r:x.tilt||0,cat:x.cat||null,here:!!x.here,place:x.place_id||null,plat:x.place_lat,plng:x.place_lng,video:x.video||null,ts:Date.parse(x.created_at)});
 const tripRow=t=>({id:t.id,line_id:t.line,station_code:t.code,station_name:t.st,roll:t.roll,from_name:t.from||null,vals:t.vals||[],path:t.path||[],
   mission:t.mission||null,budget:t.budget==null?null:t.budget,kind:t.kind==='pin'?'pin':'roll',group_id:t.group||null,created_at:iso(t.ts)});
 const tripFrom=x=>({id:x.id,by:x.user_id,ts:Date.parse(x.created_at),line:x.line_id,code:x.station_code,st:x.station_name,roll:x.roll,from:x.from_name||'',
@@ -57,6 +57,9 @@ async saveReview(r){need();const {error}=await sb.from('reviews').upsert(toRow(r
 async deleteReview(id){need();const {error}=await sb.from('reviews').delete().eq('id',id);if(error)throw fail(error);await loadReviews()},
 async saveTrip(t){if(!me)return;const {error}=await sb.from('trips').upsert(tripRow(t));if(error)throw fail(error)},
 async deleteTrip(id){if(!me)return;const {error}=await sb.from('trips').delete().eq('id',id);if(error)throw fail(error);await loadTrips()},
+async uploadVideo(blob){need();const path=`${me.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2,7)}.mp4`;
+  const {error}=await sb.storage.from('review-videos').upload(path,blob,{contentType:blob.type&&/quicktime/.test(blob.type)?'video/quicktime':'video/mp4',upsert:false});if(error)throw fail(error);
+  return sb.storage.from('review-videos').getPublicUrl(path).data.publicUrl},
 async uploadPhoto(blob){need();const path=`${me.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2,7)}.jpg`;
   const {error}=await sb.storage.from('review-photos').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(error)throw fail(error);
   return sb.storage.from('review-photos').getPublicUrl(path).data.publicUrl},

@@ -476,7 +476,7 @@ img.gav{border-width:2.5px;border-style:solid}
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
     <span class="small" id="toolMsg" role="status"></span>
   </div>
-  <p class="small">เวอร์ชัน 2.24 · แก้คลิปไม่มีเสียงบน iPhone</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
+  <p class="small">เวอร์ชัน 2.25 · วิดีโอในรีวิว + โมเมนต์ในคลิปแผนที่</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
   <p class="small">แผนที่ร้าน: © ผู้ร่วมพัฒนา OpenStreetMap · แผนที่รถไฟเป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
 
 
@@ -506,6 +506,11 @@ img.gav{border-width:2.5px;border-style:solid}
 .thumbs div{position:relative;width:76px;height:76px}
 .thumbs img{width:100%;height:100%;object-fit:cover;border-radius:10px}
 .thumbs div button{position:absolute;top:-8px;right:-8px;min-height:28px;width:28px;padding:0;border-radius:50%;background:var(--ink);color:var(--bg);font-size:14px}
+.vadd{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;border:2px dashed var(--line);border-radius:12px;padding:8px 12px;color:var(--mute);cursor:pointer;font-size:14px}
+.vadd b{font-size:22px}
+.vprev{position:relative;display:inline-block}.vprev video{width:110px;height:196px;object-fit:cover;border-radius:12px;background:#000;display:block}
+.vprev button{position:absolute;top:4px;right:4px;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;border:0}
+.vtrim video{width:100%;max-height:42dvh;border-radius:12px;background:#000;display:block}.vtrim input[type=range]{width:100%;margin:10px 0}
 .addph{width:76px;height:76px;border:2px dashed var(--line);border-radius:10px;display:grid;place-items:center;color:var(--mute);cursor:pointer;font-size:13px;text-align:center}
 .save{position:sticky;bottom:0;background:var(--bg);padding:12px 0 4px;display:flex;gap:8px}
 .save button{flex:1;min-height:50px}
@@ -524,6 +529,7 @@ img.gav{border-width:2.5px;border-style:solid}
     <div class="full fplace" id="fPlace" hidden></div>
     <div class="full fhere"><button type="button" id="fHere">ยืนยันว่ากินที่ร้านจริง (ใช้ GPS)</button><span id="fHereMsg" class="small"></span></div>
     <div class="full"><div class="thumbs" id="fThumbs"></div><input id="fFile" type="file" accept="image/*" multiple hidden><div class="small" id="fUp"></div></div>
+    <div class="full"><div id="fVid"></div><input id="fVidFile" type="file" accept="video/*" hidden></div>
     <div class="full"><div class="starpick" id="fStars"></div></div>
     <label class="full">เมนูที่สั่ง<textarea id="fMenu" class="menubox" maxlength="500" placeholder="ใส่ได้หลายเมนู บรรทัดละเมนู เช่น&#10;ข้าวมันไก่ผสม&#10;ซุปฟัก&#10;น้ำจับเลี้ยง"></textarea></label>
     <div class="full price"><div class="small">ราคา</div>
@@ -829,16 +835,36 @@ function drawTags(){$('fTags').innerHTML=TAGS.map(t=>`<button type="button" data
 $('fTags').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.v;fm.tags=fm.tags.includes(t)?fm.tags.filter(x=>x!==t):[...fm.tags,t];drawTags()});
 function drawCols(){$('fCol').innerHTML=COLS.map(c=>`<button type="button" style="--pc:${c}" data-v="${c}" aria-pressed="${fm.col===c}" aria-label="สีโพสต์อิท"></button>`).join('')}
 
+/* วิดีโอสั้นในรีวิว: ตัดเหลือไม่เกิน 6 วิ ย่อเป็น 960px แล้วอัปโหลด · โชว์ในคลิปแบบแผนที่ตอนตัวละครเดินถึงร้าน */
+const VMAX=6;
+function drawVid(){const b=$('fVid');if(!b)return;
+  if(fm.vbusy){b.innerHTML=`<div class="vadd" aria-live="polite"><b>⏳</b><span>${esc(fm.vbusy)}</span></div>`;return}
+  if(fm.vtrim){const T=fm.vtrim;b.innerHTML=`<div class="vtrim"><video id="fVtPrev" playsinline muted autoplay src="${T.url}"></video><input type="range" id="fVtR" min="0" max="${Math.max(0,T.dur-VMAX).toFixed(1)}" step="0.1" value="${T.start}" aria-label="เลือกช่วงวิดีโอ"><div class="small">วิดีโอยาว ${Math.round(T.dur)} วิ เลื่อนเลือกช่วง ${VMAX} วิที่อยากใช้ · เริ่มที่ <span id="fVtS">${T.start.toFixed(1)}</span> วิ</div><div class="row" style="margin-top:8px"><button type="button" id="fVtNo">ยกเลิก</button><button type="button" class="primary" id="fVtGo">ใช้ช่วงนี้</button></div></div>`;
+    const v=$('fVtPrev');v.addEventListener('loadedmetadata',()=>{try{v.currentTime=T.start}catch(e){}});v.addEventListener('timeupdate',()=>{if(v.currentTime>T.start+VMAX||v.currentTime<T.start-.3){try{v.currentTime=T.start}catch(e){}}});
+    $('fVtR').addEventListener('input',e=>{T.start=+e.target.value;$('fVtS').textContent=T.start.toFixed(1);try{v.currentTime=T.start;v.play().catch(()=>{})}catch(err){}});
+    $('fVtNo').onclick=()=>{URL.revokeObjectURL(T.url);fm.vtrim=null;drawVid()};$('fVtGo').onclick=()=>{const t=fm.vtrim;fm.vtrim=null;URL.revokeObjectURL(t.url);vidProcess(t.file,t.start,VMAX)};return}
+  if(fm.video){b.innerHTML=`<div class="vprev"><video src="${esc(fm.video)}" muted loop playsinline autoplay preload="metadata"></video><button type="button" id="fVidDel" aria-label="ลบวิดีโอ">×</button></div><div class="small">วิดีโอนี้จะโผล่ในคลิปแบบแผนที่ตอนเดินถึงร้าน</div>`;$('fVidDel').onclick=()=>{fm.video=null;drawVid()};return}
+  b.innerHTML=`<label class="vadd" for="fVidFile"><b>🎬</b><span>แนบวิดีโอสั้น (ไม่เกิน ${VMAX} วิ)<br><small>จะโผล่ในคลิปแบบแผนที่ตอนเดินถึงร้าน</small></span></label>`}
+function vidDur(file){return new Promise(res=>{const v=document.createElement('video');v.preload='metadata';v.muted=true;const u=URL.createObjectURL(file);const fin=d=>{URL.revokeObjectURL(u);res(d)};const to=setTimeout(()=>fin(0),10000);v.onloadedmetadata=()=>{clearTimeout(to);fin(isFinite(v.duration)?v.duration:0)};v.onerror=()=>{clearTimeout(to);fin(0)};v.src=u})}
+async function vidProcess(file,start,dur){if(!Store.uploadVideo||(Store.canSignIn&&!ME.id)){$('fUp').textContent=Store.canSignIn?'ต้องเข้าสู่ระบบก่อนแนบวิดีโอ (ตั้งค่า > บัญชี)':'โหมดนี้แนบวิดีโอไม่ได้';return}
+  fm.vbusy='กำลังย่อวิดีโอ...';drawVid();
+  try{let blob=null;try{blob=await compressVideo(file,start,dur,p=>{fm.vbusy=`กำลังย่อวิดีโอ ${Math.round(p*100)}%`;drawVid()})}catch(e){console.warn('compressVideo',e&&e.message||e);blob=null}
+    if(!blob){if(file.size<=8e6&&/mp4|quicktime/.test(file.type))blob=file;else throw {code:'unsupported'}}
+    fm.vbusy='กำลังอัปโหลดวิดีโอ...';drawVid();const url=await Store.uploadVideo(blob);if(!url)throw {code:'upload'};fm.video=url;$('fUp').textContent=''}
+  catch(err){$('fUp').textContent=err&&err.code==='auth'?'ต้องเข้าสู่ระบบก่อน (ตั้งค่า > บัญชี)':err&&err.code==='unsupported'?'เครื่องนี้ย่อวิดีโอไม่ได้ ลองวิดีโอที่สั้นกว่านี้ (ไม่เกิน 8 MB)':'อัปโหลดวิดีโอไม่สำเร็จ ลองใหม่'}
+  fm.vbusy=null;drawVid()}
+$('fVidFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f||fm.vbusy)return;const d=await vidDur(f);
+  if(d>VMAX+.3){fm.vtrim={file:f,url:URL.createObjectURL(f),dur:d,start:0};drawVid()}else vidProcess(f,0,d||VMAX)});
 function drawThumbs(){$('fThumbs').innerHTML=fm.photos.map((u,i)=>`<div><img src="${esc(u)}" alt=""><button type="button" data-i="${i}" aria-label="ลบรูป">×</button></div>`).join('')+(fm.photos.length<4?`<label class="addph" for="fFile">+ เพิ่มรูป<br>${fm.photos.length}/4</label>`:'')}
 $('fThumbs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){fm.photos.splice(+b.dataset.i,1);drawThumbs()}});
 function shrink(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);cv.toBlob(b=>b?res({blob:b,data:cv.toDataURL('image/jpeg',q)}):rej(),'image/jpeg',q)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
 $('fFile').addEventListener('change',async e=>{const files=[...e.target.files].slice(0,4-fm.photos.length);e.target.value='';for(const f of files){$('fUp').textContent='กำลังอัปโหลดรูป...';try{let url=null;if(online){const r=await shrink(f,1400,.82);url=await Store.uploadPhoto(r.blob)}if(!url){const r=await shrink(f,520,.7);url=r.data}fm.photos.push(url);$('fUp').textContent=''}catch(err){$('fUp').textContent=err&&err.code==='auth'?'ต้องเข้าสู่ระบบก่อน (ตั้งค่า > บัญชี)':'อัปโหลดรูปไม่สำเร็จ ลองใหม่'}drawThumbs()}});
-function openForm(r,lid,i,place){lid=r?.line||lid;const st=r?r.code:LBY[lid].s[i].c;fm={stars:r?.stars||0,tags:[...(r?.tags||[])],col:r?.color||COLS[Math.floor(Math.random()*COLS.length)],photos:[...(r?.photos||[])],id:r?.id||null,pm:r?.pm||'pp'};
+function openForm(r,lid,i,place){lid=r?.line||lid;const st=r?r.code:LBY[lid].s[i].c;fm={stars:r?.stars||0,tags:[...(r?.tags||[])],col:r?.color||COLS[Math.floor(Math.random()*COLS.length)],photos:[...(r?.photos||[])],id:r?.id||null,pm:r?.pm||'pp',video:r?.video||null,vtrim:null,vbusy:null};
 $('fmTitle').textContent=r?'แก้ไขรีวิว':'รีวิว สถานี'+LBY[lid].s.find(x=>x.c===st).t;$('fmSub').textContent=!r&&S.mission&&lid===S.line&&i===S.pos?`ภารกิจ: ${S.mission.m} · งบ ${S.mission.b} ฿`:LBY[lid].name;
 fm.place=r?(r.place?{id:r.place,name:r.shop,lat:r.plat,lng:r.plng}:null):(place||null);drawFPlace();fm.cat=r?(r.cat||null):(place&&KIND2CAT[place.kind])||null;drawCat();$('fSug').hidden=true;fm.here=r?!!r.here:false;drawHere();$('fLine').value=lid;fillSt(lid,st);$('fShop').value=r?.shop||(place?place.name:'');$('fMenu').value=r?.menu||'';$('fPrice').value=r?.price??'';$('fPpl').value=r?.ppl||1;$('fExit').value=r?.exit||'';$('fWalk').value=r?.walk??'';$('fNote').value=r?.note||'';$('fUp').textContent='';
-drawStars();drawTags();drawThumbs();drawPM();showSheet('shForm');$('shForm').querySelector('.sb').scrollTop=0}
-$('shForm').addEventListener('submit',async e=>{e.preventDefault();const lid=$('fLine').value,code=$('fSt').value,st=LBY[lid].s.find(x=>x.c===code),old=reviews.find(x=>x.id===fm.id);
-const r={by:old?old.by||null:ME.id,id:fm.id||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),line:lid,code,st:st.t,stEn:st.e,shop:$('fShop').value.trim(),menu:$('fMenu').value.trim(),price:$('fPrice').value===''?null:+$('fPrice').value,pm:fm.pm,ppl:fm.pm==='total'?Math.max(1,+$('fPpl').value||1):null,exit:$('fExit').value.trim(),walk:$('fWalk').value===''?null:+$('fWalk').value,stars:fm.stars,tags:fm.tags,note:$('fNote').value.trim(),color:fm.col,photos:fm.photos,cat:fm.cat||null,here:!!fm.here,place:fm.place?fm.place.id:null,plat:fm.place?fm.place.lat:null,plng:fm.place?fm.place.lng:null,mission:old?old.mission:(S.mission?S.mission.m:''),r:old?old.r:Math.round((Math.random()*4-2)*10)/10,ts:old?old.ts:Date.now()};
+drawStars();drawTags();drawThumbs();drawVid();drawPM();showSheet('shForm');$('shForm').querySelector('.sb').scrollTop=0}
+$('shForm').addEventListener('submit',async e=>{e.preventDefault();if(fm.vbusy||fm.vtrim){$('fUp').textContent=fm.vbusy?'รอวิดีโออัปโหลดเสร็จก่อน':'กด "ใช้ช่วงนี้" หรือยกเลิกวิดีโอก่อน';return}const lid=$('fLine').value,code=$('fSt').value,st=LBY[lid].s.find(x=>x.c===code),old=reviews.find(x=>x.id===fm.id);
+const r={by:old?old.by||null:ME.id,id:fm.id||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),line:lid,code,st:st.t,stEn:st.e,shop:$('fShop').value.trim(),menu:$('fMenu').value.trim(),price:$('fPrice').value===''?null:+$('fPrice').value,pm:fm.pm,ppl:fm.pm==='total'?Math.max(1,+$('fPpl').value||1):null,exit:$('fExit').value.trim(),walk:$('fWalk').value===''?null:+$('fWalk').value,stars:fm.stars,tags:fm.tags,note:$('fNote').value.trim(),color:fm.col,photos:fm.photos,video:fm.video||null,cat:fm.cat||null,here:!!fm.here,place:fm.place?fm.place.id:null,plat:fm.place?fm.place.lat:null,plng:fm.place?fm.place.lng:null,mission:old?old.mission:(S.mission?S.mission.m:''),r:old?old.r:Math.round((Math.random()*4-2)*10)/10,ts:old?old.ts:Date.now()};
 const w0=wallet(),before=w0?w0.rem:null,after=w0&&isToday(r.ts)?before+(old&&isToday(old.ts)?ppOf(old)||0:0)-(ppOf(r)||0):null;$('fSave').disabled=true;try{await putReview(r);moderateReview(r);if(before!=null&&after!=null&&after<0&&after<before)setTimeout(()=>showNeg(after,w0.b),350);drawMission();hideSheet('shForm');if(areaOpen()){arRefresh(r.place)}else if(!open.includes('shSt')&&!open.includes('shRv'))openStation(lid,LBY[lid].s.indexOf(st))}catch(err){$('fUp').textContent=err&&err.code==='auth'?'ต้องเข้าสู่ระบบก่อนโพสต์ (ตั้งค่า > บัญชี)':'บันทึกไม่สำเร็จ ลองใหม่'}$('fSave').disabled=false});
 
 /* data */
@@ -960,7 +986,7 @@ S.pend=(S.pend||[]).filter(t=>!tIds.has(t.id));S.day=null;S.mission=null;S.last=
 hideSheet('shReset');hideSheet('shSet');showDock(false);$('rollLbl').textContent='แตะเพื่อทอย';$('result').innerHTML=`รีเซ็ตแล้ว · เริ่มที่สถานีกลาง <em>${esc(L().s[S.pos].t)}</em>`;renderAll();setTimeout(()=>centerNet(),60)});
 
 /* story video (9:16) */
-const CW=720,CH=1280;let story=null,stRaf=0,recDest=null,recBlob=null,recExt='webm',recBusy=false;
+const CW=720,CH=1280;let ENC=false;let story=null,stRaf=0,recDest=null,recBlob=null,recExt='webm',recBusy=false;
 const ease=x=>x<0?0:x>1?1:1-Math.pow(1-x,3);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
@@ -972,6 +998,8 @@ function rnd(seed){let s=seed%2147483647;if(s<=0)s+=2147483646;return()=>(s=s*16
 function drawDie(c,x,y,sz,v,rot){c.save();c.translate(x,y);c.rotate(rot);c.shadowColor='rgba(0,0,0,.25)';c.shadowBlur=24;c.shadowOffsetY=10;rr(c,-sz/2,-sz/2,sz,sz,sz*.18);c.fillStyle='#fff';c.fill();c.shadowColor='transparent';c.fillStyle=v===1?'#e4002b':'#141414';const g=sz*.27,r=sz*.09;PIPS[v].forEach(i=>{const cx=(i%3-1)*g,cy=(Math.floor(i/3)-1)*g;c.beginPath();c.arc(cx,cy,v===1?r*1.5:r,0,7);c.fill()});c.restore()}
 function stars(n){n=clamp(+n||0,0,5);return '★'.repeat(n)+'☆'.repeat(5-n)}
 function loadImg(src){return new Promise(res=>{if(!okUrl(src))return res(null);const im=new Image();if(/^https?:/i.test(src)&&!src.startsWith(location.origin))im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src})}
+function loadVid(src){return new Promise(res=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';if(/^https?:/i.test(src)&&!src.startsWith(location.origin))v.crossOrigin='anonymous';let ok=false;const to=setTimeout(()=>res(null),12000);
+  v.onloadeddata=async()=>{if(ok)return;ok=true;clearTimeout(to);try{await v.play();v.pause();v.currentTime=0}catch(e){}try{const t=document.createElement('canvas');t.width=t.height=8;const g=t.getContext('2d');g.drawImage(v,0,0,8,8);g.getImageData(0,0,1,1)}catch(e){return res(null)}res({v,src,dur:isFinite(v.duration)?v.duration:4})};v.onerror=()=>{clearTimeout(to);res(null)};v.src=src;v.load()})}
 function cover(c,im,x,y,w,h){const k=Math.max(w/im.width,h/im.height),iw=im.width*k,ih=im.height*k;c.drawImage(im,x+(w-iw)/2,y+(h-ih)/2,iw,ih)}
 
 function tripPath(t){const l=LBY[t.line];if(t.path&&t.path.length)return t.path;let a=l.s.findIndex(x=>x.t===t.from),b=l.s.findIndex(x=>x.c===t.code);if(a<0)a=mid(l);if(b<0)b=a;const p=[];const d=b>=a?1:-1;for(let i=a;i!==b+d;i+=d)p.push(i);return p}
@@ -1090,10 +1118,11 @@ async function buildMapSeg(trip,revs,opt){const l=LBY[trip.line];if(!l)return nu
   const WP=G.map(g=>g?wpt(g):null),dst=WP[steps],gd=G[steps];
   const shopG=revs.map(r=>r.plat!=null&&r.plng!=null&&isFinite(+r.plat)&&isFinite(+r.plng)&&dist(gd[0],gd[1],+r.plat,+r.plng)<3000?[+r.plat,+r.plng]:null),SP=shopG.map(g=>g?wpt(g):null),SD=shopG.map(g=>g?dist(gd[0],gd[1],g[0],g[1]):0);const FP=[],FG=[];{let lp=null,lg=gd;revs.forEach((r,i)=>{FP.push(lp);FG.push(lg);if(shopG[i]){lp=i;lg=shopG[i]}})}const WD=shopG.map((g,i)=>g?dist(FG[i][0],FG[i][1],g[0],g[1]):0);
   const imgs=await Promise.all(revs.map(r=>loadImg((r.photos||[])[0])));const catIm=await Promise.all(revs.map(r=>{const c=catOf(r);return loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 84" width="240" height="168">${c.svg}</svg>`))}));
+  const vids=await Promise.all(revs.map((r,i)=>i<3&&okUrl(r.video)?loadVid(r.video):null));
   await resolveNames(revs.map(r=>r.by));const grp=groupOfTrip(trip),cast=grp?await castImgs(grp):[await charImg(S.ch,faceOK())];const whoName=r=>{const m=grp&&gMember(grp,r.by);return m?m.nick:maskName(nameCache[r.by])};
   const light=l.id==='yellow',onC=light?'#141414':'#fff';
   /* เวลา */
-  const T0=opt.first?2.3:1.5,tB=T0+1,Tt=isPin?0:Math.min(7,1+steps*.6),tC=tB+Tt,tD=tC+1.7,RS=[];let tt=tD;revs.forEach((r,i)=>{const w=SP[i]?2.2:.5;RS.push({s:tt,w,e:tt+w+3.1});tt+=w+3.1});const dur=tt+.3;
+  const T0=opt.first?2.3:1.5,tB=T0+1,Tt=isPin?0:Math.min(7,1+steps*.6),tC=tB+Tt,tD=tC+1.7,RS=[];let tt=tD;revs.forEach((r,i)=>{const w=SP[i]?2.2:.5,md=vids[i]?clamp(vids[i].dur-.1,1.5,4.5):i<3&&imgs[i]?2.6:0,m=md?md+1:0;RS.push({s:tt,w,m,md,e:tt+w+m+3.1});tt+=w+m+3.1});const dur=tt+.3;
   /* กล้อง */
   const pts=[...WP.filter(Boolean),...SP.filter(Boolean)],xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),bw=Math.max(1e-9,Math.max(...xs)-Math.min(...xs)),bh=Math.max(1e-9,Math.max(...ys)-Math.min(...ys));
   const ov=[(Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2],zOv=clamp(Math.log2(Math.min((CW-180)/(2*bw),(CH-760)/(2*bh))),11,15),zT=15.3,zA=17.3;
@@ -1103,7 +1132,7 @@ async function buildMapSeg(trip,revs,opt){const l=LBY[trip.line];if(!l)return nu
   const headU=t=>isPin?steps:steps*easeIO((t-tB)/Math.max(Tt,.01));const headP=u=>{if(isPin)return dst;const i=Math.min(Math.floor(u),steps-1),f=u-i;return [WP[i][0]+(WP[i+1][0]-WP[i][0])*f,WP[i][1]+(WP[i+1][1]-WP[i][1])*f]};
   function camAt(t){if(!isPin&&t>=tB&&t<tC){const p=headP(headU(t));return {x:p[0],y:p[1],z:zT}}let i=0;while(i<keys.length-2&&t>keys[i+1].t)i++;const a=keys[i],b=keys[i+1]||a,f=easeIO((t-a.t)/Math.max(1e-6,b.t-a.t));return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,z:a.z+(b.z-a.z)*f}}
   const cams=[];for(let t=0;t<=dur;t+=1/12)cams.push(camAt(t));const pr=await preloadTiles(cams,p=>{const m=$('stMsg');if(m)m.textContent=`กำลังโหลดแผนที่ ${Math.round(p*100)}%`});if(!pr.n||pr.ok/pr.n<.5){mapFail=true;return null}
-  const cues=[];if(isPin)cues.push({t:.4,f:500,d:.12},{t:1,f:1320,d:.12});else for(let t=.1;t<1.2;t+=.08)cues.push({t,f:300+((t*977)%300),d:.03,v:.04});cues.push({t:1.25,f:880,d:.15});for(let i=1;i<=steps&&!isPin;i++)cues.push({t:tB+Tt*(i/steps),f:520+i*25,d:.05,v:.06});cues.push({t:tC+.15,f:880,d:.12},{t:tC+.28,f:1175,d:.2});RS.forEach((R,i)=>{if(SP[i])cues.push({t:R.s+R.w-.2,f:990,d:.08});cues.push({t:R.s+R.w+.1,f:660,d:.08},{t:R.s+R.w+.25,f:880,d:.1})});
+  const cues=[];if(isPin)cues.push({t:.4,f:500,d:.12},{t:1,f:1320,d:.12});else for(let t=.1;t<1.2;t+=.08)cues.push({t,f:300+((t*977)%300),d:.03,v:.04});cues.push({t:1.25,f:880,d:.15});for(let i=1;i<=steps&&!isPin;i++)cues.push({t:tB+Tt*(i/steps),f:520+i*25,d:.05,v:.06});cues.push({t:tC+.15,f:880,d:.12},{t:tC+.28,f:1175,d:.2});RS.forEach((R,i)=>{if(SP[i])cues.push({t:R.s+R.w-.2,f:990,d:.08});if(R.m)cues.push({t:R.s+R.w+.05,f:520,d:.18,v:.05},{t:R.s+R.w+R.m-.45,f:420,d:.15,v:.05});cues.push({t:R.s+R.w+R.m+.1,f:660,d:.08},{t:R.s+R.w+R.m+.25,f:880,d:.1})});
   let cm=null,v=null;const S2=p=>[CW/2+(p[0]-cm.x)*v.k,MCY+(p[1]-cm.y)*v.k];
   function poly(c,ps,w,col){c.beginPath();ps.forEach((p,i)=>{const q=S2(p);i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])});c.lineWidth=w;c.strokeStyle=col;c.lineCap='round';c.lineJoin='round';c.stroke()}
   function label(c,s,x,y,size,col,align='left'){c.font=`600 ${size}px Mitr,"IBM Plex Sans Thai",sans-serif`;c.textAlign=align;c.lineWidth=7;c.strokeStyle='rgba(255,255,255,.95)';c.lineJoin='round';c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y)}
@@ -1119,6 +1148,15 @@ async function buildMapSeg(trip,revs,opt){const l=LBY[trip.line];if(!l)return nu
     const q=String(r.note||String(r.menu||'').split('\n').filter(Boolean).slice(0,3).join(' · ')||'').trim();if(q)wtx(c,'“'+q+'”',52,yy+(r.here?92:40),27,'#141414',CW-104,r.here?1:2,1.3,'left',400,'IBM Plex Sans Thai');
     c.strokeStyle='#eee';c.lineWidth=2;c.beginPath();c.moveTo(52,y+340);c.lineTo(CW-52,y+340);c.stroke();const pp=r.price!=null?ppOf(r):null;
     stat(c,150,y+398,pp!=null?`~${pp.toLocaleString('th-TH')} ฿`:'—','ต่อคน');stat(c,CW/2,y+398,isPin?'วาร์ป':`${steps} สถานี`,isPin?'ปักหมุดมา':'ที่ทอยมา');c.font='600 38px Mitr';const wn=wrap(c,r.by?whoName(r):'นักชิม',190,1)[0]||'';stat(c,CW-150,y+398,wn,'รีวิวโดย')}
+  function media(c,i,mu){const r=revs[i],V=vids[i],R=RS[i];c.fillStyle='#111';c.fillRect(0,0,CW,CH);
+    if(V){const v=V.v;if(!ENC){if(Math.abs(v.currentTime-mu)>.35){try{v.currentTime=mu}catch(e){}}if(v.paused)v.play().catch(()=>{})}if(v.videoWidth){const k=Math.max(CW/v.videoWidth,CH/v.videoHeight),w=v.videoWidth*k,h=v.videoHeight*k;c.drawImage(v,(CW-w)/2,(CH-h)/2,w,h)}}
+    else if(imgs[i]){const p=mu/Math.max(R.md,.1),k=1.04+.16*p;c.save();c.translate(CW/2-30*(p-.5),CH/2);c.scale(k,k);c.translate(-CW/2,-CH/2);cover(c,imgs[i],0,0,CW,CH);c.restore()}
+    c.fillStyle='rgba(255,255,255,.35)';rr(c,28,40,CW-56,6,3);c.fill();c.fillStyle='#fff';rr(c,28,40,Math.max(6,(CW-56)*Math.min(1,mu/Math.max(R.md,.1))),6,3);c.fill();
+    const who=r.by?whoName(r):'นักชิม',lab=(V?'วิดีโอจากรีวิว · ':'รูปจากรีวิว · ')+who;c.font='500 25px "IBM Plex Sans Thai",sans-serif';const lw=Math.min(CW-80,c.measureText(lab).width+64);rr(c,28,66,lw,50,25);c.fillStyle='rgba(0,0,0,.45)';c.fill();c.fillStyle=V?'#ff3b30':'#ffd84a';c.beginPath();c.arc(56,91,9,0,7);c.fill();tx(c,wrap(c,lab,lw-60,1)[0]||'',76,100,25,'#fff','left',500,'IBM Plex Sans Thai');
+    const g=c.createLinearGradient(0,CH-430,0,CH);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.82)');c.fillStyle=g;c.fillRect(0,CH-430,CW,430);const ta=clamp(mu/.5,0,1);c.globalAlpha=ta;
+    const nh=wtx(c,r.shop,40,CH-200,46,'#fff',CW-80,2,1.1,'left',600);const ns=clamp(+r.stars||0,0,5);tx(c,'★'.repeat(ns)+'☆'.repeat(5-ns),40,CH-150+Math.max(0,nh-50),40,'#f5b50a','left',400,'sans-serif');tx(c,SP[i]?`${to.t} · ห่างสถานี ${mtxt(SD[i])}`:'สถานี'+to.t,40,CH-100+Math.max(0,nh-50),26,'rgba(255,255,255,.88)','left',400,'IBM Plex Sans Thai');c.globalAlpha=1}
+  async function prep(t){for(let i=0;i<RS.length;i++){const R=RS[i],V=vids[i];if(!V||!R.m)continue;const u=t-R.s-R.w;if(u<0||u>=R.m)continue;await seekV(V.v,clamp(u-.5,0,Math.min(R.md,V.dur-.04)));return}}
+  const aud=RS.map((R,i)=>vids[i]&&R.m?{t:R.s+R.w+.5,src:vids[i].src,dur:R.md}:null).filter(Boolean);
   function draw(c,t){c.save();c.clearRect(0,0,CW,CH);cm=camAt(t);v=camView(cm);drawTiles(c,cm);
     const u=t<tB?0:headU(t),hp=headP(u);
     if(!isPin){const all=WP;poly(c,all,22,'rgba(255,255,255,.95)');poly(c,all,13,l.c+'66');const done=[];for(let i=0;i<=Math.floor(u)&&i<=steps;i++)done.push(WP[i]);if(u<steps)done.push(hp);if(done.length>1){poly(c,done,26,l.c+'40');poly(c,done,13,l.c)}}
@@ -1135,16 +1173,22 @@ async function buildMapSeg(trip,revs,opt){const l=LBY[trip.line];if(!l)return nu
       if(opt.count>1)tx(c,`ตาที่ ${opt.idx+1}/${opt.count}`,CW/2,300,40,'#fff','center',500);tx(c,isPin?'ปักหมุดวาร์ป!':rolling?'ทอยเต๋า...':`ทอยได้ ${trip.roll}!`,CW/2,780,72,'#fff','center',600);tx(c,isPin?'ไป '+to.t:`${l.s[path[0]].t} → ${rolling?'?':to.t}`,CW/2,846,34,'#fff','center',400,'IBM Plex Sans Thai');c.globalAlpha=1}
     if(t>=T0){let Ri=RS.findIndex(R=>t>=R.s&&t<R.e);if(Ri<0&&RS.length&&t>=RS[RS.length-1].s)Ri=RS.length-1;const R=RS[Ri];
       if(t<tC&&!isPin)hud(c,'กำลังเดินทาง',`สถานีที่ ${Math.min(steps,Math.floor(u+.02))}/${steps} · ${l.name}`);else if(!R)hud(c,'ถึงสถานี'+to.t,`${to.e} · ${to.c}`);else if(SP[Ri]&&t<R.s+R.w)hud(c,FP[Ri]==null?'เดินไปร้าน':'เดินต่อไปร้านถัดไป',`ระยะ ${mtxt(WD[Ri])} · เดิน ~${Math.max(1,Math.round(WD[Ri]/75))} นาที`);else hud(c,revs.length>1?`รีวิว ${Ri+1}/${revs.length}`:'รีวิวร้าน',(SP[Ri]?'ห่างสถานี '+mtxt(SD[Ri])+' · ':'')+'สถานี'+to.t)}
-    RS.forEach((R,i)=>{const s0=R.s+R.w,last=i===RS.length-1;if(t>=s0&&(last||t<R.e+.25)){const out=!last&&t>R.e-.05?clamp((t-R.e+.05)/.3,0,1):0;card(c,i,clamp((t-s0)/.55,0,1)-out)}});
+    RS.forEach((R,i)=>{if(!R.m)return;const a=R.s+R.w,u=t-a;const V=vids[i];if(u<0||u>=R.m){if(V&&!ENC&&!V.v.paused)V.v.pause();return}
+      const f=u<.5?easeIO(u/.5):u>R.m-.5?easeIO((R.m-u)/.5):1,q=S2(SP[i]||fpt(i)),cx=q[0],cy=q[1]-40,rad=f*Math.hypot(CW,CH)*1.05,mu=clamp(u-.5,0,R.md);
+      c.save();if(f<1){c.beginPath();c.arc(cx,cy,Math.max(1,rad),0,7);c.clip()}media(c,i,mu);c.restore();if(f<1&&f>0){c.beginPath();c.arc(cx,cy,rad,0,7);c.lineWidth=8;c.strokeStyle='#fff';c.stroke()}});
+    RS.forEach((R,i)=>{const s0=R.s+R.w+R.m,last=i===RS.length-1;if(t>=s0&&(last||t<R.e+.25)){const out=!last&&t>R.e-.05?clamp((t-R.e+.05)/.3,0,1):0;card(c,i,clamp((t-s0)/.55,0,1)-out)}});
     c.font='400 17px "IBM Plex Sans Thai",sans-serif';c.textAlign='left';c.lineWidth=4;c.strokeStyle='rgba(255,255,255,.8)';c.strokeText(MAP_TILES.attr,16,CH-14);c.fillStyle='#555';c.fillText(MAP_TILES.attr,16,CH-14);
     c.font='600 24px Mitr';c.textAlign='right';c.strokeText('#เต๋าทอย',CW-18,CH-14);c.fillStyle='#141414';c.fillText('#เต๋าทอย',CW-18,CH-14);c.restore()}
   const ep=Math.max(1,trips.slice().sort((a,b)=>a.ts-b.ts).findIndex(x=>x.id===trip.id)+1||trips.length);
-  return {dur,draw,cues,name:`ep${ep}-map-${to.t.replace(/[^\p{L}\p{N}]+/gu,'-')}`}}
+  return {dur,draw,cues,prep,aud,name:`ep${ep}-map-${to.t.replace(/[^\p{L}\p{N}]+/gu,'-')}`}}
 async function buildStory(sel){const n=sel.items.length,segs=[];mapFail=false;const useMap=S.clipSty==='map'&&canStyle(CLIP_STYLES.find(x=>x.id==='map'));for(let i=0;i<n;i++){const it=sel.items[i],o={first:i===0,idx:i,count:n};let sg=null;if(useMap){try{sg=await buildMapSeg(it.trip,it.revs.slice(0,6),o)}catch(e){console.warn('mapSeg',e&&e.message||e);sg=null}}segs.push(sg||await buildSeg(it.trip,it.revs.slice(0,6),o))}
 const sg=sel.items.map(it=>groupOfTrip(it.trip)).find(Boolean),GW=sg?await groupWallets(sel.key,sg):null;segs.push(buildEnd(walletFor(sel.key),sel.items[0].trip.ts,sel.items[n-1].trip,n,GW));let off=0;const parts=segs.map(sg=>{const p={sg,off};off+=sg.dur;return p});
 const cues=parts.flatMap(p=>p.sg.cues.map(q=>({...q,t:q.t+p.off})));
-function draw(c,t){let p=parts[parts.length-1];for(const x of parts){if(t<x.off+x.sg.dur){p=x;break}}p.sg.draw(c,Math.max(0,Math.min(t-p.off,p.sg.dur-1e-3)))}
-const d=new Date(sel.items[0].trip.ts);return {dur:off,draw,cues,name:`thoytao-${isoDay(d)}-${n}st`}}
+const partAt=t=>{let p=parts[parts.length-1];for(const x of parts){if(t<x.off+x.sg.dur){p=x;break}}return p};const lt=(p,t)=>Math.max(0,Math.min(t-p.off,p.sg.dur-1e-3));
+function draw(c,t){const p=partAt(t);p.sg.draw(c,lt(p,t))}
+async function prep(t){const p=partAt(t);if(p.sg.prep)await p.sg.prep(lt(p,t))}
+const aud=parts.flatMap(p=>(p.sg.aud||[]).map(a=>({...a,t:a.t+p.off})));
+const d=new Date(sel.items[0].trip.ts);return {dur:off,draw,cues,prep,aud,name:`thoytao-${isoDay(d)}-${n}st`}}
 let curSel=null;
 async function openStory(sel){if(!sel||!sel.items||!sel.items.length)return;curSel=sel;drawSty();recBlob=null;$('stSave').hidden=true;$('stShare').hidden=true;$('stVid').hidden=true;$('stCv').hidden=false;$('stMsg').textContent='กำลังเตรียม...';$('story').classList.add('show');
 try{await Promise.all([document.fonts.load('600 60px Mitr'),document.fonts.load('500 60px Mitr'),document.fonts.load('400 30px "IBM Plex Sans Thai"')])}catch(e){}
@@ -1158,20 +1202,39 @@ $('stClose').addEventListener('click',()=>{if(recBusy)return;cancelAnimationFram
 /* อัดคลิปแบบเรนเดอร์ทีละเฟรม (WebCodecs + mp4-muxer): ได้ MP4 ความยาวครบทุกเครื่องที่รองรับ ไม่ขึ้นกับความเร็วเครื่อง/การสลับแอป
    เครื่องที่ไม่รองรับ จะกลับไปใช้ MediaRecorder แบบเดิม */
 let MUXP=null;function loadMuxer(){if(window.Mp4Muxer)return Promise.resolve(window.Mp4Muxer);if(MUXP)return MUXP;MUXP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js';sc.onload=()=>window.Mp4Muxer?res(window.Mp4Muxer):rej(new Error('muxer'));sc.onerror=()=>{MUXP=null;rej(new Error('muxer'))};document.head.appendChild(sc)});return MUXP}
-async function pickAvc(){if(!window.VideoEncoder||!window.VideoFrame)return null;for(const codec of ['avc1.42001f','avc1.4d001f','avc1.42002a','avc1.640028']){try{const c={codec,width:CW,height:CH,bitrate:5e6,framerate:30,avc:{format:'avc'}};const r=await VideoEncoder.isConfigSupported(c);if(r&&r.supported)return c}catch(e){}}return null}
-async function pickAac(){if(!window.AudioEncoder||!window.AudioData||!S.snd)return null;try{const c={codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:1,bitrate:96000,aac:{format:'aac'}};const r=await AudioEncoder.isConfigSupported(c);return r&&r.supported?c:null}catch(e){return null}}
-async function renderCues(cues,dur,sr){const oc=new OfflineAudioContext(1,Math.ceil(sr*(dur+.3)),sr);cues.forEach(q=>{const o=oc.createOscillator(),g=oc.createGain();o.frequency.value=q.f;g.gain.setValueAtTime(q.v||.08,q.t);g.gain.exponentialRampToValueAtTime(.0001,q.t+q.d);o.connect(g);g.connect(oc.destination);o.start(q.t);o.stop(q.t+q.d+.02)});return (await oc.startRendering()).getChannelData(0)}
-async function encodeStory(onProg){const vc=await pickAvc();if(!vc)return null;const M=await loadMuxer();const ac2=await pickAac();
+async function pickAvc(w=CW,h=CH,br=5e6){if(!window.VideoEncoder||!window.VideoFrame)return null;for(const codec of ['avc1.42001f','avc1.4d001f','avc1.42002a','avc1.640028','avc1.640032']){try{const c={codec,width:w,height:h,bitrate:br,framerate:30,avc:{format:'avc'}};const r=await VideoEncoder.isConfigSupported(c);if(r&&r.supported)return c}catch(e){}}return null}
+async function pickAac(force){if(!window.AudioEncoder||!window.AudioData||(!S.snd&&!force))return null;try{const c={codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:1,bitrate:96000,aac:{format:'aac'}};const r=await AudioEncoder.isConfigSupported(c);return r&&r.supported?c:null}catch(e){return null}}
+async function renderCues(cues,dur,sr,aud){const oc=new OfflineAudioContext(1,Math.ceil(sr*(dur+.3)),sr);for(const a of aud||[]){try{const ab=await (await fetch(a.src)).arrayBuffer(),b=await oc.decodeAudioData(ab),src=oc.createBufferSource(),g=oc.createGain();src.buffer=b;g.gain.value=.9;src.connect(g);g.connect(oc.destination);src.start(a.t,0,Math.min(a.dur,b.duration))}catch(e){}}cues.forEach(q=>{const o=oc.createOscillator(),g=oc.createGain();o.frequency.value=q.f;g.gain.setValueAtTime(q.v||.08,q.t);g.gain.exponentialRampToValueAtTime(.0001,q.t+q.d);o.connect(g);g.connect(oc.destination);o.start(q.t);o.stop(q.t+q.d+.02)});return (await oc.startRendering()).getChannelData(0)}
+/* เขียนเสียง AAC ลง MP4 · Safari 26 ส่ง description ของ AAC ผิด (WebKit bug 302253) เลยใส่ AudioSpecificConfig ที่ถูกเอง (AAC-LC 48kHz โมโน = 0x11 0x88) */
+async function encPcm(mux,ac2,pcm,sr){let err=null;const dc={codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:1,description:new Uint8Array([0x11,0x88])};const ae=new AudioEncoder({output:(ch,meta)=>mux.addAudioChunk(ch,{...(meta||{}),decoderConfig:dc}),error:e=>{err=e}});ae.configure(ac2);
+  for(let o=0;o<pcm.length;o+=4800){const n=Math.min(4800,pcm.length-o);const ad=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:1,timestamp:Math.round(o/sr*1e6),data:pcm.slice(o,o+n)});ae.encode(ad);ad.close()}
+  await ae.flush();ae.close();if(err)throw err}
+function seekV(v,t){return new Promise(res=>{if(Math.abs(v.currentTime-t)<1e-3&&v.readyState>=2)return res();let done=false;const fin=()=>{if(done)return;done=true;v.removeEventListener('seeked',fin);clearTimeout(to);res()};const to=setTimeout(fin,2500);v.addEventListener('seeked',fin);try{v.currentTime=t}catch(e){fin()}})}
+async function compressVideo(file,start,dur,onProg){try{const b=await compressVideo0(file,start,dur,onProg,true);if(b)return b}catch(e){console.warn('rt compress',e&&(e.stack||e.message)||e)}return compressVideo0(file,start,dur,onProg,false)}
+async function compressVideo0(file,start,dur,onProg,rtOk){if(!window.VideoEncoder)return null;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';const url=URL.createObjectURL(file);v.src=url;
+  try{await new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('load')),15000);v.onloadeddata=()=>{clearTimeout(to);res()};v.onerror=()=>{clearTimeout(to);rej(new Error('decode'))};v.load()});try{await v.play();v.pause()}catch(e){}
+    const D=Math.max(.5,Math.min(dur,(isFinite(v.duration)?v.duration:dur)-start)),k=Math.min(1,960/Math.max(v.videoWidth,v.videoHeight)),w=Math.max(16,Math.round(v.videoWidth*k/2)*2),h=Math.max(16,Math.round(v.videoHeight*k/2)*2);
+    const vc=await pickAvc(w,h,2.2e6);if(!vc)return null;const M=await loadMuxer();
+    let pcm=null;const ac2=await pickAac(true);if(ac2&&file.size<200e6){try{const ab=await file.arrayBuffer(),oc=new OfflineAudioContext(1,Math.ceil(48000*D),48000),b=await oc.decodeAudioData(ab),src=oc.createBufferSource();src.buffer=b;src.connect(oc.destination);src.start(0,start,D);pcm=(await oc.startRendering()).getChannelData(0)}catch(e){pcm=null}}
+    const target=new M.ArrayBufferTarget(),mux=new M.Muxer({target,video:{codec:'avc',width:w,height:h,frameRate:30},audio:pcm?{codec:'aac',numberOfChannels:1,sampleRate:48000}:undefined,fastStart:'in-memory',firstTimestampBehavior:'offset'});
+    let err=null;const ve=new VideoEncoder({output:(ch,meta)=>mux.addVideoChunk(ch,meta),error:e=>{err=e}});ve.configure(vc);
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d'),N=Math.max(1,Math.floor(D*30));
+    let rt=false;if(rtOk&&v.requestVideoFrameCallback){/* เล่นจริงแล้วจับทุกเฟรม: ใช้เวลาเท่าความยาววิดีโอ (เร็วกว่าการเลื่อนทีละเฟรม) */await seekV(v,start);let n=0,last=-1;rt=await new Promise(res=>{const to=setTimeout(()=>res(n>D*10),(D+8)*1000);const cb=(now,md)=>{if(err){clearTimeout(to);return res(false)}const mt=md.mediaTime-start;if(mt>=D-.001||v.ended){clearTimeout(to);return res(n>0)}if(mt>=0&&mt>last+1/30-.006){c.drawImage(v,0,0,w,h);const fr=new VideoFrame(cv,{timestamp:Math.round(n*1e6/30),duration:Math.round(1e6/30)});ve.encode(fr,{keyFrame:n%30===0});fr.close();n++;last=mt;onProg&&onProg(mt/D)}v.requestVideoFrameCallback(cb)};v.requestVideoFrameCallback(cb);v.play().catch(()=>{clearTimeout(to);res(false)})});v.pause();if(!rt){await ve.flush().catch(()=>{});ve.close();throw new Error('rvfc')}}
+    if(!rt)for(let i=0;i<N;i++){if(err)throw err;await seekV(v,start+i/30);c.drawImage(v,0,0,w,h);const fr=new VideoFrame(cv,{timestamp:Math.round(i*1e6/30),duration:Math.round(1e6/30)});ve.encode(fr,{keyFrame:i%30===0});fr.close();
+      {const w0=Date.now();while(ve.encodeQueueSize>6&&!err){if(Date.now()-w0>8000)throw new Error('encoder stalled');await new Promise(r=>setTimeout(r,4))}}if(i%3===0)onProg&&onProg(i/N)}
+    await ve.flush();ve.close();if(pcm){try{await encPcm(mux,ac2,pcm,48000)}catch(e){console.warn('vid audio',e&&e.message||e)}}
+    if(err)throw err;mux.finalize();return new Blob([target.buffer],{type:'video/mp4'})}
+  finally{URL.revokeObjectURL(url);v.removeAttribute('src');try{v.load()}catch(e){}}}
+async function encodeStory(onProg){ENC=true;try{return await encodeStory0(onProg)}finally{ENC=false}}
+async function encodeStory0(onProg){const vc=await pickAvc();if(!vc)return null;const M=await loadMuxer();const aud=story.aud||[],ac2=await pickAac(aud.length>0);
   const target=new M.ArrayBufferTarget(),mux=new M.Muxer({target,video:{codec:'avc',width:CW,height:CH,frameRate:30},audio:ac2?{codec:'aac',numberOfChannels:1,sampleRate:48000}:undefined,fastStart:'in-memory',firstTimestampBehavior:'offset'});
   let err=null;const ve=new VideoEncoder({output:(ch,meta)=>mux.addVideoChunk(ch,meta),error:e=>{err=e}});ve.configure(vc);
   const cv=$('stCv'),c=cv.getContext('2d'),N=Math.ceil(story.dur*30)+1;
-  for(let i=0;i<N;i++){if(err)throw err;const t=Math.min(i/30,story.dur);story.draw(c,t);const fr=new VideoFrame(cv,{timestamp:Math.round(i*1e6/30),duration:Math.round(1e6/30)});ve.encode(fr,{keyFrame:i%60===0});fr.close();
+  for(let i=0;i<N;i++){if(err)throw err;const t=Math.min(i/30,story.dur);if(story.prep)await story.prep(t);story.draw(c,t);const fr=new VideoFrame(cv,{timestamp:Math.round(i*1e6/30),duration:Math.round(1e6/30)});ve.encode(fr,{keyFrame:i%60===0});fr.close();
     {const w0=Date.now();while(ve.encodeQueueSize>6&&!err){if(Date.now()-w0>8000)throw new Error('encoder stalled');await new Promise(r=>setTimeout(r,4))}}if(i%6===0){onProg&&onProg(i/N);await new Promise(r=>setTimeout(r,0))}}
   await ve.flush();ve.close();
-  if(ac2){try{const sr=48000,pcm=await renderCues(story.cues,story.dur,sr);/* Safari 26 ส่ง description ของ AAC ผิด (WebKit bug 302253) ทำให้คลิปไม่มีเสียง: ใส่ AudioSpecificConfig ที่ถูกต้องเอง (AAC-LC 48kHz โมโน = 0x11 0x88) */const asc=new Uint8Array([0x11,0x88]),dc={codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:1,description:asc};const ae=new AudioEncoder({output:(ch,meta)=>mux.addAudioChunk(ch,{...(meta||{}),decoderConfig:dc}),error:e=>{err=e}});ae.configure(ac2);
-    for(let o=0;o<pcm.length;o+=4800){const n=Math.min(4800,pcm.length-o);const ad=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:1,timestamp:Math.round(o/sr*1e6),data:pcm.slice(o,o+n)});ae.encode(ad);ad.close()}
-    await ae.flush();ae.close()}catch(e){console.warn('audio',e&&e.message||e)}}
-  if(err)throw err;mux.finalize();const out=new Blob([target.buffer],{type:'video/mp4'});out._silent=!ac2&&!!S.snd;return out}
+  if(ac2){try{const sr=48000,pcm=await renderCues(S.snd?story.cues:[],story.dur,sr,aud);await encPcm(mux,ac2,pcm,sr)}catch(e){console.warn('audio',e&&e.message||e)}}
+  if(err)throw err;mux.finalize();const out=new Blob([target.buffer],{type:'video/mp4'});out._silent=!ac2&&(!!S.snd||aud.length>0);return out}
 $('stRec').addEventListener('click',async()=>{if(recBusy||!curSel)return;
   if(window.VideoEncoder){recBusy=true;$('story').classList.add('rec');$('stVid').hidden=true;$('stCv').hidden=false;$('stSave').hidden=true;$('stShare').hidden=true;$('stMsg').textContent='กำลังสร้างวิดีโอ...';
     let blob=null;try{story=await buildStory(curSel);blob=await encodeStory(p=>{$('stMsg').textContent=`กำลังสร้างวิดีโอ ${Math.round(p*100)}%`})}catch(e){blob=null;console.warn('encodeStory',e&&e.message||e)}
