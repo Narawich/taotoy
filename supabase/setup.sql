@@ -181,6 +181,10 @@ create policy "trip_members: leave or kick" on public.trip_members for delete to
 grant select, delete on public.trip_groups, public.trip_members to authenticated;
 -- แก้ได้เฉพาะชื่อเล่น/หน้า/สีเสื้อ (ย้ายตัวเองไปทริปอื่นโดยไม่มีโค้ดไม่ได้) และหัวหน้าแก้ชื่อทริปได้
 revoke update on public.trip_groups, public.trip_members from authenticated;
+-- v3.1: รูปหน้าแบบ PNG พื้นใสได้ด้วย
+alter table public.trip_members drop constraint if exists trip_members_face_check;
+alter table public.trip_members add constraint trip_members_face_check
+  check (face is null or (char_length(face) <= 60000 and (face like 'data:image/jpeg;base64,%' or face like 'data:image/png;base64,%')));
 grant update (nick, face, ch) on public.trip_members to authenticated;
 grant update (name) on public.trip_groups to authenticated;
 -- สร้าง/เข้าร่วมทริปทำผ่านฟังก์ชันด้านล่างเท่านั้น (ต้องรู้โค้ด)

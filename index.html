@@ -76,8 +76,8 @@
 <div class="sheet" id="shShop" role="dialog" aria-labelledby="shpTtl"><div class="sh"><div style="min-width:0;flex:1"><h3 id="shpTtl">ร้าน</h3><div class="small" id="shpSub"></div></div><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="sb" id="shpBody"></div></div>
 <div class="sheet" id="shOne" role="dialog" aria-label="รีวิว"><div class="sh"><h3 id="oneTtl">รีวิว</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="sb"><div class="wall" id="oneBody"></div></div></div>
 
-<div class="sheet top" id="shFace" role="dialog" aria-label="จัดหน้าตัวละคร"><div class="sh"><h3>จัดหน้าให้อยู่ในวงกลม</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <div class="sb"><div class="fed"><canvas id="fcv" width="600" height="600" aria-label="ลากเพื่อเลื่อนรูป"></canvas><label class="small" style="display:grid;gap:4px;justify-items:center">ซูม<input type="range" id="fz" min="1" max="4" step="0.01" value="1"></label><p class="small" style="margin:0">ลากรูปให้หน้าอยู่กลางวง หน้าจะไปแปะบนหัวตัวละครแบบหัวโต รูปเก็บไว้ในเครื่องนี้เท่านั้น</p><div class="seg"><button type="button" data-close>ยกเลิก</button><button type="button" class="primary" id="faceUse" style="min-width:140px">ใช้หน้านี้</button></div></div></div></div>
+<div class="sheet top" id="shFace" role="dialog" aria-label="จัดหน้าตัวละคร"><div class="sh"><h3 id="feTitle">จัดหน้าให้อยู่ในวงกลม</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sb"><div class="fed"><canvas id="fcv" width="600" height="600" aria-label="ลากเพื่อเลื่อนรูป"></canvas><label class="small" style="display:grid;gap:4px;justify-items:center">ซูม<input type="range" id="fz" min="1" max="4" step="0.01" value="1"></label><p class="small" style="margin:0" id="feHint">ลากรูปให้หน้าอยู่กลางวง หน้าจะไปแปะบนหัวตัวละครแบบหัวโต รูปเก็บไว้ในเครื่องนี้เท่านั้น</p><div class="seg"><button type="button" data-close>ยกเลิก</button><button type="button" class="primary" id="faceUse" style="min-width:140px">ใช้หน้านี้</button></div></div></div></div>
 
 <div class="sheet" id="shClip" role="dialog" aria-label="เลือกทำคลิป"><div class="sh"><h3>เลือกทำคลิป</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sb"><div class="cpd"><label class="small">วันที่<input type="date" id="cpDate"></label><div class="seg cpdays" id="cpDays"></div></div>
@@ -117,13 +117,13 @@
     <div class="bcfg" id="budFixW"><label>งบ (บาท)<input id="bFix" type="number" min="0" step="10" inputmode="numeric"></label></div>
     <div class="small" id="budHint"></div></div>
   <div class="opt"><div>ภารกิจสุ่ม</div><div class="seg" id="optMis"></div></div>
-  <div class="opt"><div>ตัวละคร (สีเสื้อ)</div><div class="seg" id="optChar"></div><div class="facebox" id="faceBox"></div><input type="file" id="faceFile" accept="image/*" capture="user" hidden></div>
+  <div class="opt"><div>ตัวละคร (สีเสื้อ)</div><div class="seg" id="optChar"></div><div class="facebox" id="faceBox"></div><input type="file" id="faceFile" accept="image/*" hidden><input type="file" id="faceCam" accept="image/*" capture="user" hidden></div>
   <div class="opt"><div>เสียงประกอบ</div><div class="seg" id="optSnd"></div></div>
   <div class="tools">
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
     <span class="small" id="toolMsg" role="status"></span>
   </div>
-  <p class="small">เวอร์ชัน 2.25 · วิดีโอในรีวิว + โมเมนต์ในคลิปแผนที่</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
+  <p class="small">เวอร์ชัน 3.1 · ภารกิจใหม่ 70 ข้อ + รูปหน้าแบบพื้นใส</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
   <p class="small">แผนที่ร้าน: © ผู้ร่วมพัฒนา OpenStreetMap · แผนที่รถไฟเป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
 
 

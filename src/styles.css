@@ -2265,6 +2265,12 @@ img.gav {
   min-height: 42px;
   font-size: 14px;
 }
+.fprev.png {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  object-fit: contain;
+}
 .fprev {
   width: 56px;
   height: 56px;

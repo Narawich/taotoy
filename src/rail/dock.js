@@ -343,6 +343,10 @@ export function cpToggle(card) {
 }
 
 export function init() {
+  // ป้ายเลขบนแท็บคลิปนับเฉพาะวันนี้: กลับมาเปิดแอปหลังเที่ยงคืนให้อัปเดตใหม่
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) drawClipLbl();
+  });
   $('handle').addEventListener('click', () => {
     $('dock').classList.toggle('min');
     setTimeout(() => centerNet(), 50);

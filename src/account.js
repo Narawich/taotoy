@@ -62,25 +62,54 @@ export function renderAcct() {
   }
 }
 export const faceOK = () =>
-  typeof S.face === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(S.face) && S.faceOn !== 0
+  typeof S.face === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(S.face) && S.faceOn !== 0
     ? S.face
     : null;
 export function renderFaceUI() {
   const f = faceOK();
   $('faceBox').innerHTML =
-    (S.face ? `<img src="${esc(S.face)}" alt="หน้าของคุณ" class="fprev">` : '') +
-    `<button type="button" id="faceAdd">${S.face ? 'เปลี่ยนหน้า' : 'ใส่หน้าตัวเอง (ถ่ายรูป/เลือกรูป)'}</button>` +
+    (S.face
+      ? `<img src="${esc(S.face)}" alt="หน้าของคุณ" class="fprev${S.face.startsWith('data:image/png') ? ' png' : ''}">`
+      : '') +
+    `<button type="button" id="faceCamBtn">📷 ${S.face ? 'ถ่ายใหม่' : 'ถ่ายรูปหน้า'}</button><button type="button" id="faceAdd">🖼️ ${S.face ? 'เปลี่ยนรูป' : 'เลือกรูปในเครื่อง'}</button>` +
     (S.face
       ? `<button type="button" id="faceToggle">${f ? 'ใช้หน้าการ์ตูน' : 'ใช้หน้าตัวเอง'}</button><button type="button" id="faceDel">ลบรูปหน้า</button>`
       : '');
 }
-export const FE = { img: null, z: 1, x: 0, y: 0, drag: null };
+export const FE = { img: null, z: 1, x: 0, y: 0, drag: null, alpha: false };
+/* รูปมีพื้นหลังโปร่งใสไหม (เช่น PNG สติกเกอร์/เวกเตอร์) -> ใช้แบบไม่มีกรอบวงกลม */
+export function hasAlpha(im) {
+  try {
+    const n = 64,
+      cv = document.createElement('canvas');
+    cv.width = cv.height = n;
+    const c = cv.getContext('2d');
+    c.drawImage(im, 0, 0, n, n);
+    const d = c.getImageData(0, 0, n, n).data;
+    let t = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] < 200) t++;
+    return t / (n * n) > 0.04;
+  } catch (e) {
+    return false;
+  }
+}
+const CHECKER = (c, W) => {
+  const s = W / 12;
+  for (let y = 0; y < 12; y++)
+    for (let x = 0; x < 12; x++) {
+      c.fillStyle = (x + y) % 2 ? '#2a2c30' : '#3a3d42';
+      c.fillRect(x * s, y * s, s, s);
+    }
+};
 export function feDraw() {
   const cv = $('fcv'),
     c = cv.getContext('2d'),
     W = cv.width;
-  c.fillStyle = '#111';
-  c.fillRect(0, 0, W, W);
+  if (FE.alpha) CHECKER(c, W);
+  else {
+    c.fillStyle = '#111';
+    c.fillRect(0, 0, W, W);
+  }
   if (!FE.img) return;
   const im = FE.img,
     base = W / Math.min(im.width, im.height),
@@ -89,6 +118,16 @@ export function feDraw() {
     h = im.height * k;
   c.drawImage(im, W / 2 - w / 2 + FE.x, W / 2 - h / 2 + FE.y, w, h);
   c.save();
+  if (FE.alpha) {
+    // รูปพื้นใส: กรอบสี่เหลี่ยม ไม่ตัดเป็นวงกลม
+    const r = W * 0.42;
+    c.strokeStyle = '#ffd84a';
+    c.lineWidth = 4;
+    c.setLineDash([12, 10]);
+    c.strokeRect(W / 2 - r, W / 2 - r, 2 * r, 2 * r);
+    c.restore();
+    return;
+  }
   c.fillStyle = 'rgba(0,0,0,.6)';
   c.beginPath();
   c.rect(0, 0, W, W);
@@ -110,6 +149,7 @@ export function init() {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.id === 'faceAdd') $('faceFile').click();
+    if (b.id === 'faceCamBtn') $('faceCam').click();
     if (b.id === 'faceToggle') {
       S.faceOn = faceOK() ? 0 : 1;
       saveLocal();
@@ -125,7 +165,7 @@ export function init() {
       syncMe();
     }
   });
-  $('faceFile').addEventListener('change', (e) => {
+  const onFacePick = (e) => {
     const f = e.target.files[0];
     e.target.value = '';
     if (!f) return;
@@ -136,6 +176,11 @@ export function init() {
       FE.z = 1;
       FE.x = 0;
       FE.y = 0;
+      FE.alpha = hasAlpha(im);
+      $('feTitle').textContent = FE.alpha ? 'จัดรูปให้อยู่ในกรอบ' : 'จัดหน้าให้อยู่ในวงกลม';
+      $('feHint').textContent = FE.alpha
+        ? 'รูปนี้พื้นหลังโปร่งใส จะแปะแทนหัวตัวละครแบบไม่มีกรอบวงกลม ลากและซูมให้พอดีกรอบ รูปเก็บไว้ในเครื่องนี้เท่านั้น'
+        : 'ลากรูปให้หน้าอยู่กลางวง หน้าจะไปแปะบนหัวตัวละครแบบหัวโต รูปเก็บไว้ในเครื่องนี้เท่านั้น';
       $('fz').value = 1;
       feDraw();
       showSheet('shFace');
@@ -146,7 +191,9 @@ export function init() {
       msg('เปิดรูปนี้ไม่ได้');
     };
     im.src = u;
-  });
+  };
+  $('faceFile').addEventListener('change', onFacePick);
+  $('faceCam').addEventListener('change', onFacePick);
   $('fz').addEventListener('input', () => {
     FE.z = +$('fz').value;
     feDraw();
@@ -181,10 +228,23 @@ export function init() {
       w = im.width * k,
       h = im.height * k,
       f = 200 / (2 * r);
-    c.fillStyle = '#fff';
-    c.fillRect(0, 0, 200, 200);
+    if (!FE.alpha) {
+      c.fillStyle = '#fff';
+      c.fillRect(0, 0, 200, 200);
+    }
     c.drawImage(im, (W / 2 - w / 2 + FE.x - (W / 2 - r)) * f, (W / 2 - h / 2 + FE.y - (W / 2 - r)) * f, w * f, h * f);
-    S.face = out.toDataURL('image/jpeg', 0.82);
+    if (FE.alpha) {
+      // PNG เก็บพื้นใสไว้ · ย่อจนไม่เกิน ~58,000 ตัวอักษร (ลิมิตในฐานข้อมูลทริป 60,000)
+      let url = out.toDataURL('image/png');
+      for (const n of [160, 128, 96]) {
+        if (url.length <= 58000) break;
+        const o2 = document.createElement('canvas');
+        o2.width = o2.height = n;
+        o2.getContext('2d').drawImage(out, 0, 0, n, n);
+        url = o2.toDataURL('image/png');
+      }
+      S.face = url;
+    } else S.face = out.toDataURL('image/jpeg', 0.82);
     S.faceOn = 1;
     saveLocal();
     hideSheet('shFace');

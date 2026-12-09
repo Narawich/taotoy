@@ -51,7 +51,7 @@ export function gMember(g, uid) {
   return g && uid ? g.members.find((m) => m.uid === uid) : null;
 }
 export function faceValid(f) {
-  return typeof f === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(f) ? f : null;
+  return typeof f === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(f) ? f : null;
 }
 export function firstG(n) {
   n = String(n || '?');

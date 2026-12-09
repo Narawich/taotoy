@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 // ค่าจาก Environment Variables ของ Vercel (ชื่อเดียวกับที่ Vercel + Supabase ใส่ให้)
 const env = process.env;
-const pick = (...names) => names.map((n) => env[n]).find((v) => v && v.trim()) || '';
+const pick = (...names) => (names.map((n) => env[n]).find((v) => v && v.trim()) || '').trim().replace(/^['"]|['"]$/g, '');
 
 export default defineConfig(({ mode }) => {
   const artifact = mode === 'artifact'; // เวอร์ชัน claude.ai artifact (ไฟล์เดียว, ใช้ store/claude.js)
