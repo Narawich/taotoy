@@ -476,7 +476,7 @@ img.gav{border-width:2.5px;border-style:solid}
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
     <span class="small" id="toolMsg" role="status"></span>
   </div>
-  <p class="small">เวอร์ชัน 2.19 · สร้างคลิปทีละเฟรม</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
+  <p class="small">เวอร์ชัน 2.20 · คลิปแบบแผนที่</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
   <p class="small">แผนที่ร้าน: © ผู้ร่วมพัฒนา OpenStreetMap · แผนที่รถไฟเป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
 
 
@@ -591,18 +591,23 @@ img.gav{border-width:2.5px;border-style:solid}
 <style>
 .story{position:absolute;inset:0;background:#0e0f11;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));color:#f1f1ee}
 .story.show{display:flex}
-.story canvas,.story video{height:min(68dvh,calc((100vw - 28px)*16/9));max-height:68dvh;aspect-ratio:9/16;max-width:100%;border-radius:16px;background:#000;display:block}
+.story canvas,.story video{height:min(64dvh,calc((100vw - 28px)*16/9));max-height:64dvh;aspect-ratio:9/16;max-width:100%;border-radius:16px;background:#000;display:block}
 .story [hidden]{display:none!important}
 .stbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .stbar button{background:#24272b;border-color:#33373c;color:#f1f1ee}
 .stbar .primary{background:#ff2d55;border:0;color:#fff}
 .story.rec .stbar button{opacity:.5}
 .story .small{color:#b4b7bc;text-align:center;max-width:36ch}
+.ststy{display:flex;gap:4px;background:#1c1e21;border-radius:999px;padding:4px}
+.ststy button{min-height:38px;border-radius:999px;background:transparent;border:0;color:#b4b7bc;padding:0 16px;font-size:15px}
+.ststy button[aria-pressed=true]{background:#fff;color:#141414}
+.ststy .vip{font-size:11px;background:#ffd84a;color:#141414;border-radius:6px;padding:1px 5px;margin-left:4px}
 .stopt{font-size:14px;display:flex;gap:6px;align-items:center}
 .stopt input{width:20px;height:20px}
 </style>
 <div class="story" id="story" role="dialog" aria-label="ทำคลิปแนวตั้ง">
   <canvas id="stCv" width="720" height="1280"></canvas><video id="stVid" controls playsinline hidden></video>
+  <div class="ststy" id="stSty" role="group" aria-label="เลือกแบบคลิป"></div>
   <div class="small" id="stMsg" role="status"></div>
   <div class="stbar"><button id="stPlay">เล่นตัวอย่าง</button><button class="primary" id="stRec">อัดเป็นวิดีโอ</button><button class="primary" id="stShare" hidden>แชร์ไปสตอรี่ / TikTok</button><button id="stSave" hidden>บันทึกลงเครื่อง</button><button id="stClose">ปิด</button></div>
 </div>
@@ -1056,17 +1061,97 @@ const q=ease((u-.7)*2.5);c.globalAlpha=q;if(BRAND.word){const w=540,h=w*BRAND.wo
 c.globalAlpha=ease((u-1.2)*3);tx(c,'ทอยเต๋า ตะลุยกินรอบสถานี',CW/2,1100,34,'#2a2d31','center',400,'IBM Plex Sans Thai');tx(c,'#เต๋าทอย',CW/2,1160,32,'#0b5a5f','center',600);c.globalAlpha=1}
 c.restore()}
 return {dur,draw,cues}}
-async function buildStory(sel){const n=sel.items.length,segs=[];for(let i=0;i<n;i++)segs.push(await buildSeg(sel.items[i].trip,sel.items[i].revs.slice(0,6),{first:i===0,idx:i,count:n}));
+/* ---------- คลิปแบบแผนที่ (สไตล์ Strava): แผนที่จริง + เส้นทางรถไฟ + เดินไปร้าน + การ์ดรีวิว ----------
+   เปลี่ยนผู้ให้บริการแผนที่ได้ที่ MAP_TILES (ต้องเป็นเจ้าที่เปิด CORS ไม่งั้นอัดวิดีโอไม่ได้) */
+const MAP_TILES={url:(z,x,y)=>`https://${'abcd'[(x+y)&3]}.basemaps.cartocdn.com/rastertiles/voyager/${z}/${x}/${y}@2x.png`,attr:'© OpenStreetMap contributors © CARTO',max:19};
+/* แบบคลิป: ตั้ง vip:true เมื่อพร้อมเปิดระบบ VIP (ดู canStyle) */
+const CLIP_STYLES=[{id:'classic',t:'แบบการ์ตูน',vip:false},{id:'map',t:'แบบแผนที่',vip:false}];
+const canStyle=s=>!!s&&(!s.vip||!!ME.vip||!!ME.admin);
+const TILEC=new Map(),MCY=CH*.45;
+function wpt(g){const s=Math.sin(g[0]*Math.PI/180);return [(g[1]+180)/360*256,(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256]}
+const MZ=z=>Math.max(3,Math.min(MAP_TILES.max,Math.round(z-.15)));
+function camView(cm){const k=2*Math.pow(2,cm.z);return {k,x0:cm.x-CW/2/k,y0:cm.y-MCY/k,x1:cm.x+CW/2/k,y1:cm.y+(CH-MCY)/k}}
+function tilesFor(cm){const zi=MZ(cm.z),v=camView(cm),s=256/(1<<zi),out=[];for(let ty=Math.floor(v.y0/s);ty<=Math.floor(v.y1/s);ty++)for(let tx=Math.floor(v.x0/s);tx<=Math.floor(v.x1/s);tx++)out.push([zi,tx,ty]);return out}
+function tileKey(z,x,y){const n=1<<z;if(z<0||y<0||y>=n)return null;x=((x%n)+n)%n;return [z+'/'+x+'/'+y,x]}
+function tileGet(z,x,y){const k=tileKey(z,x,y);if(!k)return null;const e=TILEC.get(k[0]);return e&&e.im}
+function tileLoad(z,x,y){const k=tileKey(z,x,y);if(!k)return Promise.resolve(null);let e=TILEC.get(k[0]);if(e)return e.p;e={im:null};e.p=new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';const to=setTimeout(()=>{TILEC.delete(k[0]);res(null)},10000);im.onload=()=>{clearTimeout(to);e.im=im;res(im)};im.onerror=()=>{clearTimeout(to);TILEC.delete(k[0]);res(null)};im.src=MAP_TILES.url(z,k[1],y)});TILEC.set(k[0],e);return e.p}
+async function preloadTiles(cams,onProg){const need=new Map();cams.forEach(cm=>tilesFor(cm).forEach(t=>{const k=t.join('/');if(!need.has(k))need.set(k,t)}));const list=[...need.values()].slice(0,600);let i=0,done=0;
+  const work=async()=>{while(i<list.length){const t=list[i++];await tileLoad(...t);done++;if(done%4===0)onProg&&onProg(done/list.length)}};await Promise.all(Array.from({length:8},work));return {n:list.length,ok:list.filter(t=>tileGet(...t)).length}}
+function drawTiles(c,cm){c.fillStyle='#f2efe9';c.fillRect(0,0,CW,CH);const zi=MZ(cm.z),v=camView(cm),s=256/(1<<zi),sz=s*v.k;
+  for(const [z,tx,ty] of tilesFor(cm)){const px=(tx*s-v.x0)*v.k,py=(ty*s-v.y0)*v.k,im=tileGet(z,tx,ty);if(im){c.drawImage(im,px,py,sz+.7,sz+.7);continue}
+    const pe=tileGet(z-1,tx>>1,ty>>1);if(pe){const hw=pe.width/2;c.drawImage(pe,(tx&1)*hw,(ty&1)*hw,hw,hw,px,py,sz+.7,sz+.7)}}}
+const easeIO=x=>x<=0?0:x>=1?1:x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+let mapFail=false;
+async function buildMapSeg(trip,revs,opt){const l=LBY[trip.line];if(!l)return null;const path=tripPath(trip),steps=path.length-1,to=l.s[path[steps]],isPin=trip.kind==='pin'||steps<1,vals=trip.vals&&trip.vals.length?trip.vals:[trip.roll];
+  const G=path.map(i=>geoKnown(l.id,l.s[i].c));for(const j of [0,steps])if(!G[j]){try{const r=await stationGeo(l,l.s[path[j]]);G[j]=r&&r.g}catch(e){}}if(!G[steps]||(!isPin&&!G[0]))return null;
+  for(let j=1;j<steps;j++)if(!G[j]){let b=j+1;while(!G[b])b++;const f=1/(b-j+1);G[j]=[G[j-1][0]+(G[b][0]-G[j-1][0])*f,G[j-1][1]+(G[b][1]-G[j-1][1])*f]}
+  const WP=G.map(g=>g?wpt(g):null),dst=WP[steps],gd=G[steps];
+  const shopG=revs.map(r=>r.plat!=null&&r.plng!=null&&isFinite(+r.plat)&&isFinite(+r.plng)&&dist(gd[0],gd[1],+r.plat,+r.plng)<3000?[+r.plat,+r.plng]:null),SP=shopG.map(g=>g?wpt(g):null),SD=shopG.map(g=>g?dist(gd[0],gd[1],g[0],g[1]):0);
+  const imgs=await Promise.all(revs.map(r=>loadImg((r.photos||[])[0])));const catIm=await Promise.all(revs.map(r=>{const c=catOf(r);return loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 84" width="240" height="168">${c.svg}</svg>`))}));
+  await resolveNames(revs.map(r=>r.by));const grp=groupOfTrip(trip),cast=grp?await castImgs(grp):[await charImg(S.ch,faceOK())];const whoName=r=>{const m=grp&&gMember(grp,r.by);return m?m.nick:maskName(nameCache[r.by])};
+  const light=l.id==='yellow',onC=light?'#141414':'#fff';
+  /* เวลา */
+  const T0=opt.first?2.3:1.5,tB=T0+1,Tt=isPin?0:Math.min(7,1+steps*.6),tC=tB+Tt,tD=tC+1.7,RS=[];let tt=tD;revs.forEach((r,i)=>{const w=SP[i]?2:.5;RS.push({s:tt,w,e:tt+w+3.1});tt+=w+3.1});const dur=tt+.3;
+  /* กล้อง */
+  const pts=[...WP.filter(Boolean),...SP.filter(Boolean)],xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),bw=Math.max(1e-9,Math.max(...xs)-Math.min(...xs)),bh=Math.max(1e-9,Math.max(...ys)-Math.min(...ys));
+  const ov=[(Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2],zOv=clamp(Math.log2(Math.min((CW-180)/(2*bw),(CH-760)/(2*bh))),11,15),zT=14.7,zA=16.4;
+  const keys=[],K=(t,p,z,dy=0)=>keys.push({t,x:p[0],y:p[1]+dy/(2*Math.pow(2,z)),z});
+  K(0,ov,zOv-.15);K(T0,ov,zOv);K(tB,WP[isPin?steps:0],isPin?zA-.6:zT);if(!isPin)K(tC,dst,zT);K(tC+1.1,dst,zA,40);
+  RS.forEach((R,i)=>{const prev=keys[keys.length-1];keys.push({...prev,t:R.s});if(SP[i]){const m=[(dst[0]+SP[i][0])/2,(dst[1]+SP[i][1])/2],dx=Math.abs(dst[0]-SP[i][0]),dy=Math.abs(dst[1]-SP[i][1]),z=clamp(Math.log2(Math.min((CW-220)/(2*Math.max(dx,1e-9)),300/(2*Math.max(dy,1e-9)))),15.3,18);K(R.s+1.3,m,z,MCY-470)}else K(R.s+.5,dst,zA+.3,MCY-470)});
+  const headU=t=>isPin?steps:steps*easeIO((t-tB)/Math.max(Tt,.01));const headP=u=>{if(isPin)return dst;const i=Math.min(Math.floor(u),steps-1),f=u-i;return [WP[i][0]+(WP[i+1][0]-WP[i][0])*f,WP[i][1]+(WP[i+1][1]-WP[i][1])*f]};
+  function camAt(t){if(!isPin&&t>=tB&&t<tC){const p=headP(headU(t));return {x:p[0],y:p[1],z:zT}}let i=0;while(i<keys.length-2&&t>keys[i+1].t)i++;const a=keys[i],b=keys[i+1]||a,f=easeIO((t-a.t)/Math.max(1e-6,b.t-a.t));return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,z:a.z+(b.z-a.z)*f}}
+  const cams=[];for(let t=0;t<=dur;t+=1/12)cams.push(camAt(t));const pr=await preloadTiles(cams,p=>{const m=$('stMsg');if(m)m.textContent=`กำลังโหลดแผนที่ ${Math.round(p*100)}%`});if(!pr.n||pr.ok/pr.n<.5){mapFail=true;return null}
+  const cues=[];if(isPin)cues.push({t:.4,f:500,d:.12},{t:1,f:1320,d:.12});else for(let t=.1;t<1.2;t+=.08)cues.push({t,f:300+((t*977)%300),d:.03,v:.04});cues.push({t:1.25,f:880,d:.15});for(let i=1;i<=steps&&!isPin;i++)cues.push({t:tB+Tt*(i/steps),f:520+i*25,d:.05,v:.06});cues.push({t:tC+.15,f:880,d:.12},{t:tC+.28,f:1175,d:.2});RS.forEach((R,i)=>{if(SP[i])cues.push({t:R.s+R.w-.2,f:990,d:.08});cues.push({t:R.s+R.w+.1,f:660,d:.08},{t:R.s+R.w+.25,f:880,d:.1})});
+  let cm=null,v=null;const S2=p=>[CW/2+(p[0]-cm.x)*v.k,MCY+(p[1]-cm.y)*v.k];
+  function poly(c,ps,w,col){c.beginPath();ps.forEach((p,i)=>{const q=S2(p);i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])});c.lineWidth=w;c.strokeStyle=col;c.lineCap='round';c.lineJoin='round';c.stroke()}
+  function label(c,s,x,y,size,col,align='left'){c.font=`600 ${size}px Mitr,"IBM Plex Sans Thai",sans-serif`;c.textAlign=align;c.lineWidth=7;c.strokeStyle='rgba(255,255,255,.95)';c.lineJoin='round';c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y)}
+  function pin(c,p,col,pop,txt){if(pop<=0)return;const [x,y]=S2(p);c.save();c.translate(x,y);c.scale(pop,pop);c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(0,4,15,5,0,0,7);c.fill();c.fillStyle=col;c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-28,-36,-28,-70,0,-70);c.bezierCurveTo(28,-70,28,-36,0,0);c.fill();c.lineWidth=4;c.strokeStyle='#fff';c.stroke();c.fillStyle='#fff';c.beginPath();c.arc(0,-46,10,0,7);c.fill();c.restore();
+    if(txt&&pop>.85){c.font='600 28px Mitr,"IBM Plex Sans Thai",sans-serif';const w=c.measureText(txt).width;rr(c,x-w/2-18,y-130,w+36,48,24);c.fillStyle='rgba(20,20,20,.88)';c.fill();tx(c,txt,x,y-96,28,'#fff','center',600)}}
+  function hud(c,t1,t2){c.save();c.shadowColor='rgba(0,0,0,.18)';c.shadowBlur=18;rr(c,28,46,CW-56,118,26);c.fillStyle='rgba(255,255,255,.95)';c.fill();c.restore();rr(c,48,70,86,70,16);c.fillStyle=l.c;c.fill();tx(c,l.sys,91,116,l.sys.length>3?24:28,onC,'center',600);tx(c,t1,154,104,38,'#141414','left',600);c.font='400 24px "IBM Plex Sans Thai",sans-serif';const s2=wrap(c,t2,CW-210,1)[0]||'';tx(c,s2,154,140,24,'#666','left',400,'IBM Plex Sans Thai')}
+  function stat(c,x,y,a,b){tx(c,a,x,y,38,'#141414','center',600);tx(c,b,x,y+32,21,'#777','center',400,'IBM Plex Sans Thai')}
+  function card(c,i,f){const r=revs[i],y=CH-482+(1-easeIO(f))*520;c.save();c.shadowColor='rgba(0,0,0,.25)';c.shadowBlur=30;rr(c,28,y,CW-56,450,30);c.fillStyle='#fff';c.fill();c.restore();
+    const im=imgs[i],ct=catOf(r);c.save();rr(c,52,y+28,160,160,22);c.clip();if(im)cover(c,im,52,y+28,160,160);else{const g=c.createLinearGradient(52,y+28,212,y+188);g.addColorStop(0,ct.g[0]);g.addColorStop(1,ct.g[1]);c.fillStyle=g;c.fillRect(52,y+28,160,160);if(catIm[i])c.drawImage(catIm[i],62,y+52,140,98)}c.restore();
+    const nh=wtx(c,r.shop,234,y+70,34,'#141414',CW-300,2,1.15,'left',600);tx(c,`${ct.th} · ${SP[i]?'ห่างสถานี'+to.t+' '+mtxt(SD[i]):'สถานี'+to.t}`,234,y+76+nh,22,'#777','left',400,'IBM Plex Sans Thai');
+    const sf=clamp((f-.3)/.6,0,1),ns=clamp(+r.stars||0,0,5);for(let k=0;k<5;k++){c.globalAlpha=k<ns?clamp(sf*5-k,0,1):.25;tx(c,'★',234+k*40,y+170,38,k<ns?'#f59e0b':'#c9c9c9','left',400,'sans-serif')}c.globalAlpha=1;
+    let yy=y+214;if(r.here){rr(c,52,yy,226,44,22);c.fillStyle='#e7f6e9';c.fill();tx(c,'✓ รีวิวจากที่จริง',72,yy+30,22,'#1b5e20','left',600,'IBM Plex Sans Thai')}
+    const q=String(r.note||String(r.menu||'').split('\n').filter(Boolean).slice(0,3).join(' · ')||'').trim();if(q)wtx(c,'“'+q+'”',52,yy+(r.here?92:40),27,'#141414',CW-104,r.here?1:2,1.3,'left',400,'IBM Plex Sans Thai');
+    c.strokeStyle='#eee';c.lineWidth=2;c.beginPath();c.moveTo(52,y+340);c.lineTo(CW-52,y+340);c.stroke();const pp=r.price!=null?ppOf(r):null;
+    stat(c,150,y+398,pp!=null?`~${pp.toLocaleString('th-TH')} ฿`:'—','ต่อคน');stat(c,CW/2,y+398,isPin?'วาร์ป':`${steps} สถานี`,isPin?'ปักหมุดมา':'ที่ทอยมา');c.font='600 38px Mitr';const wn=wrap(c,r.by?whoName(r):'นักชิม',190,1)[0]||'';stat(c,CW-150,y+398,wn,'รีวิวโดย')}
+  function draw(c,t){c.save();c.clearRect(0,0,CW,CH);cm=camAt(t);v=camView(cm);drawTiles(c,cm);
+    const u=t<tB?0:headU(t),hp=headP(u);
+    if(!isPin){const all=WP;poly(c,all,22,'rgba(255,255,255,.95)');poly(c,all,13,l.c+'66');const done=[];for(let i=0;i<=Math.floor(u)&&i<=steps;i++)done.push(WP[i]);if(u<steps)done.push(hp);if(done.length>1){poly(c,done,26,l.c+'40');poly(c,done,13,l.c)}}
+    const zNow=cm.z;path.forEach((si,j)=>{if(isPin&&j<steps)return;const p=WP[j],[x,y]=S2(p),on=u>=j-.001,end=j===0||j===steps;c.beginPath();c.arc(x,y,end?11:8,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=5;c.strokeStyle=l.c;c.stroke();if(on){c.beginPath();c.arc(x,y,end?6:4,0,7);c.fillStyle=l.c;c.fill()}
+      if(end||zNow<16)label(c,l.s[si].t,x+18,y-14,end?28:22,on?'#141414':'#6b6b6b')});
+    RS.forEach((R,i)=>{if(!SP[i]||t<R.s)return;const f=easeIO((t-R.s-.2)/(R.w-.4)),e=[dst[0]+(SP[i][0]-dst[0])*f,dst[1]+(SP[i][1]-dst[1])*f];if(t<R.e||i===RS.length-1){c.setLineDash([2,18]);poly(c,[dst,e],11,'#1a73e8');c.setLineDash([])}
+      pin(c,SP[i],'#e4572e',t<R.s+R.w-.25?0:Math.min(1,(t-R.s-R.w+.25)*4)*(1+.18*Math.sin(clamp((t-R.s-R.w+.25)*3,0,1)*Math.PI)),null)});
+    const ap=t<tC?0:Math.min(1,(t-tC)*4)*(1+.15*Math.sin(clamp(t-tC,0,1)*Math.PI));pin(c,dst,l.c,ap,t>tC+.25&&t<tD+.2?`ถึง${to.t}แล้ว!`:null);
+    /* ตัวละคร: นั่งรถไฟไปกับหัวเส้น แล้วเดินไปร้าน */
+    let who=t<tC?hp:dst;const Rn=RS.find(R=>t>=R.s&&t<R.e)||(RS.length&&t>=RS[RS.length-1].s?RS[RS.length-1]:null);if(Rn){const i=RS.indexOf(Rn);if(SP[i]){const f=easeIO((t-Rn.s-.2)/(Rn.w-.4));who=[dst[0]+(SP[i][0]-dst[0])*f,dst[1]+(SP[i][1]-dst[1])*f]}}
+    if(t>=T0&&cast[0]){const q0=S2(who),moving=t<tC||!!(Rn&&t<Rn.s+Rn.w),x=q0[0]-(moving?0:58),y=q0[1]+(moving?0:8),bob=moving?Math.abs(Math.sin(t*9))*6:0,w=74,h=w*74/60;for(let j=Math.min(cast.length,4)-1;j>=0;j--){const im=cast[j];if(im)c.drawImage(im,x-w/2+(j?((j%2?-1:1)*Math.ceil(j/2)*34):0),y-h-14-bob+(j?6:0),w*(j?.85:1),h*(j?.85:1))}}
+    if(t<T0+.4){const a=clamp((T0+.4-t)/.4,0,1);c.globalAlpha=a;c.fillStyle='rgba(10,12,14,.55)';c.fillRect(0,0,CW,CH);const rolling=t<1.25,n=vals.length,sz=n>2?150:190,gap=sz+36,rg=rnd(Math.floor(t*12)+5);
+      if(!isPin)vals.forEach((vv,i)=>drawDie(c,CW/2+(i-(n-1)/2)*gap,500+(rolling?Math.sin(t*30+i)*26:0),sz,rolling?1+Math.floor(rg()*6):vv,rolling?Math.sin(t*25+i*2)*.5:0));
+      if(opt.count>1)tx(c,`ตาที่ ${opt.idx+1}/${opt.count}`,CW/2,300,40,'#fff','center',500);tx(c,isPin?'ปักหมุดวาร์ป!':rolling?'ทอยเต๋า...':`ทอยได้ ${trip.roll}!`,CW/2,780,72,'#fff','center',600);tx(c,isPin?'ไป '+to.t:`${l.s[path[0]].t} → ${rolling?'?':to.t}`,CW/2,846,34,'#fff','center',400,'IBM Plex Sans Thai');c.globalAlpha=1}
+    if(t>=T0){let Ri=RS.findIndex(R=>t>=R.s&&t<R.e);if(Ri<0&&RS.length&&t>=RS[RS.length-1].s)Ri=RS.length-1;const R=RS[Ri];
+      if(t<tC&&!isPin)hud(c,'กำลังเดินทาง',`สถานีที่ ${Math.min(steps,Math.floor(u+.02))}/${steps} · ${l.name}`);else if(!R)hud(c,'ถึงสถานี'+to.t,`${to.e} · ${to.c}`);else if(SP[Ri]&&t<R.s+R.w)hud(c,'เดินไปร้าน',`ระยะ ${mtxt(SD[Ri])} · เดิน ~${Math.max(1,Math.round(SD[Ri]/75))} นาที`);else hud(c,revs.length>1?`รีวิว ${Ri+1}/${revs.length}`:'รีวิวร้าน',(SP[Ri]?'ห่างสถานี '+mtxt(SD[Ri])+' · ':'')+'สถานี'+to.t)}
+    RS.forEach((R,i)=>{const s0=R.s+R.w,last=i===RS.length-1;if(t>=s0&&(last||t<R.e+.25)){const out=!last&&t>R.e-.05?clamp((t-R.e+.05)/.3,0,1):0;card(c,i,clamp((t-s0)/.55,0,1)-out)}});
+    c.font='400 17px "IBM Plex Sans Thai",sans-serif';c.textAlign='left';c.lineWidth=4;c.strokeStyle='rgba(255,255,255,.8)';c.strokeText(MAP_TILES.attr,16,CH-14);c.fillStyle='#555';c.fillText(MAP_TILES.attr,16,CH-14);
+    c.font='600 24px Mitr';c.textAlign='right';c.strokeText('#เต๋าทอย',CW-18,CH-14);c.fillStyle='#141414';c.fillText('#เต๋าทอย',CW-18,CH-14);c.restore()}
+  const ep=Math.max(1,trips.slice().sort((a,b)=>a.ts-b.ts).findIndex(x=>x.id===trip.id)+1||trips.length);
+  return {dur,draw,cues,name:`ep${ep}-map-${to.t.replace(/[^\p{L}\p{N}]+/gu,'-')}`}}
+async function buildStory(sel){const n=sel.items.length,segs=[];mapFail=false;const useMap=S.clipSty==='map'&&canStyle(CLIP_STYLES.find(x=>x.id==='map'));for(let i=0;i<n;i++){const it=sel.items[i],o={first:i===0,idx:i,count:n};let sg=null;if(useMap){try{sg=await buildMapSeg(it.trip,it.revs.slice(0,6),o)}catch(e){console.warn('mapSeg',e&&e.message||e);sg=null}}segs.push(sg||await buildSeg(it.trip,it.revs.slice(0,6),o))}
 const sg=sel.items.map(it=>groupOfTrip(it.trip)).find(Boolean),GW=sg?await groupWallets(sel.key,sg):null;segs.push(buildEnd(walletFor(sel.key),sel.items[0].trip.ts,sel.items[n-1].trip,n,GW));let off=0;const parts=segs.map(sg=>{const p={sg,off};off+=sg.dur;return p});
 const cues=parts.flatMap(p=>p.sg.cues.map(q=>({...q,t:q.t+p.off})));
 function draw(c,t){let p=parts[parts.length-1];for(const x of parts){if(t<x.off+x.sg.dur){p=x;break}}p.sg.draw(c,Math.max(0,Math.min(t-p.off,p.sg.dur-1e-3)))}
 const d=new Date(sel.items[0].trip.ts);return {dur:off,draw,cues,name:`thoytao-${isoDay(d)}-${n}st`}}
 let curSel=null;
-async function openStory(sel){if(!sel||!sel.items||!sel.items.length)return;curSel=sel;recBlob=null;$('stSave').hidden=true;$('stShare').hidden=true;$('stVid').hidden=true;$('stCv').hidden=false;$('stMsg').textContent='กำลังเตรียม...';$('story').classList.add('show');
+async function openStory(sel){if(!sel||!sel.items||!sel.items.length)return;curSel=sel;drawSty();recBlob=null;$('stSave').hidden=true;$('stShare').hidden=true;$('stVid').hidden=true;$('stCv').hidden=false;$('stMsg').textContent='กำลังเตรียม...';$('story').classList.add('show');
 try{await Promise.all([document.fonts.load('600 60px Mitr'),document.fonts.load('500 60px Mitr'),document.fonts.load('400 30px "IBM Plex Sans Thai"')])}catch(e){}
-story=await buildStory(sel);$('stMsg').textContent=`ความยาว ${Math.round(story.dur)} วินาที · แนวตั้ง 9:16`;playStory()}
+story=await buildStory(sel);stInfo();playStory()}
+function stInfo(){$('stMsg').textContent=(mapFail?'โหลดแผนที่ไม่ได้บางตอน ใช้แบบการ์ตูนแทน · ':'')+`ความยาว ${Math.round(story.dur)} วินาที · แนวตั้ง 9:16`}
+function drawSty(){const cur=S.clipSty==='map'?'map':'classic';$('stSty').innerHTML=CLIP_STYLES.map(x=>`<button type="button" data-sty="${x.id}" aria-pressed="${x.id===cur}">${x.t}${x.vip?' <b class="vip">VIP</b>':''}</button>`).join('')}
+$('stSty').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||recBusy)return;const st=CLIP_STYLES.find(x=>x.id===b.dataset.sty);if(!canStyle(st)){toast('คลิปแบบนี้สำหรับสมาชิก VIP');return}if((S.clipSty||'classic')===st.id)return;S.clipSty=st.id;saveLocal();drawSty();if(!curSel)return;cancelAnimationFrame(stRaf);recBlob=null;$('stSave').hidden=true;$('stShare').hidden=true;$('stVid').hidden=true;$('stCv').hidden=false;$('stMsg').textContent='กำลังเตรียม...';story=await buildStory(curSel);stInfo();playStory()});
 function playStory(onEnd,onTick){cancelAnimationFrame(stRaf);const c=$('stCv').getContext('2d');const t0=performance.now();let prev=-1;const loop=now=>{const t=Math.min((now-t0)/1000,story.dur);story.draw(c,t);story.cues.forEach(q=>{if(q.t>prev&&q.t<=t)beep(q.f,q.d,q.v||.08)});prev=t;onTick&&onTick(t);if(t<story.dur)stRaf=requestAnimationFrame(loop);else onEnd&&onEnd()};stRaf=requestAnimationFrame(loop)}
-$('stPlay').addEventListener('click',async()=>{if(recBusy)return;if(!curSel)return;$('stVid').hidden=true;$('stCv').hidden=false;story=await buildStory(curSel);playStory()});
+$('stPlay').addEventListener('click',async()=>{if(recBusy)return;if(!curSel)return;$('stVid').hidden=true;$('stCv').hidden=false;story=await buildStory(curSel);stInfo();playStory()});
 $('stClose').addEventListener('click',()=>{if(recBusy)return;cancelAnimationFrame(stRaf);$('story').classList.remove('show');const v=$('stVid');if(v.src){URL.revokeObjectURL(v.src);v.removeAttribute('src')}});
 /* อัดคลิปแบบเรนเดอร์ทีละเฟรม (WebCodecs + mp4-muxer): ได้ MP4 ความยาวครบทุกเครื่องที่รองรับ ไม่ขึ้นกับความเร็วเครื่อง/การสลับแอป
    เครื่องที่ไม่รองรับ จะกลับไปใช้ MediaRecorder แบบเดิม */
