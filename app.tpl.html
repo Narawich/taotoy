@@ -307,6 +307,8 @@ img.gav{border-width:2.5px;border-style:solid}
 .rvb .rvs{font-size:11.5px;color:var(--mute);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rvb .rvp{display:flex;align-items:baseline;gap:6px;margin-top:4px;font:600 19px Mitr,sans-serif;color:var(--ink)}
 .rvb .rvp .rvst{color:#f59e0b;font-size:16px;letter-spacing:1px}.rvb .rvp .rvst i{font-style:normal;color:var(--line)}
+.rvb .rvp .rvlk{margin-left:auto;color:var(--mute);font:600 13px 'IBM Plex Sans Thai',sans-serif}.rvb .rvp .rvlk.on{color:#e11d48}
+.likebtn{flex:1;min-height:44px;font-weight:600}.likebtn[aria-pressed=true]{background:#ffe4ec;border-color:#e11d48;color:#be123c}
 .rvb .rvp small{font:500 12px 'IBM Plex Sans Thai',sans-serif;color:#c2410c}
 .catpick{display:flex;flex-wrap:wrap;gap:6px}
 .catpick button{min-height:40px;padding:0 10px 0 4px;border-radius:999px;display:flex;align-items:center;gap:6px;font-size:14px;background:var(--card);border:1.5px solid transparent}
@@ -457,7 +459,7 @@ img.gav{border-width:2.5px;border-style:solid}
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
     <span class="small" id="toolMsg" role="status"></span>
   </div>
-  <p class="small">เวอร์ชัน 2.16 · ชื่อร้านตามเสียงข้างมาก</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
+  <p class="small">เวอร์ชัน 2.17 · ถูกใจร้าน + เช็กระยะ</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
   <p class="small">แผนที่ร้าน: © ผู้ร่วมพัฒนา OpenStreetMap · แผนที่รถไฟเป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
 
 
@@ -503,6 +505,7 @@ img.gav{border-width:2.5px;border-style:solid}
     <div class="full fsug" id="fSug" hidden></div>
     <div class="full"><div class="small" style="margin:0 0 6px">ประเภทร้าน</div><div class="catpick" id="fCat" role="group" aria-label="ประเภทร้าน"></div></div>
     <div class="full fplace" id="fPlace" hidden></div>
+    <div class="full fhere"><button type="button" id="fHere">ยืนยันว่ากินที่ร้านจริง (ใช้ GPS)</button><span id="fHereMsg" class="small"></span></div>
     <div class="full"><div class="thumbs" id="fThumbs"></div><input id="fFile" type="file" accept="image/*" multiple hidden><div class="small" id="fUp"></div></div>
     <div class="full"><div class="starpick" id="fStars"></div></div>
     <label class="full">เมนูที่สั่ง<textarea id="fMenu" class="menubox" maxlength="500" placeholder="ใส่ได้หลายเมนู บรรทัดละเมนู เช่น&#10;ข้าวมันไก่ผสม&#10;ซุปฟัก&#10;น้ำจับเลี้ยง"></textarea></label>
@@ -552,6 +555,8 @@ img.gav{border-width:2.5px;border-style:solid}
 .plab{background:rgba(255,255,255,.88)!important;border:0!important;box-shadow:none!important;padding:1px 5px!important;font:500 12px 'IBM Plex Sans Thai',sans-serif!important;color:#222!important;border-radius:6px!important}.plab::before{display:none}
 .area.zlo .plab{display:none}
 .leaflet-div-icon{background:none!important;border:0!important}
+.fhere{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fhere button{min-height:40px;font-size:14px}.fhere button[aria-pressed=true]{background:#e7f6e9;border-color:#2e7d32;color:#1b5e20;font-weight:600}
+.herebadge{display:inline-block;background:#e7f6e9;color:#1b5e20;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;margin:0 auto 6px}
 .fplace{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:10px;padding:6px 10px;font-size:14px}.fplace b{flex:1;font-weight:500}.fplace button{min-height:30px;padding:0 10px;font-size:13px}
 </style>
 <div class="area" id="area" role="dialog" aria-label="แผนที่ร้านรอบสถานี">
@@ -591,7 +596,7 @@ img.gav{border-width:2.5px;border-style:solid}
 /*DATA*/
 /*STORE-START*/
 /* Store: ตัวเชื่อมข้อมูล (เวอร์ชัน claude.ai artifact) — เวอร์ชัน Supabase ใช้ src/store-supabase.js แทนบล็อกนี้ */
-const Store=(()=>{let isOwner=false,db=null,assets=null,user=null,dl=null,samp=null,meId=null,GS=[],MS=[],gcb=null;
+const Store=(()=>{let LK=[],isOwner=false,db=null,assets=null,user=null,dl=null,samp=null,meId=null,GS=[],MS=[],gcb=null;
 const pushG=()=>{if(!gcb)return;const ids=new Set(MS.filter(m=>m.uid===meId).map(m=>m.group));gcb(GS.filter(g=>ids.has(g.id)).map(g=>({id:g.id,name:g.name,owner:g.owner,ts:g.ts,members:MS.filter(m=>m.group===g.id).sort((a,b)=>(a.ts||0)-(b.ts||0)).map(m=>({uid:m.uid,nick:m.nick,face:m.face||null,ch:m.ch||0}))})))};
 const GA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',normCode=c=>{c=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length===9&&c.startsWith('TOY'))c=c.slice(3);return c};
 const A={name:'claude',canSignIn:false,canSave:false,canGroup:false,signedIn:false,
@@ -611,6 +616,7 @@ async start(cb){
   gcb=cb.onGroups;A.canGroup=!!meId;
   db.collection('groups').onSnapshot(s=>{GS=s.docs.map(d=>({...d.data(),id:d.id}));pushG()},()=>{});
   db.collection('members').onSnapshot(s=>{MS=s.docs.map(d=>d.data());pushG()},()=>{});
+  db.collection('likes').onSnapshot(s=>{LK=s.docs.map(d=>d.data())},()=>{});
   db.collection('shopMerges').onSnapshot(s=>cb.onMerges&&cb.onMerges(s.docs.map(d=>d.data())),()=>{});
   db.collection('stationGeo').onSnapshot(s=>cb.onStationGeo&&cb.onStationGeo(s.docs.map(d=>d.data())),()=>{});
   db.collection('places').onSnapshot(s=>cb.onPlaces&&cb.onPlaces(s.docs.map(d=>({...d.data(),id:d.id})).filter(x=>x.status==='approved'||x.by===meId||owner)),()=>{});isOwner=owner;
@@ -634,6 +640,9 @@ async leaveGroup(gid){if(!db||!meId)return;await db.collection('members').doc(gi
 async refreshGroups(){},
 async addPlace(p){if(!db||!meId)throw {code:'auth'};await db.collection('places').doc(p.id).set({name:String(p.name).slice(0,80),lat:+p.lat,lng:+p.lng,line:p.line,code:p.code,photo:p.photo||null,status:isOwner?'approved':'pending',by:meId,ts:Date.now()})},
 async setPlaceStatus(id,status){if(!db||!isOwner)return;const s=await db.collection('places').doc(id).get();if(s.exists)await db.collection('places').doc(id).set({...s.data(),status})},
+async likes(line){return LK.filter(x=>x.line===line).map(x=>({line:x.line,code:x.code,k:x.k,u:x.u}))},
+async like(line,code,k){if(!db||!meId)throw {code:'auth'};const id=(line+'_'+code+'_'+k+'_'+meId).replace(/[^\w:-]/g,'_').slice(0,200);const r={line,code,k,u:meId,ts:Date.now()};LK.push(r);await db.collection('likes').doc(id).set(r)},
+async unlike(line,code,k){if(!db||!meId)return;const id=(line+'_'+code+'_'+k+'_'+meId).replace(/[^\w:-]/g,'_').slice(0,200);LK=LK.filter(x=>!(x.line===line&&x.code===code&&x.k===k&&x.u===meId));await db.collection('likes').doc(id).delete()},
 async mergeShops(rows){if(!db||!isOwner)throw {code:'auth'};for(const r of rows)await db.collection('shopMerges').doc((r.line+'_'+r.code+'_'+r.src).replace(/[^\w:-]/g,'_').slice(0,140)).set(r)},
 async setStationGeo(line,code,lat,lng){if(!db||!isOwner)throw {code:'auth'};await db.collection('stationGeo').doc(line+'_'+code).set({line,code,lat,lng,ts:Date.now()})},
 async deletePlace(id){if(db)await db.collection('places').doc(id).delete()},
@@ -758,7 +767,7 @@ $('cpList').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){cons
 $('cpMake').addEventListener('click',()=>{const key=keyFromIso($('cpDate').value),items=dayItems(key);const sel=cpOrder.map(id=>items.find(it=>it.trip.id===id)).filter(Boolean).map(it=>({trip:it.trip,revs:it.revs.slice(0,groupOfTrip(it.trip)?6:3)}));if(!sel.length)return;hideSheet('shClip');openStory({key,items:sel})});
 
 /* station sheet */
-function openStation(lid,i,place){view={lid,i,place:place||null};const l=LBY[lid],s=l.s[i];$('stBadge').textContent=s.c;$('stBadge').style.background=l.c;$('stBadge').style.color=l.id==='yellow'?'#141414':'#fff';$('stCode').textContent=`${s.e} · ${l.name}`;$('stTitle').textContent=s.t;
+function openStation(lid,i,place){view={lid,i,place:place||null};loadLikes(lid).then(()=>{if(view&&view.lid===lid&&open.includes('shSt'))renderStWall()});const l=LBY[lid],s=l.s[i];$('stBadge').textContent=s.c;$('stBadge').style.background=l.c;$('stBadge').style.color=l.id==='yellow'?'#141414':'#fff';$('stCode').textContent=`${s.e} · ${l.name}`;$('stTitle').textContent=s.t;
 const q=encodeURIComponent(`ร้านอาหาร ใกล้ สถานี${s.t} ${l.sys}`),q2=encodeURIComponent(`#สถานี${s.t.replace(/[\s.]/g,'')} #ของกิน`);
 $('stLinks').innerHTML=`<a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Google Maps</a><a href="https://www.tiktok.com/search?q=${q2}" target="_blank" rel="noopener">TikTok #สถานี${esc(s.t.replace(/[\s.]/g,''))} #ของกิน</a>`;
 $('stMove').hidden=(lid===S.line&&i===S.pos)||isFollower();renderStWall();showSheet('shSt')}
@@ -793,10 +802,10 @@ function shrink(file,max,q){return new Promise((res,rej)=>{const u=URL.createObj
 $('fFile').addEventListener('change',async e=>{const files=[...e.target.files].slice(0,4-fm.photos.length);e.target.value='';for(const f of files){$('fUp').textContent='กำลังอัปโหลดรูป...';try{let url=null;if(online){const r=await shrink(f,1400,.82);url=await Store.uploadPhoto(r.blob)}if(!url){const r=await shrink(f,520,.7);url=r.data}fm.photos.push(url);$('fUp').textContent=''}catch(err){$('fUp').textContent=err&&err.code==='auth'?'ต้องเข้าสู่ระบบก่อน (ตั้งค่า > บัญชี)':'อัปโหลดรูปไม่สำเร็จ ลองใหม่'}drawThumbs()}});
 function openForm(r,lid,i,place){lid=r?.line||lid;const st=r?r.code:LBY[lid].s[i].c;fm={stars:r?.stars||0,tags:[...(r?.tags||[])],col:r?.color||COLS[Math.floor(Math.random()*COLS.length)],photos:[...(r?.photos||[])],id:r?.id||null,pm:r?.pm||'pp'};
 $('fmTitle').textContent=r?'แก้ไขรีวิว':'รีวิว สถานี'+LBY[lid].s.find(x=>x.c===st).t;$('fmSub').textContent=!r&&S.mission&&lid===S.line&&i===S.pos?`ภารกิจ: ${S.mission.m} · งบ ${S.mission.b} ฿`:LBY[lid].name;
-fm.place=r?(r.place?{id:r.place,name:r.shop,lat:r.plat,lng:r.plng}:null):(place||null);drawFPlace();fm.cat=r?(r.cat||null):(place&&KIND2CAT[place.kind])||null;drawCat();$('fSug').hidden=true;$('fLine').value=lid;fillSt(lid,st);$('fShop').value=r?.shop||(place?place.name:'');$('fMenu').value=r?.menu||'';$('fPrice').value=r?.price??'';$('fPpl').value=r?.ppl||1;$('fExit').value=r?.exit||'';$('fWalk').value=r?.walk??'';$('fNote').value=r?.note||'';$('fUp').textContent='';
+fm.place=r?(r.place?{id:r.place,name:r.shop,lat:r.plat,lng:r.plng}:null):(place||null);drawFPlace();fm.cat=r?(r.cat||null):(place&&KIND2CAT[place.kind])||null;drawCat();$('fSug').hidden=true;fm.here=r?!!r.here:false;drawHere();$('fLine').value=lid;fillSt(lid,st);$('fShop').value=r?.shop||(place?place.name:'');$('fMenu').value=r?.menu||'';$('fPrice').value=r?.price??'';$('fPpl').value=r?.ppl||1;$('fExit').value=r?.exit||'';$('fWalk').value=r?.walk??'';$('fNote').value=r?.note||'';$('fUp').textContent='';
 drawStars();drawTags();drawThumbs();drawPM();showSheet('shForm');$('shForm').querySelector('.sb').scrollTop=0}
 $('shForm').addEventListener('submit',async e=>{e.preventDefault();const lid=$('fLine').value,code=$('fSt').value,st=LBY[lid].s.find(x=>x.c===code),old=reviews.find(x=>x.id===fm.id);
-const r={by:old?old.by||null:ME.id,id:fm.id||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),line:lid,code,st:st.t,stEn:st.e,shop:$('fShop').value.trim(),menu:$('fMenu').value.trim(),price:$('fPrice').value===''?null:+$('fPrice').value,pm:fm.pm,ppl:fm.pm==='total'?Math.max(1,+$('fPpl').value||1):null,exit:$('fExit').value.trim(),walk:$('fWalk').value===''?null:+$('fWalk').value,stars:fm.stars,tags:fm.tags,note:$('fNote').value.trim(),color:fm.col,photos:fm.photos,cat:fm.cat||null,place:fm.place?fm.place.id:null,plat:fm.place?fm.place.lat:null,plng:fm.place?fm.place.lng:null,mission:old?old.mission:(S.mission?S.mission.m:''),r:old?old.r:Math.round((Math.random()*4-2)*10)/10,ts:old?old.ts:Date.now()};
+const r={by:old?old.by||null:ME.id,id:fm.id||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),line:lid,code,st:st.t,stEn:st.e,shop:$('fShop').value.trim(),menu:$('fMenu').value.trim(),price:$('fPrice').value===''?null:+$('fPrice').value,pm:fm.pm,ppl:fm.pm==='total'?Math.max(1,+$('fPpl').value||1):null,exit:$('fExit').value.trim(),walk:$('fWalk').value===''?null:+$('fWalk').value,stars:fm.stars,tags:fm.tags,note:$('fNote').value.trim(),color:fm.col,photos:fm.photos,cat:fm.cat||null,here:!!fm.here,place:fm.place?fm.place.id:null,plat:fm.place?fm.place.lat:null,plng:fm.place?fm.place.lng:null,mission:old?old.mission:(S.mission?S.mission.m:''),r:old?old.r:Math.round((Math.random()*4-2)*10)/10,ts:old?old.ts:Date.now()};
 const w0=wallet(),before=w0?w0.rem:null,after=w0&&isToday(r.ts)?before+(old&&isToday(old.ts)?ppOf(old)||0:0)-(ppOf(r)||0):null;$('fSave').disabled=true;try{await putReview(r);moderateReview(r);if(before!=null&&after!=null&&after<0&&after<before)setTimeout(()=>showNeg(after,w0.b),350);drawMission();hideSheet('shForm');if(areaOpen()){arRefresh(r.place)}else if(!open.includes('shSt')&&!open.includes('shRv'))openStation(lid,LBY[lid].s.indexOf(st))}catch(err){$('fUp').textContent=err&&err.code==='auth'?'ต้องเข้าสู่ระบบก่อนโพสต์ (ตั้งค่า > บัญชี)':'บันทึกไม่สำเร็จ ลองใหม่'}$('fSave').disabled=false});
 
 /* data */
@@ -809,7 +818,7 @@ async function addTrip(t){trips=[t,...trips.filter(x=>x.id!==t.id)].slice(0,300)
 
 /* wall */
 let armed=null;
-function piHTML(r){const l=LBY[r.line]||LINES[0],st=Math.max(0,Math.min(5,+r.stars||0)),ph=(r.photos||[]).filter(okUrl),menus=String(r.menu||'').split('\n').map(x=>x.trim()).filter(Boolean),d=new Date(r.ts||Date.now());return `<div class="rcw"><article class="rc"><span class="stp" style="--c:${l.c}">${esc(r.code)}</span>${ph.length?`<div class="ph">${ph.map(u=>`<img src="${esc(u)}" alt="รูปจาก ${esc(r.shop)}" loading="lazy">`).join('')}</div>`:''}<h4>${esc(r.shop)}</h4><div class="loc">${r.cat?esc(catOf(r).th)+' · ':''}สถานี${esc(r.st)}${r.exit?` · ${esc(r.exit)}`:''}${r.walk!=null?` · เดิน ${esc(r.walk)} นาที`:''}</div>${menus.length?`<hr><ul class="items">${menus.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:''}${r.price!=null?`<hr>${r.pm==='total'?`<div class="ln"><span>รวมทั้งบิล · ${esc(r.ppl||1)} คน</span><span>${esc(baht(r.price))}</span></div>`:''}<div class="ln tot"><span>ต่อคน</span><span>~${esc(baht(ppOf(r)))}</span></div>`:''}<hr><div class="stars" aria-label="${st} ดาว">${'★'.repeat(st)}${'☆'.repeat(5-st)}</div>${r.note?`<p class="note">“${esc(r.note)}”</p>`:''}${(r.tags||[]).length?`<div class="tg">${r.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}<div class="foot"><span>${r.by?`<b class="who" data-uid="${esc(r.by)}">โดย ${esc(maskName(nameCache[r.by]))}</b><br>`:''}${d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})} ${d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}</span>${canMod(r)?`<span class="act"><button data-e="${esc(r.id)}">แก้ไข</button><button data-d="${esc(r.id)}">${armed===r.id?'ยืนยันลบ':'ลบ'}</button></span>`:(online&&ME.id?`<span class="act"><button data-rp="${esc(r.id)}" class="rpbtn">รายงาน</button></span>`:'')}</div></article></div>`}
+function piHTML(r){const l=LBY[r.line]||LINES[0],st=Math.max(0,Math.min(5,+r.stars||0)),ph=(r.photos||[]).filter(okUrl),menus=String(r.menu||'').split('\n').map(x=>x.trim()).filter(Boolean),d=new Date(r.ts||Date.now());return `<div class="rcw"><article class="rc"><span class="stp" style="--c:${l.c}">${esc(r.code)}</span>${ph.length?`<div class="ph">${ph.map(u=>`<img src="${esc(u)}" alt="รูปจาก ${esc(r.shop)}" loading="lazy">`).join('')}</div>`:''}<h4>${esc(r.shop)}</h4>${r.here?'<div style="text-align:center"><span class="herebadge">✓ รีวิวจากที่จริง</span></div>':''}<div class="loc">${r.cat?esc(catOf(r).th)+' · ':''}สถานี${esc(r.st)}${r.exit?` · ${esc(r.exit)}`:''}${r.walk!=null?` · เดิน ${esc(r.walk)} นาที`:''}</div>${menus.length?`<hr><ul class="items">${menus.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:''}${r.price!=null?`<hr>${r.pm==='total'?`<div class="ln"><span>รวมทั้งบิล · ${esc(r.ppl||1)} คน</span><span>${esc(baht(r.price))}</span></div>`:''}<div class="ln tot"><span>ต่อคน</span><span>~${esc(baht(ppOf(r)))}</span></div>`:''}<hr><div class="stars" aria-label="${st} ดาว">${'★'.repeat(st)}${'☆'.repeat(5-st)}</div>${r.note?`<p class="note">“${esc(r.note)}”</p>`:''}${(r.tags||[]).length?`<div class="tg">${r.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}<div class="foot"><span>${r.by?`<b class="who" data-uid="${esc(r.by)}">โดย ${esc(maskName(nameCache[r.by]))}</b><br>`:''}${d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})} ${d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}</span>${canMod(r)?`<span class="act"><button data-e="${esc(r.id)}">แก้ไข</button><button data-d="${esc(r.id)}">${armed===r.id?'ยืนยันลบ':'ลบ'}</button></span>`:(online&&ME.id?`<span class="act"><button data-rp="${esc(r.id)}" class="rpbtn">รายงาน</button></span>`:'')}</div></article></div>`}
 const FACE=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><circle cx="-7" cy="0" r="2.2" fill="#3b2a20"/><circle cx="7" cy="0" r="2.2" fill="#3b2a20"/><path d="M-4 4q4 4 8 0" stroke="#3b2a20" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="-12" cy="5" r="3" fill="#ff8fa3" opacity=".55"/><circle cx="12" cy="5" r="3" fill="#ff8fa3" opacity=".55"/></g>`;
 const SPK=(x,y,s=1,c='#fff')=>`<path transform="translate(${x} ${y}) scale(${s})" d="M0-6Q1-1 6 0Q1 1 0 6Q-1 1-6 0Q-1-1 0-6z" fill="${c}"/>`;
 const CATS=[
@@ -859,7 +868,7 @@ function lineShort(l){return l.name.replace(/^(BTS|MRT)\s*/,'')}
 function rvChips(){const sys=[...new Set(LINES.map(l=>l.sys))];$('rvLineSel').innerHTML=sys.map(x=>`<optgroup label="${esc(SYS_TH[x]||x)}">${LINES.filter(l=>l.sys===x).map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('')}</optgroup>`).join('');$('rvLineSel').value=RV.line;rvStOpts()}
 function rvStOpts(){const l=LBY[$('rvLineSel').value];$('rvStSel').innerHTML='<option value="">ทุกสถานีในสายนี้</option>'+l.s.map(x=>`<option value="${esc(x.c)}">${esc(x.c)} ${esc(x.t)}</option>`).join('');$('rvStSel').value=$('rvLineSel').value===RV.line?(RV.code||''):''}
 async function pageReviews(o){if(online&&Store.pageReviews)return Store.pageReviews(o);const t=String(o.q||'').toLowerCase();return reviews.filter(r=>r.line===o.line&&(!o.code||r.code===o.code)&&(!t||[r.shop,r.menu,r.st,r.stEn,r.note,(r.tags||[]).join(' ')].join(' ').toLowerCase().includes(t))).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(o.offset,o.offset+o.limit)}
-function rvReset(){RV.items=[];RV.off=0;RV.done=false;RV.loading=false;RV.seq++;renderWall();rvLoad()}
+function rvReset(){if(RV.line)loadLikes(RV.line).then(renderWall);RV.items=[];RV.off=0;RV.done=false;RV.loading=false;RV.seq++;renderWall();rvLoad()}
 async function rvLoad(){if(RV.loading||RV.done||!RV.line)return;RV.loading=true;const my=RV.seq;$('rvMore').textContent='กำลังโหลด...';let list=[];
   try{list=await pageReviews({line:RV.line,code:RV.code||'',q:RV.q,offset:RV.off,limit:RV_N})}catch(e){if(my!==RV.seq)return;RV.loading=false;$('rvMore').innerHTML='โหลดไม่สำเร็จ <button type="button" id="rvRetry" style="min-height:32px;font-size:13px">ลองใหม่</button>';$('rvRetry').onclick=rvLoad;return}
   if(my!==RV.seq)return;const have=new Set(RV.items.map(r=>r.id));RV.items.push(...list.filter(r=>!have.has(r.id)));RV.off+=list.length;RV.done=list.length<RV_N;RV.loading=false;renderWall();
@@ -871,7 +880,7 @@ $('rvLineSel').addEventListener('change',rvStOpts);
 $('rvForm').addEventListener('submit',e=>{e.preventDefault();RV.line=$('rvLineSel').value;RV.sys=LBY[RV.line].sys;RV.code=$('rvStSel').value;RV.q=$('fq').value.trim().slice(0,40);S.rvLine=RV.line;saveLocal();$('fq').blur();rvReset()});
 $('rvSb').addEventListener('scroll',()=>{if(!RV.io)rvCheck()},{passive:true});
 function rvTile(g){const l=LBY[g.line]||LINES[0],a=shopAgg(g),c=CATBY[a.cat]||CATBY.other,ph=a.photos[0];
-  return `<button type="button" class="rvt" data-shop="${esc(g.id)}" aria-label="${esc(g.name)} สถานี${esc(g.st)}"><span class="rvi" style="--g1:${c.g[0]};--g2:${c.g[1]}">${ph?`<img src="${esc(ph)}" alt="" loading="lazy">`:catSvg(c,'ill')}<span class="rvc" style="--c:${l.c}">${esc(g.code)}</span>${a.n>1?`<span class="rvph">${a.n} รีวิว</span>`:''}${CLD}</span><span class="rvb"><span class="rvn">${esc(g.name)}</span><span class="rvs">${esc(c.th)} · สถานี${esc(g.st)}</span><span class="rvp">${a.avg?`<span class="rvst">${'★'.repeat(Math.round(a.avg))}<i>${'★'.repeat(5-Math.round(a.avg))}</i></span>${a.avg.toFixed(1)}`:'<small style="color:var(--mute)">ยังไม่มีดาว</small>'}</span></span></button>`}
+  return `<button type="button" class="rvt" data-shop="${esc(g.id)}" aria-label="${esc(g.name)} สถานี${esc(g.st)}"><span class="rvi" style="--g1:${c.g[0]};--g2:${c.g[1]}">${ph?`<img src="${esc(ph)}" alt="" loading="lazy">`:catSvg(c,'ill')}<span class="rvc" style="--c:${l.c}">${esc(g.code)}</span>${a.n>1?`<span class="rvph">${a.n} รีวิว</span>`:''}${CLD}</span><span class="rvb"><span class="rvn">${esc(g.name)}</span><span class="rvs">${esc(c.th)} · สถานี${esc(g.st)}</span><span class="rvp">${a.avg?`<span class="rvst">${'★'.repeat(Math.round(a.avg))}<i>${'★'.repeat(5-Math.round(a.avg))}</i></span>${a.avg.toFixed(1)}`:'<small style="color:var(--mute)">ยังไม่มีดาว</small>'}${(()=>{const li=likeInfo(g);return li.n?`<small class="rvlk${li.me?' on':''}">♥ ${li.n}</small>`:''})()}</span></span></button>`}
 let oneId=null;function openOne(id){oneId=id;renderOne();showSheet('shOne')}
 function renderOne(){if(!oneId)return;const r=reviews.find(x=>x.id===oneId)||RV.items.find(x=>x.id===oneId)||(SHOP&&SHOP.g.revs.find(x=>x.id===oneId));if(!r){if(open.includes('shOne'))hideSheet('shOne');return}$('oneTtl').textContent=r.shop;$('oneBody').innerHTML=piHTML(r);setTimeout(whoRefresh,0)}
 function renderWall(){const byId=new Map(reviews.map(r=>[r.id,r]));RV.items=RV.items.map(r=>byId.get(r.id)||r);
@@ -1240,12 +1249,13 @@ $('arMe').addEventListener('click',async()=>{try{AR.me=await gps();arRender();AR
 function arPinCancel(silent){if(AR.pinMk&&AR.map)AR.map.removeLayer(AR.pinMk);AR.pin=null;AR.pinMk=null;AR.photo=null;AR.dupOk=false;$('arAdd').hidden=false;if(!silent)$('arCard').hidden=true}
 $('arAdd').addEventListener('click',async()=>{if(!AR.map)return;if(Store.canSignIn&&!ME.id){showSheet('shLogin');return}if(!Store.addPlace||(!online&&Store.name==='claude')){toast('ต้องออนไลน์และเข้าสู่ระบบก่อนปักร้าน');return}
   if(!ME.admin&&PLACES.filter(p=>p.by===ME.id&&Date.now()-(p.ts||0)<86400e3).length>=3){toast('ปักร้านใหม่ได้วันละ 3 ร้าน');return}
+  const sgk=AR.lid+':'+LBY[AR.lid].s[AR.i].c;if(!ME.admin&&Store.name==='supabase'&&!STA_DB[sgk]){toast('สถานีนี้ยังไม่มีพิกัดยืนยัน รอแอดมินตั้งพิกัดก่อนถึงจะปักร้านใหม่ได้');return}const sg=STA_DB[sgk]||AR.geo;
   arMsg('กำลังหาตำแหน่งของคุณ...');let me=null;try{me=await gps()}catch(e){}arMsg('');
   if(!me){if(!ME.admin){toast('ต้องเปิดตำแหน่ง (GPS) เพื่อยืนยันว่าอยู่ที่ร้านจริง');return}const c=AR.map.getCenter();me=[c.lat,c.lng]}
-  AR.me=me;if(!ME.admin&&AR.geo&&dist(AR.geo[0],AR.geo[1],me[0],me[1])>1000){arRender();toast(`คุณอยู่ห่างสถานี ${mtxt(dist(AR.geo[0],AR.geo[1],me[0],me[1]))} ปักได้เมื่ออยู่รอบสถานี (ไม่เกิน 1 กม.)`);return}
+  AR.me=me;if(!ME.admin&&sg&&dist(sg[0],sg[1],me[0],me[1])>1000){arRender();toast(`คุณอยู่ห่างสถานี ${mtxt(dist(sg[0],sg[1],me[0],me[1]))} ปักได้เมื่ออยู่รอบสถานี (ไม่เกิน 1 กม.)`);return}
   const LF=window.L;AR.pin={lat:me[0],lng:me[1],gps:me};AR.dupOk=false;AR.photo=null;$('arAdd').hidden=true;arRender();
   AR.pinMk=LF.marker(me,{draggable:true,zIndexOffset:2000,icon:LF.divIcon({className:'',iconSize:[0,0],html:`<svg class="pinmk" viewBox="0 0 30 42" width="30" height="42" style="transform:translate(-50%,-100%)"><path d="M15 41C15 41 2 25 2 15a13 13 0 0 1 26 0c0 10-13 26-13 26z" fill="#e4002b" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="#fff"/></svg>`})}).addTo(AR.map);
-  AR.pinMk.on('dragend',()=>{const p=AR.pinMk.getLatLng();if(!ME.admin&&dist(p.lat,p.lng,AR.pin.gps[0],AR.pin.gps[1])>150){AR.pinMk.setLatLng([AR.pin.lat,AR.pin.lng]);toast('ลากได้ไม่เกิน 150 ม. จากตำแหน่งที่คุณอยู่');return}AR.pin.lat=p.lat;AR.pin.lng=p.lng});
+  AR.pinMk.on('dragend',()=>{const p=AR.pinMk.getLatLng();if(!ME.admin&&(dist(p.lat,p.lng,AR.pin.gps[0],AR.pin.gps[1])>150||(sg&&dist(p.lat,p.lng,sg[0],sg[1])>1500))){AR.pinMk.setLatLng([AR.pin.lat,AR.pin.lng]);toast('ลากได้ไม่เกิน 150 ม. จากตำแหน่งที่คุณอยู่');return}AR.pin.lat=p.lat;AR.pin.lng=p.lng});
   AR.map.setView(me,18);arPinCard()});
 function arPinCard(msg){const c=$('arCard');c.hidden=false;c.innerHTML=`<h3>ปักร้านใหม่</h3><div class="meta">ลากหมุดแดงให้ตรงหน้าร้าน (ไม่เกิน 150 ม. จากตัวคุณ)${ME.admin?' · แอดมินปักแล้วขึ้นแผนที่ทันที':' · แอดมินตรวจก่อนขึ้นแผนที่ให้ทุกคนเห็น'}</div>
   <label>ชื่อร้าน<input type="text" id="apName" maxlength="80" placeholder="เช่น รถเข็นข้าวเหนียวหมูปิ้งหน้าซอย" value="${esc(AR.pinName||'')}"></label>
@@ -1262,7 +1272,7 @@ async function arPinGo(){if(AR.busy||!AR.pin)return;const name=($('apName').valu
     const p={id,name:name.slice(0,80),lat:+AR.pin.lat.toFixed(6),lng:+AR.pin.lng.toFixed(6),line:AR.lid,code:s.c,photo};await Store.addPlace(p);
     if(!PLACES.some(x=>x.id===id))PLACES=[{...p,status:ME.admin?'approved':'pending',by:ME.id,ts:Date.now()},...PLACES];AR.pinName='';arPinCancel(true);AR.sel=id;arRender();drawAdmin();
     toast(ME.admin?'เพิ่มร้านแล้ว':'ส่งร้านให้แอดมินตรวจแล้ว รีวิวต่อได้เลย');writeGate(AR.lid,AR.i,{id,name:p.name,lat:p.lat,lng:p.lng})}
-  catch(e){arPinCard(e&&e.code==='limit'?'ปักร้านใหม่ได้วันละ 3 ร้าน':e&&e.code==='auth'?'ต้องเข้าสู่ระบบก่อน':'ส่งไม่สำเร็จ ลองใหม่')}AR.busy=false}
+  catch(e){arPinCard(e&&e.code==='nogeo'?'สถานีนี้ยังไม่มีพิกัดยืนยัน รอแอดมินตั้งพิกัดก่อน':e&&e.code==='far'?'ร้านต้องอยู่ไม่เกิน 1.5 กม. จากสถานี':e&&e.code==='limit'?'ปักร้านใหม่ได้วันละ 3 ร้าน':e&&e.code==='auth'?'ต้องเข้าสู่ระบบก่อน':'ส่งไม่สำเร็จ ลองใหม่')}AR.busy=false}
 function drawFPlace(){const el=$('fPlace');if(!fm.place){el.hidden=true;return}el.hidden=false;el.innerHTML=`<span>ร้านในแผนที่:</span><b>${esc(fm.place.name)}</b><button type="button" id="fpX">ไม่ผูก</button>`;$('fpX').onclick=()=>{fm.place=null;drawFPlace()}}
 
 /* หน้าร้าน: รวมรีวิวทุกคน */
@@ -1270,19 +1280,20 @@ const STC={};async function stationRevs(line,code){const k=line+':'+code;let lis
   if(online&&Store.pageReviews){try{if(!STC[k]||Date.now()-STC[k].ts>60e3)STC[k]={ts:Date.now(),list:await Store.pageReviews({line,code,q:'',offset:0,limit:300})}}catch(e){}}
   const m=new Map();[...(STC[k]?STC[k].list:[]),...list].forEach(r=>m.set(r.id,reviews.find(x=>x.id===r.id)||r));return [...m.values()]}
 let SHOP=null;
-async function openShop(g){SHOP={id:g.id,place:g.place,name:g.name,line:g.line,code:g.code,g};renderShop(true);showSheet('shShop');const list=await stationRevs(g.line,g.code);if(!SHOP||SHOP.id!==g.id)return;
+async function openShop(g){SHOP={id:g.id,place:g.place,name:g.name,line:g.line,code:g.code,g};renderShop(true);showSheet('shShop');loadLikes(g.line).then(()=>{if(SHOP&&SHOP.id===g.id)renderShop()});const list=await stationRevs(g.line,g.code);if(!SHOP||SHOP.id!==g.id)return;
   const gs=groupShops(list),ng=gs.find(x=>x.id===g.id)||(g.place&&gs.find(x=>x.place===g.place))||gs.find(x=>simName(normName(x.name),normName(g.name))>=SIM_OK);if(ng)SHOP.g=ng;renderShop()}
 function openShopPlace(p,line,code){const g=groupForPlace(p,line,code)||{id:p.id,place:p.id,name:p.name,line,code,st:LBY[line].s.find(x=>x.c===code).t,revs:[],plat:p.lat,plng:p.lng};if(!g.place){g.place=p.id}openShop(g)}
 function renderShop(loading){if(!SHOP)return;const g=SHOP.g,l=LBY[g.line],a=shopAgg(g),c=CATBY[a.cat]||CATBY.other,alias=Object.keys(g.names||{}).filter(n=>n!==g.name);
   $('shpTtl').textContent=g.name;$('shpSub').textContent=`สถานี${g.st} · ${l.name}`;
   $('shpBody').innerHTML=`<div class="shpcov" style="--g1:${c.g[0]};--g2:${c.g[1]}">${a.photos[0]?`<img src="${esc(a.photos[0])}" alt="">`:catSvg(c,'ill')}${CLD}</div>${alias.length?`<p class="shpnames">ชื่อที่คนรีวิวใช้ด้วย: ${alias.slice(0,4).map(esc).join(', ')}</p>`:''}
-  <div class="shpk"><div><b>${a.avg?'★ '+a.avg.toFixed(1):'—'}</b><span>ดาวเฉลี่ย</span></div><div><b>${a.pp!=null?'~'+Math.round(a.pp):'—'}</b><span>${a.pp!=null&&a.min!==a.max?`฿/คน (${Math.round(a.min)}–${Math.round(a.max)})`:'฿ ต่อคน'}</span></div><div><b>${a.n}</b><span>รีวิว · ${a.people} คน</span></div></div>
-  <div class="row2" style="gap:8px;display:flex"><button type="button" class="primary" id="shpRv" style="flex:1">รีวิวร้านนี้</button>${g.plat!=null||g.place?`<button type="button" id="shpMap" style="flex:1">ดูในแผนที่</button>`:''}</div>
+  <div class="shpk"><div><b>${a.avg?'★ '+a.avg.toFixed(1):'—'}</b><span>ดาวเฉลี่ย</span></div><div><b>${a.pp!=null?'~'+Math.round(a.pp):'—'}</b><span>${a.pp!=null&&a.min!==a.max?`฿/คน (${Math.round(a.min)}–${Math.round(a.max)})`:'฿ ต่อคน'}</span></div><div><b>${a.n}</b><span>รีวิว · ${a.people} คน${g.revs.filter(r=>r.here).length?` · ไปจริง ${new Set(g.revs.filter(r=>r.here).map(r=>r.by||r.id)).size}`:''}</span></div></div>
+  <div class="row2" style="gap:8px;display:flex;margin-bottom:8px">${(()=>{const li=likeInfo(g);return `<button type="button" class="likebtn" id="shpLike" aria-pressed="${li.me}">${li.me?'♥ ถูกใจแล้ว':'♡ ถูกใจร้านนี้'} · ${li.n}</button>`})()}</div><div class="row2" style="gap:8px;display:flex"><button type="button" class="primary" id="shpRv" style="flex:1">รีวิวร้านนี้</button>${g.plat!=null||g.place?`<button type="button" id="shpMap" style="flex:1">ดูในแผนที่</button>`:''}</div>
   ${ME.admin&&!loading?`<div style="margin-top:8px"><button type="button" id="shpMerge" style="width:100%;min-height:40px;font-size:14px">แอดมิน: รวมร้านนี้กับร้านอื่นในสถานีเดียวกัน</button><div id="shpMergeBox"></div></div>`:''}
   ${a.menus.length?`<div class="shpsec">เมนูที่คนสั่ง</div><ul class="shpmenu">${a.menus.map(m=>`<li>${esc(m.name)}<span>${m.n>1?'สั่ง '+m.n+' ครั้ง':'1 ครั้ง'}</span></li>`).join('')}</ul>`:''}
   ${a.photos.length>1?`<div class="shpsec">รูปจากคนรีวิว</div><div class="shpph">${a.photos.map(u=>`<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`:''}
   <div class="shpsec">รีวิวทั้งหมด${loading?' · กำลังโหลด...':''}</div><div class="rvgrid" id="shpWall">${g.revs.length?g.revs.map(revMini).join(''):'<div class="empty">ยังไม่มีรีวิว เป็นคนแรกเลย</div>'}</div>`;
   $('shpRv').onclick=()=>{const pl=g.place?{id:g.place,name:g.pname||g.name,lat:g.plat,lng:g.plng}:null;const i=l.s.findIndex(x=>x.c===g.code);if(pl&&pl.lat!=null)writeGate(g.line,i,pl);else{writeGate(g.line,i);setTimeout(()=>{if(open.includes('shForm')&&!$('fShop').value){$('fShop').value=g.name;if(a.cat&&!fm.cat){fm.cat=a.cat;drawCat()}}},350)}};
+  $('shpLike').onclick=()=>toggleLike(SHOP.g);
   const mg=$('shpMerge');if(mg)mg.onclick=async()=>{const list=await stationRevs(g.line,g.code),others=groupShops(list).filter(x=>x.id!==g.id);const box=$('shpMergeBox');
     box.innerHTML=others.length?`<p class="small" style="margin:8px 0 6px">เลือกร้านที่เป็นร้านเดียวกับ "${esc(g.name)}" (รีวิวทั้งหมดจะรวมไว้ที่ร้านที่เลือก):</p>`+others.map((o,i)=>`<button type="button" data-mg="${i}" style="width:100%;min-height:40px;margin-bottom:6px;text-align:left;padding:0 12px">${esc(o.name)} · ${o.revs.length} รีวิว</button>`).join(''):'<p class="small">สถานีนี้ไม่มีร้านอื่นให้รวม</p>';
     box.querySelectorAll('[data-mg]').forEach(b=>b.onclick=async()=>{const t=others[+b.dataset.mg];if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='กดอีกครั้งเพื่อยืนยันรวมกับ '+t.name;return}
@@ -1290,7 +1301,7 @@ function renderShop(loading){if(!SHOP)return;const g=SHOP.g,l=LBY[g.line],a=shop
       try{if(Store.mergeShops)await Store.mergeShops(rows);const cur=Object.entries(MERGES).flatMap(([k,m])=>Object.entries(m).map(([src,d])=>{const [line,code]=k.split(':');return {line,code,src,dst:d}}));setMerges(cur.concat(rows));toast('รวมร้านแล้ว');const ng=groupShops(list).find(x=>x.revs.some(r=>r.id===t.revs[0].id));if(ng){SHOP={id:ng.id,place:ng.place,name:ng.name,line:ng.line,code:ng.code,g:ng};renderShop()}renderWall();if(view&&open.includes('shSt'))renderStWall()}catch(e){toast('รวมร้านไม่สำเร็จ')}})};
   const mb=$('shpMap');if(mb)mb.onclick=()=>{const i=l.s.findIndex(x=>x.c===g.code);hideSheet('shShop');openArea(g.line,i).then(()=>{if(g.place){AR.sel=g.place;arRender()}})};setTimeout(whoRefresh,0)}
 function revMini(r){const ph=(r.photos||[]).filter(okUrl),st=Math.max(0,Math.min(5,+r.stars||0)),txt=r.note||String(r.menu||'').split('\n').map(x=>x.trim()).filter(Boolean).join(' · ')||'',d=new Date(r.ts||Date.now());
-  return `<button type="button" class="rvm2" data-open="${esc(r.id)}">${ph[0]?`<span class="m2ph"><img src="${esc(ph[0])}" alt="" loading="lazy">${ph.length>1?`<i>${ph.length}</i>`:''}</span>`:''}<span class="m2b"><span class="m2st">${'★'.repeat(st)}<i>${'★'.repeat(5-st)}</i></span>${txt?`<span class="m2t">${esc(txt)}</span>`:''}<span class="m2f">${r.by?`<b class="who" data-uid="${esc(r.by)}">${esc(maskName(nameCache[r.by]))}</b> · `:''}${d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})}</span></span></button>`}
+  return `<button type="button" class="rvm2" data-open="${esc(r.id)}">${ph[0]?`<span class="m2ph"><img src="${esc(ph[0])}" alt="" loading="lazy">${ph.length>1?`<i>${ph.length}</i>`:''}</span>`:''}<span class="m2b"><span class="m2st">${'★'.repeat(st)}<i>${'★'.repeat(5-st)}</i></span>${txt?`<span class="m2t">${esc(txt)}</span>`:''}<span class="m2f">${r.here?'<b style="color:#2e7d32">✓ ไปจริง</b> · ':''}${r.by?`<b class="who" data-uid="${esc(r.by)}">${esc(maskName(nameCache[r.by]))}</b> · `:''}${d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})}</span></span></button>`}
 $('shpBody').addEventListener('click',e=>{const im=e.target.closest('.shpph img,.shpcov img');if(im){$('lbImg').src=im.src;$('lb').classList.add('show');return}const m=e.target.closest('[data-open]');if(m)openOne(m.dataset.open)});
 /* ฟอร์ม: แนะนำร้านที่มีคนรีวิวแล้ว กันชื่อซ้ำ */
 let sugT=0;async function fSugUpdate(){const line=$('fLine').value,code=$('fSt').value,q=normName($('fShop').value),box=$('fSug');if(!q){box.hidden=true;return}
@@ -1302,6 +1313,22 @@ let sugT=0;async function fSugUpdate(){const line=$('fLine').value,code=$('fSt')
   box.hidden=false;box.innerHTML=`<div class="sgh">ร้านนี้ใช่ไหม? กดเลือกเพื่อรวมรีวิวกับร้านเดิม</div>`+hits.map((h,i)=>`<button type="button" data-sg="${i}"><b>${esc(h.c.name)}</b><span>${h.c.a?`${h.c.a.avg?'★'+h.c.a.avg.toFixed(1)+' · ':''}${h.c.a.n} รีวิว`:'ในแผนที่'}</span></button>`).join('');box._hits=hits}
 $('fShop').addEventListener('input',()=>{clearTimeout(sugT);sugT=setTimeout(fSugUpdate,250)});$('fSt').addEventListener('change',fSugUpdate);
 $('fSug').addEventListener('click',e=>{const b=e.target.closest('[data-sg]');if(!b)return;const h=$('fSug')._hits[+b.dataset.sg].c;$('fShop').value=h.name;if(h.place&&h.lat!=null){fm.place={id:h.place,name:h.name,lat:+h.lat,lng:+h.lng};drawFPlace()}if(!fm.cat){const ct=(h.a&&h.a.cat)||KIND2CAT[h.kind];if(ct){fm.cat=ct;drawCat()}}$('fSug').hidden=true});
+
+/* ยืนยันว่าไปจริง (ป้าย ✓ รีวิวจากที่จริง) */
+function drawHere(){const b=$('fHere');b.setAttribute('aria-pressed',String(!!fm.here));b.textContent=fm.here?'✓ ยืนยันแล้วว่าอยู่ที่ร้าน':'ยืนยันว่ากินที่ร้านจริง (ใช้ GPS)';$('fHereMsg').textContent=''}
+$('fHere').addEventListener('click',async()=>{if(fm.here){fm.here=false;drawHere();return}const lid=$('fLine').value,code=$('fSt').value,l=LBY[lid],st=l.s.find(x=>x.c===code);$('fHereMsg').textContent='กำลังเช็กตำแหน่ง...';
+  let me;try{me=await gps()}catch(e){$('fHereMsg').textContent='เปิดตำแหน่ง (GPS) ไม่ได้';return}let g=STA_DB[lid+':'+code]||geoKnown(lid,code);if(!g){try{const r=await stationGeo(l,st);g=r&&r.g}catch(e){}}
+  if(!g){$('fHereMsg').textContent='ยังไม่รู้พิกัดสถานีนี้ ยืนยันไม่ได้';return}const d=dist(g[0],g[1],me[0],me[1]);if(d>1500){$('fHereMsg').textContent=`ตอนนี้อยู่ห่างสถานี ${mtxt(d)} (ต้องไม่เกิน 1.5 กม.)`;return}fm.here=true;drawHere();$('fHereMsg').textContent=`ห่างสถานี ${mtxt(d)}`});
+/* ถูกใจร้าน: 1 คนกดได้ 1 ครั้งต่อร้าน */
+const LIKES={};
+async function loadLikes(line,force){const c=LIKES[line];if(c&&!force&&Date.now()-c.ts<60e3)return c.rows;let rows=c?c.rows:[];try{if(Store.likes)rows=await Store.likes(line)}catch(e){}LIKES[line]={ts:Date.now(),rows};return rows}
+function gKeys(g){return [g.place&&'p:'+g.place,...[...(g.norms||[])].map(n=>'n:'+n)].filter(Boolean)}
+function likeInfo(g){const c=LIKES[g.line];if(!c)return {n:0,me:false};const ks=new Set(gKeys(g)),us=new Set();c.rows.forEach(r=>{if(r.code===g.code&&ks.has(r.k))us.add(r.u)});return {n:us.size,me:!!ME.id&&us.has(ME.id)}}
+function likesRerender(){renderWall();if(view&&open.includes('shSt'))renderStWall();if(SHOP&&open.includes('shShop'))renderShop()}
+async function toggleLike(g){if(Store.canSignIn&&!ME.id){showSheet('shLogin');return}if(!Store.like||!ME.id){toast('ต้องออนไลน์และเข้าสู่ระบบก่อน');return}
+  const li=likeInfo(g),ks=gKeys(g),c=LIKES[g.line]||(LIKES[g.line]={ts:Date.now(),rows:[]});
+  if(li.me){const mine=c.rows.filter(r=>r.u===ME.id&&r.code===g.code&&ks.includes(r.k));c.rows=c.rows.filter(r=>!mine.includes(r));likesRerender();try{for(const r of mine)await Store.unlike(g.line,g.code,r.k)}catch(e){c.rows.push(...mine);likesRerender();toast('ไม่สำเร็จ ลองใหม่')}}
+  else{const k=g.place?'p:'+g.place:'n:'+normName(g.name),r={line:g.line,code:g.code,k,u:ME.id};c.rows.push(r);likesRerender();beep&&beep(880,.08);try{await Store.like(g.line,g.code,k)}catch(e){c.rows=c.rows.filter(x=>x!==r);likesRerender();toast('ไม่สำเร็จ ลองใหม่')}}}
 
 /* moderation + admin */
 let reportsList=[];

@@ -1,6 +1,6 @@
 /*STORE-START*/
 /* Store: ตัวเชื่อมข้อมูล (เวอร์ชัน claude.ai artifact) — เวอร์ชัน Supabase ใช้ src/store-supabase.js แทนบล็อกนี้ */
-const Store=(()=>{let isOwner=false,db=null,assets=null,user=null,dl=null,samp=null,meId=null,GS=[],MS=[],gcb=null;
+const Store=(()=>{let LK=[],isOwner=false,db=null,assets=null,user=null,dl=null,samp=null,meId=null,GS=[],MS=[],gcb=null;
 const pushG=()=>{if(!gcb)return;const ids=new Set(MS.filter(m=>m.uid===meId).map(m=>m.group));gcb(GS.filter(g=>ids.has(g.id)).map(g=>({id:g.id,name:g.name,owner:g.owner,ts:g.ts,members:MS.filter(m=>m.group===g.id).sort((a,b)=>(a.ts||0)-(b.ts||0)).map(m=>({uid:m.uid,nick:m.nick,face:m.face||null,ch:m.ch||0}))})))};
 const GA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',normCode=c=>{c=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length===9&&c.startsWith('TOY'))c=c.slice(3);return c};
 const A={name:'claude',canSignIn:false,canSave:false,canGroup:false,signedIn:false,
@@ -20,6 +20,7 @@ async start(cb){
   gcb=cb.onGroups;A.canGroup=!!meId;
   db.collection('groups').onSnapshot(s=>{GS=s.docs.map(d=>({...d.data(),id:d.id}));pushG()},()=>{});
   db.collection('members').onSnapshot(s=>{MS=s.docs.map(d=>d.data());pushG()},()=>{});
+  db.collection('likes').onSnapshot(s=>{LK=s.docs.map(d=>d.data())},()=>{});
   db.collection('shopMerges').onSnapshot(s=>cb.onMerges&&cb.onMerges(s.docs.map(d=>d.data())),()=>{});
   db.collection('stationGeo').onSnapshot(s=>cb.onStationGeo&&cb.onStationGeo(s.docs.map(d=>d.data())),()=>{});
   db.collection('places').onSnapshot(s=>cb.onPlaces&&cb.onPlaces(s.docs.map(d=>({...d.data(),id:d.id})).filter(x=>x.status==='approved'||x.by===meId||owner)),()=>{});isOwner=owner;
@@ -43,6 +44,9 @@ async leaveGroup(gid){if(!db||!meId)return;await db.collection('members').doc(gi
 async refreshGroups(){},
 async addPlace(p){if(!db||!meId)throw {code:'auth'};await db.collection('places').doc(p.id).set({name:String(p.name).slice(0,80),lat:+p.lat,lng:+p.lng,line:p.line,code:p.code,photo:p.photo||null,status:isOwner?'approved':'pending',by:meId,ts:Date.now()})},
 async setPlaceStatus(id,status){if(!db||!isOwner)return;const s=await db.collection('places').doc(id).get();if(s.exists)await db.collection('places').doc(id).set({...s.data(),status})},
+async likes(line){return LK.filter(x=>x.line===line).map(x=>({line:x.line,code:x.code,k:x.k,u:x.u}))},
+async like(line,code,k){if(!db||!meId)throw {code:'auth'};const id=(line+'_'+code+'_'+k+'_'+meId).replace(/[^\w:-]/g,'_').slice(0,200);const r={line,code,k,u:meId,ts:Date.now()};LK.push(r);await db.collection('likes').doc(id).set(r)},
+async unlike(line,code,k){if(!db||!meId)return;const id=(line+'_'+code+'_'+k+'_'+meId).replace(/[^\w:-]/g,'_').slice(0,200);LK=LK.filter(x=>!(x.line===line&&x.code===code&&x.k===k&&x.u===meId));await db.collection('likes').doc(id).delete()},
 async mergeShops(rows){if(!db||!isOwner)throw {code:'auth'};for(const r of rows)await db.collection('shopMerges').doc((r.line+'_'+r.code+'_'+r.src).replace(/[^\w:-]/g,'_').slice(0,140)).set(r)},
 async setStationGeo(line,code,lat,lng){if(!db||!isOwner)throw {code:'auth'};await db.collection('stationGeo').doc(line+'_'+code).set({line,code,lat,lng,ts:Date.now()})},
 async deletePlace(id){if(db)await db.collection('places').doc(id).delete()},

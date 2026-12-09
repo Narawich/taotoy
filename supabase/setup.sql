@@ -263,6 +263,7 @@ grant execute on function public.shares_trip(uuid) to authenticated;
 -- กันปักรัว: คนทั่วไปวันละ 3 ร้าน · แอดมินปักแล้วอนุมัติทันที · คนทั่วไปตั้งสถานะเองไม่ได้
 create or replace function public.places_before() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare sg record; d double precision;
 begin
   -- แก้จากหน้า Supabase (Table Editor / SQL Editor / service role) ไม่มีผู้ใช้แนบมา: อนุญาต ไม่บังคับกติกา
   if auth.uid() is null then return new; end if;
@@ -273,6 +274,11 @@ begin
       new.status := 'pending'; new.reviewed_at := null;
       if (select count(*) from public.places where created_by = auth.uid() and created_at > now() - interval '1 day') >= 3 then
         raise exception 'ปักร้านใหม่ได้วันละ 3 ร้าน'; end if;
+      -- ร้านต้องอยู่รอบสถานีจริง (เทียบกับพิกัดสถานีที่แอดมินยืนยัน)
+      select lat, lng into sg from public.station_geo where line_id = new.line_id and station_code = new.station_code;
+      if not found then raise exception 'สถานีนี้ยังไม่มีพิกัดยืนยัน ปักร้านใหม่ไม่ได้'; end if;
+      d := 2 * 6371000 * asin(sqrt(power(sin(radians(new.lat - sg.lat) / 2), 2) + cos(radians(sg.lat)) * cos(radians(new.lat)) * power(sin(radians(new.lng - sg.lng) / 2), 2)));
+      if d > 1500 then raise exception 'ร้านต้องอยู่ไม่เกิน 1.5 กม. จากสถานี (ห่าง % ม.)', round(d); end if;
     end if;
   else
     if not public.is_admin() then raise exception 'แก้ได้เฉพาะแอดมิน'; end if;
@@ -345,6 +351,29 @@ drop policy if exists "shop_merges: admin write" on public.shop_merges;
 create policy "shop_merges: admin write" on public.shop_merges for all to authenticated using (public.is_admin()) with check (public.is_admin());
 grant select on public.shop_merges to anon, authenticated;
 grant insert, update, delete on public.shop_merges to authenticated;
+
+-- ---------- ถูกใจร้าน (1 คน 1 ครั้งต่อร้าน) ----------
+create table if not exists public.shop_likes (
+  line_id text not null check (char_length(line_id) <= 16),
+  station_code text not null check (char_length(station_code) <= 8),
+  shop_key text not null check (char_length(shop_key) between 3 and 120),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (line_id, station_code, shop_key, user_id)
+);
+create index if not exists shop_likes_line on public.shop_likes (line_id);
+alter table public.shop_likes enable row level security;
+drop policy if exists "shop_likes: read" on public.shop_likes;
+create policy "shop_likes: read" on public.shop_likes for select to anon, authenticated using (true);
+drop policy if exists "shop_likes: like own" on public.shop_likes;
+create policy "shop_likes: like own" on public.shop_likes for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "shop_likes: unlike own" on public.shop_likes;
+create policy "shop_likes: unlike own" on public.shop_likes for delete to authenticated using (user_id = auth.uid() or public.is_admin());
+grant select on public.shop_likes to anon, authenticated;
+grant insert, delete on public.shop_likes to authenticated;
+
+-- ป้าย "รีวิวจากที่จริง" (แอปเช็ก GPS ว่าอยู่ไม่เกิน 1.5 กม. จากสถานีตอนรีวิว)
+alter table public.reviews add column if not exists here boolean not null default false;
 
 -- ---------- รายงานรีวิว (AI/ระบบ/ผู้ใช้ รายงาน → แอดมินตรวจ) ----------
 create table if not exists public.reports (
