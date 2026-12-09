@@ -12,8 +12,12 @@ if (key) html = html.replace(/const SUPABASE_ANON_KEY = '[^']*';/, `const SUPABA
 // โดเมนสำหรับรูปพรีวิวลิงก์ (og:image): ตั้ง SITE_URL ใน Vercel ถ้าใช้โดเมนของตัวเอง เช่น https://taotoy.com
 const site = pick('SITE_URL').replace(/\/+$/, '');
 if (site) html = html.split('https://taotoy.vercel.app').join(site);
+// แผนที่ในคลิปแบบแผนที่: ไม่ตั้ง = ใช้ OpenStreetMap, ตั้ง MAPTILER_KEY = ใช้ MapTiler (คมกว่า ใช้เชิงพาณิชย์ได้)
+const mt = pick('MAPTILER_KEY');
+if (mt) html = html.replace("const MAPTILER_KEY='';", `const MAPTILER_KEY=${JSON.stringify(mt)};`);
 fs.writeFileSync(file, html);
 const mask = s => (s ? s.slice(0, 12) + '…' : '(ไม่พบ)');
 console.log('[inject-env] SUPABASE_URL =', url || '(ไม่พบ)');
 console.log('[inject-env] key =', mask(key));
+console.log('[inject-env] MAPTILER_KEY =', mt ? mask(mt) : '(ไม่ตั้ง ใช้ OpenStreetMap)');
 if (!url || !key) console.log('[inject-env] ยังไม่มีค่า Supabase: เว็บจะเปิดเป็นโหมดทดลอง (เชื่อม Supabase ใน Vercel > Storage แล้ว Redeploy)');
