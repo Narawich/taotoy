@@ -14,7 +14,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:color-mix(in srgb,var(--lc) 85%,#000);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;overflow:hidden;transition:background .4s}
+body{margin:0;background:color-mix(in srgb,var(--lc) 85%,#000);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;overflow:hidden;overflow:clip;transition:background .4s}
 h1,h2,h3,h4{font-family:Mitr,"IBM Plex Sans Thai",sans-serif;font-weight:500;line-height:1.15;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:0 14px}
@@ -27,7 +27,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <body>
 
 <style>
-.app{position:relative;height:100dvh;max-width:460px;margin:0 auto;background:var(--bg);overflow:hidden}
+.app{position:relative;height:100dvh;max-width:460px;margin:0 auto;background:var(--bg);overflow:hidden;overflow:clip}
 @media(min-width:620px){.app{height:calc(100dvh - 32px);margin:16px auto;border-radius:30px;box-shadow:0 30px 60px rgba(0,0,0,.35)}}
 .net{position:absolute;inset:0 0 calc(64px + env(safe-area-inset-bottom)) 0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
 .net::-webkit-scrollbar{display:none}
@@ -456,7 +456,7 @@ img.gav{border-width:2.5px;border-style:solid}
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
     <span class="small" id="toolMsg" role="status"></span>
   </div>
-  <p class="small">เวอร์ชัน 2.12 · การ์ดร้านแบบมินิมอล</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
+  <p class="small">เวอร์ชัน 2.13 · หาพิกัดสถานีแม่นขึ้น</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
   <p class="small">แผนที่ร้าน: © ผู้ร่วมพัฒนา OpenStreetMap · แผนที่รถไฟเป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
 
 
@@ -647,6 +647,7 @@ async function loadTrips(){if(!me){cbs.onTrips(null);return}const {data,error}=a
   if(error)return;cbs.onTrips((data||[]).map(tripFrom))}
 let admin=false,repTimer=null,gTimer=null;
 const placeFrom=x=>({id:x.id,name:x.name,lat:x.lat,lng:x.lng,line:x.line_id,code:x.station_code,photo:x.photo||null,status:x.status,by:x.created_by,ts:Date.parse(x.created_at)});
+async function loadStationGeo(){if(!sb)return;const {data,error}=await sb.from('station_geo').select('line_id,station_code,lat,lng').limit(2000);if(error)return;cbs.onStationGeo&&cbs.onStationGeo((data||[]).map(x=>({line:x.line_id,code:x.station_code,lat:x.lat,lng:x.lng})))}
 async function loadPlaces(){if(!sb)return;const {data,error}=await sb.from('places').select('*').order('created_at',{ascending:false}).limit(3000);if(error)return;cbs.onPlaces&&cbs.onPlaces((data||[]).map(placeFrom))}
 async function loadGroups(){if(!me){cbs.onGroups&&cbs.onGroups([]);return}
   const {data:mm,error}=await sb.from('trip_members').select('group_id').eq('user_id',me.id);if(error)return;
@@ -668,7 +669,7 @@ async start(cb){cbs=cb;
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
   const {data:{session}}=await sb.auth.getSession();await setUser(session&&session.user);
   sb.auth.onAuthStateChange((_e,s)=>{const u=s&&s.user;if((u&&u.id)!==(me&&me.id))setUser(u)});
-  await loadReviews();if(!me)loadPlaces();setInterval(loadPlaces,60000);
+  loadStationGeo();await loadReviews();if(!me)loadPlaces();setInterval(loadPlaces,60000);
   sb.channel('reviews-live').on('postgres_changes',{event:'*',schema:'public',table:'reviews'},()=>{clearTimeout(timer);timer=setTimeout(loadReviews,300)}).subscribe();
   setInterval(loadReviews,30000);
   return true},
@@ -694,6 +695,7 @@ async deletePlace(id){const {error}=await sb.from('places').delete().eq('id',id)
 async pageReviews(o){if(!sb)return [];let q=sb.from('reviews').select('*').eq('line_id',o.line);if(o.code)q=q.eq('station_code',o.code);q=q.order('created_at',{ascending:false}).range(o.offset,o.offset+o.limit-1);
   const t=String(o.q||'').replace(/[%_,()*\\:"']/g,' ').replace(/\s+/g,' ').trim();if(t){const p='%'+t+'%';q=q.or(`shop.ilike.${p},menu.ilike.${p},station_name.ilike.${p},note.ilike.${p}`)}
   const {data,error}=await q;if(error)throw fail(error);return (data||[]).map(fromRow)},
+async setStationGeo(line,code,lat,lng){const {error}=await sb.from('station_geo').upsert({line_id:line,station_code:code,lat,lng});if(error)throw fail(error);await loadStationGeo()},
 async refreshGroups(){if(!me)return;await loadTrips();await loadGroups()},
 async saveFile(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return {status:'saved'}},
 async signIn(){if(!sb){const e=new Error('ยังไม่ได้เชื่อม Supabase');e.code='nosb';throw e}const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error},
@@ -1190,13 +1192,29 @@ function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 let LFP=null;function loadLeaflet(){if(window.L&&window.L.map)return Promise.resolve(window.L);if(LFP)return LFP;LFP=new Promise((res,rej)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';sc.onload=()=>window.L&&window.L.map?res(window.L):rej(new Error('leaflet'));sc.onerror=()=>{LFP=null;rej(new Error('leaflet'))};document.head.appendChild(sc)});return LFP}
 async function ovp(q){let err=null;for(const u of OVP){try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(r.ok)return await r.json();err=new Error('http '+r.status)}catch(e){err=e}}throw err||new Error('overpass')}
 const reEsc=x=>String(x).replace(/[.*+?^${}()|[\]\\"]/g,'\\$&');
-async function stationGeo(l,s){const k=l.id+':'+s.c,G=lsGet('bkkrail.geo')||{};if(G[k])return G[k];const bb='(13.3,100.1,14.4,101.1)',th=String(s.t).replace(/"/g,''),en=reEsc(s.e);
-  const q=`[out:json][timeout:20];(node["railway"~"^(station|halt)$"]["name"="${th}"]${bb};node["public_transport"="station"]["name"="${th}"]${bb};node["railway"~"^(station|halt)$"]["name:th"="${th}"]${bb};node["railway"~"^(station|halt)$"]["name:en"~"^${en}$",i]${bb};node["public_transport"="station"]["name:en"~"^${en}$",i]${bb};);out;`;
-  const d=await ovp(q),els=(d.elements||[]).filter(e=>typeof e.lat==='number');if(!els.length)return null;
-  const sre={BTS:/bts|skytrain|บีทีเอส/i,MRT:/mrt|metro|เอ็มอาร์ที|bem|รฟม|blue|purple|yellow|pink|สีน้ำเงิน|สีม่วง|สีเหลือง|สีชมพู/i,ARL:/airport|แอร์พอร์ต|arl/i,SRT:/srt|red|สีแดง|รฟท/i}[l.sys];
-  const sc=e=>{const t=e.tags||{},x=[t.network,t.operator,t.name,t['name:en'],t.line,t.subway,t.light_rail,t.monorail,t.train].join(' ');return (sre&&sre.test(x)?2:0)+(t.railway==='station'?1:0)};
-  els.sort((a,b)=>sc(b)-sc(a));const b0=els[0],near=els.filter(e=>sc(e)===sc(b0)&&dist(e.lat,e.lon,b0.lat,b0.lon)<600),g=[near.reduce((a,e)=>a+e.lat,0)/near.length,near.reduce((a,e)=>a+e.lon,0)/near.length];
-  G[k]=g;lsSet('bkkrail.geo',G);return g}
+/* พิกัดสถานี: 1) ที่แอดมินตั้งไว้ในฐานข้อมูล 2) จับคู่กับสถานีทั้งหมดใน OpenStreetMap (โหลดครั้งเดียว จำ 30 วัน) ด้วยรหัสสถานี+ชื่อ 3) ประมาณจากสถานีข้าง ๆ */
+let STA_DB={},STAP=null;
+async function allStations(){const C=lsGet('bkkrail.sta');if(C&&C.list&&C.list.length&&Date.now()-C.ts<30*864e5)return C.list;if(STAP)return STAP;
+  STAP=(async()=>{const bb='(13.3,100.1,14.4,101.1)',q=`[out:json][timeout:60];(nwr["railway"~"^(station|halt|stop)$"]${bb};nwr["public_transport"="station"]["train"="yes"]${bb};nwr["public_transport"="station"]["subway"="yes"]${bb};nwr["public_transport"="station"]["light_rail"="yes"]${bb};nwr["public_transport"="station"]["monorail"="yes"]${bb};nwr["station"~"^(subway|light_rail|monorail)$"]${bb};);out center tags;`;
+    const d=await ovp(q);const list=(d.elements||[]).map(e=>{const t=e.tags||{},la=typeof e.lat==='number'?e.lat:e.center&&e.center.lat,lo=typeof e.lon==='number'?e.lon:e.center&&e.center.lon;if(typeof la!=='number')return null;
+      return [+la.toFixed(6),+lo.toFixed(6),t.name||'',t['name:th']||'',t['name:en']||'',[t.ref,t['ref:BTS'],t['ref:MRT'],t['railway:ref'],t.local_ref].filter(Boolean).join(';'),[t.network,t.operator,t.subway&&'subway',t.light_rail&&'light_rail',t.monorail&&'monorail'].filter(Boolean).join(' ')]}).filter(Boolean);
+    if(list.length)lsSet('bkkrail.sta',{ts:Date.now(),list});return list})();try{return await STAP}finally{STAP=null}}
+function stNorm(x){return normName(String(x||'').replace(/\(.*?\)/g,'').replace(/สถานีรถไฟฟ้า|สถานีรถไฟ|สถานี|รถไฟฟ้า|station|\bbts\b|\bmrt\b|\barl\b|\bsrt\b/gi,''))}
+const SYS_RE={BTS:/bts|skytrain|บีทีเอส|light_rail/i,MRT:/mrt|metro|เอ็มอาร์ที|bem|รฟม|subway|monorail/i,ARL:/airport|แอร์พอร์ต|arl/i,SRT:/srt|red line|สายสีแดง|รฟท/i};
+function stCands(list,l,x){const nt=stNorm(x.t),ne=stNorm(x.e),code=String(x.c).toUpperCase(),sre=SYS_RE[l.sys],out=[];
+  for(const c of list){const refs=c[5].toUpperCase().split(/[;,\s]+/).filter(Boolean);let sc=Math.max(simName(nt,stNorm(c[2])),simName(nt,stNorm(c[3])),simName(ne,stNorm(c[4])),simName(ne,stNorm(c[2])));
+    if(refs.includes(code))sc=Math.max(sc,1)+1;if(sc<.8)continue;if(sre&&sre.test(c[6]+' '+c[2]+' '+c[4]))sc+=.3;out.push({c,sc})}return out.sort((a,b)=>b.sc-a.sc)}
+async function stationGeo(l,s){const k=l.id+':'+s.c;if(STA_DB[k])return {g:STA_DB[k],src:'db'};const G=lsGet('bkkrail.geo2')||{};if(G[k])return {g:G[k],src:'osm'};
+  const list=await allStations(),i=l.s.indexOf(s);
+  const top=x=>{const kk=l.id+':'+x.c;if(STA_DB[kk])return STA_DB[kk];if(G[kk])return G[kk];const c=stCands(list,l,x)[0];return c?[c.c[0],c.c[1]]:null};
+  const near=[];for(const d of [-1,1,-2,2,-3,3]){const x=l.s[i+d];if(!x)continue;const g=top(x);if(g)near.push({g,d})}
+  let est=null;const pv=near.find(n=>n.d<0),nx=near.find(n=>n.d>0);if(pv&&nx){const t=-pv.d/(nx.d-pv.d);est=[pv.g[0]+(nx.g[0]-pv.g[0])*t,pv.g[1]+(nx.g[1]-pv.g[1])*t]}
+  const cs=stCands(list,l,s);let g=null;
+  if(cs.length){const best=cs[0].sc;const pool=cs.filter(x=>x.sc>=best-.35);if(est)pool.sort((a,b)=>dist(a.c[0],a.c[1],est[0],est[1])-dist(b.c[0],b.c[1],est[0],est[1]));const b0=pool[0];
+    if(!est||dist(b0.c[0],b0.c[1],est[0],est[1])<5000){const same=pool.filter(x=>dist(x.c[0],x.c[1],b0.c[0],b0.c[1])<400);g=[same.reduce((a,x)=>a+x.c[0],0)/same.length,same.reduce((a,x)=>a+x.c[1],0)/same.length]}}
+  if(g){G[k]=g;lsSet('bkkrail.geo2',G);return {g,src:'osm'}}
+  if(est)return {g:est,src:'est'};if(near[0])return {g:near[0].g,src:'est'};return null}
+function geoKnown(line,code){const k=line+':'+code;return STA_DB[k]||(lsGet('bkkrail.geo2')||{})[k]||null}
 async function areaOsm(k,lat,lng){const C=lsGet('bkkrail.osm')||{};if(C[k]&&Date.now()-C[k].ts<6*3600e3)return C[k].list;
   const a=`(around:800,${lat.toFixed(6)},${lng.toFixed(6)})`,q=`[out:json][timeout:25];(nwr${a}["amenity"~"^(restaurant|cafe|fast_food|food_court|bar|pub|ice_cream|biergarten)$"]["name"];nwr${a}["shop"~"^(bakery|coffee|pastry|deli|tea)$"]["name"];);out center 500;`;
   const d=await ovp(q);const list=(d.elements||[]).map(e=>{const t=e.tags||{},la=typeof e.lat==='number'?e.lat:e.center&&e.center.lat,lo=typeof e.lon==='number'?e.lon:e.center&&e.center.lon;if(typeof la!=='number'||!/^(node|way|relation)$/.test(e.type))return null;return {id:'osm:'+e.type[0]+e.id,name:String(t['name:th']||t.name||'').slice(0,80),en:String(t['name:en']||'').slice(0,80),kind:t.amenity||t.shop||'',lat:la,lng:lo,src:'osm'}}).filter(x=>x&&x.name.trim());
@@ -1206,14 +1224,14 @@ function areaOpen(){return $('area').classList.contains('show')}
 function closeArea(){$('area').classList.remove('show');arPinCancel(true);$('arCard').hidden=true;AR.sel=null}
 function arMsg(h){$('arMsg').innerHTML=h||''}
 function pendPlaces(){return ME.admin?PLACES.filter(p=>p.status==='pending'):[]}
-function admPlaceHTML(p){const l=LBY[p.line],s=l&&l.s.find(x=>x.c===p.code),G=lsGet('bkkrail.geo')||{},g=G[p.line+':'+p.code],d=new Date(p.ts||Date.now());
+function admPlaceHTML(p){const l=LBY[p.line],s=l&&l.s.find(x=>x.c===p.code),g=geoKnown(p.line,p.code),d=new Date(p.ts||Date.now());
   return `<div class="adm"><div class="admh"><span class="chip-cat">ร้านใหม่</span><span class="small">${s?esc('สถานี'+s.t):''} · ${d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})} ${d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}</span></div>${okUrl(p.photo)?`<img src="${esc(p.photo)}" alt="รูปหน้าร้าน" style="width:100%;max-height:200px;object-fit:cover;border-radius:12px">`:'<p class="admr">ไม่มีรูปหน้าร้าน</p>'}<p style="margin:8px 0 4px;font:500 18px Mitr,sans-serif">${esc(p.name)}</p><p class="small" style="margin:0 0 8px">${g?'ห่างสถานี '+mtxt(dist(g[0],g[1],p.lat,p.lng))+' · ':''}<b class="who" data-uid="${esc(p.by||'')}">โดย ${esc(maskName(nameCache[p.by]))}</b> · <a href="https://www.openstreetmap.org/?mlat=${+p.lat}&mlon=${+p.lng}#map=19/${+p.lat}/${+p.lng}" target="_blank" rel="noopener">ดูตำแหน่งบนแผนที่</a></p><div class="admact"><button type="button" data-pa="${esc(p.id)}" data-st="approved" class="primary">อนุมัติ ขึ้นแผนที่</button><button type="button" class="danger" data-pa="${esc(p.id)}" data-st="rejected">ไม่อนุมัติ</button></div></div>`}
 function arAll(){const l=LBY[AR.lid],s=l.s[AR.i],u=PLACES.filter(p=>p.status!=='rejected'&&p.line===AR.lid&&p.code===s.c).map(p=>({...p,kind:'user',src:'user'}));const have=new Set([...AR.osm.map(p=>p.id),...u.map(p=>p.id)]);
   const extra={};reviews.forEach(r=>{if(r.place&&!have.has(r.place)&&r.line===AR.lid&&r.code===s.c&&typeof r.plat==='number'&&!extra[r.place])extra[r.place]={id:r.place,name:r.shop,lat:r.plat,lng:r.plng,kind:'',src:'rv'}});
   AR._all=[...AR.osm,...u,...Object.values(extra)];return AR._all}
 function pStats(id){const p=(AR._all||[]).find(x=>x.id===id);const g=p?groupForPlace(p,AR.lid,LBY[AR.lid].s[AR.i].c):null;if(!g)return {n:0,avg:0};const a=shopAgg(g);return {n:a.n,avg:a.avg}}
 function arChips(all){const c={all:all.length,food:all.filter(p=>!SWEET.has(p.kind)).length,sweet:all.filter(p=>SWEET.has(p.kind)).length,rv:all.filter(p=>pStats(p.id).n).length};
-  $('arChips').innerHTML=[['all','ทั้งหมด'],['food','ร้านอาหาร'],['sweet','คาเฟ่ ขนม'],['rv','รีวิวแล้ว']].map(([k,t])=>`<button type="button" data-f="${k}" aria-pressed="${AR.filter===k}">${t} ${c[k]}</button>`).join('')}
+  $('arChips').innerHTML=[['all','ทั้งหมด'],['food','ร้านอาหาร'],['sweet','คาเฟ่ ขนม'],['rv','รีวิวแล้ว']].map(([k,t])=>`<button type="button" data-f="${k}" aria-pressed="${AR.filter===k}">${t} ${c[k]}</button>`).join('')+(ME.admin?`<button type="button" data-f="_mv">ย้ายหมุดสถานี</button>`:'')}
 function arRender(){const LF=window.L;if(!AR.map||!LF)return;AR.lay.clearLayers();const l=LBY[AR.lid],s=l.s[AR.i],all=arAll();arChips(all);
   const show=all.filter(p=>AR.filter==='all'||(AR.filter==='rv'?pStats(p.id).n>0:AR.filter==='sweet'?SWEET.has(p.kind):!SWEET.has(p.kind)));
   show.forEach(p=>{const st=pStats(p.id);let m;if(p.src==='user'&&p.status==='pending')m=LF.marker([p.lat,p.lng],{icon:LF.divIcon({className:'',html:`<span class="pmk pd">รอตรวจ</span>`,iconSize:[0,0]})});
@@ -1236,14 +1254,20 @@ async function openArea(lid,i){const l=LBY[lid],s=l.s[i];AR.lid=lid;AR.i=i;AR.se
   $('area').classList.add('show');arMsg('กำลังโหลดแผนที่...');let LF;try{LF=await loadLeaflet()}catch(e){arMsg('โหลดแผนที่ไม่ได้ เช็กอินเทอร์เน็ตแล้วลองใหม่<br><button type="button" id="arRetry">ลองใหม่</button>');$('arRetry').onclick=()=>openArea(lid,i);return}
   if(!AR.map){AR.map=LF.map('arMap',{zoomControl:false,attributionControl:true}).setView([13.7466,100.5393],16);LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(AR.map);AR.lay=LF.layerGroup().addTo(AR.map);const zc=()=>$('area').classList.toggle('zlo',AR.map.getZoom()<17);AR.map.on('zoomend',zc);zc();AR.map.on('click',()=>{if(!AR.pin){$('arCard').hidden=true;AR.sel=null}})}
   setTimeout(()=>AR.map.invalidateSize(),50);arMsg('กำลังหาพิกัดสถานี...');
-  let g=null;try{g=await stationGeo(l,s)}catch(e){}if(AR.lid!==lid||AR.i!==i)return;
-  if(!g){arMsg(`หาพิกัดสถานี${esc(s.t)}ไม่เจอ<br><button type="button" id="arUseMe">ใช้ตำแหน่งของฉันแทน</button>`);$('arUseMe').onclick=async()=>{try{const p=await gps();AR.me=p;await arLoadAround(p,lid,i,false)}catch(e){arMsg('เปิดตำแหน่ง (GPS) ไม่ได้ อนุญาตตำแหน่งในเบราว์เซอร์แล้วลองใหม่')}};return}
-  AR.geo=g;await arLoadAround(g,lid,i,true)}
+  let rs=null;try{rs=await stationGeo(l,s)}catch(e){}if(AR.lid!==lid||AR.i!==i)return;const g=rs&&rs.g;AR.geoSrc=rs&&rs.src;
+  if(!g){arMsg(`หาพิกัดสถานี${esc(s.t)}ไม่เจอ<br><button type="button" id="arUseMe">ใช้ตำแหน่งของฉันแทน</button>${ME.admin?'<br><button type="button" id="arSetHere">แอดมิน: ตั้งหมุดสถานีเอง</button>':''}`);const sh=$('arSetHere');if(sh)sh.onclick=()=>{arMsg('');AR.geo=null;stMoveStart()};$('arUseMe').onclick=async()=>{try{const p=await gps();AR.me=p;await arLoadAround(p,lid,i,false)}catch(e){arMsg('เปิดตำแหน่ง (GPS) ไม่ได้ อนุญาตตำแหน่งในเบราว์เซอร์แล้วลองใหม่')}};return}
+  AR.geo=g;await arLoadAround(g,lid,i,true);if(AR.geoSrc==='est'&&AR.lid===lid)toast(ME.admin?'ตำแหน่งสถานีนี้เป็นค่าประมาณ แอดมินกด "ย้ายหมุดสถานี" เพื่อแก้ได้':'ตำแหน่งสถานีนี้เป็นค่าประมาณจากสถานีข้าง ๆ')}
 async function arLoadAround(c,lid,i,isSt){const l=LBY[lid],s=l.s[i];AR.map.setView(c,17);arRender();arMsg('กำลังโหลดร้านจาก OpenStreetMap...');
   try{AR.osm=await areaOsm(lid+':'+s.c+(isSt?'':':me'),c[0],c[1]);if(AR.lid!==lid)return;arMsg(AR.osm.length?'':'แถวนี้ยังไม่มีร้านใน OpenStreetMap<br>ปักร้านที่คุณกินได้ที่ปุ่มเหลือง');if(!AR.osm.length)setTimeout(()=>{if($('arMsg').textContent.startsWith('แถวนี้'))arMsg('')},3500)}catch(e){arMsg('โหลดรายชื่อร้านไม่สำเร็จ (เซิร์ฟเวอร์แผนที่ไม่ว่าง)<br><button type="button" id="arRetry">ลองใหม่</button>');const b=$('arRetry');if(b)b.onclick=()=>arLoadAround(c,lid,i,isSt)}arRender()}
 function gps(){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej(new Error('nogeo'));navigator.geolocation.getCurrentPosition(p=>res([p.coords.latitude,p.coords.longitude]),rej,{enableHighAccuracy:true,timeout:15000,maximumAge:20000})})}
 $('arBack').addEventListener('click',closeArea);
-$('arChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;AR.filter=b.dataset.f;arRender()});
+$('arChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.f==='_mv'){stMoveStart();return}AR.filter=b.dataset.f;arRender()});
+function stMoveStart(){if(!ME.admin||!AR.map||AR.pin)return;const LF=window.L,l=LBY[AR.lid],s=l.s[AR.i],c=AR.geo||[AR.map.getCenter().lat,AR.map.getCenter().lng];AR.pin={station:true};$('arAdd').hidden=true;
+  AR.pinMk=LF.marker(c,{draggable:true,zIndexOffset:3000,icon:LF.divIcon({className:'',iconSize:[0,0],html:`<span class="stmk" style="--c:${l.c};outline:3px dashed #141414;outline-offset:2px">${esc(s.c)} ${esc(s.t)}</span>`})}).addTo(AR.map);
+  const card=$('arCard');card.hidden=false;card.innerHTML=`<h3>ย้ายหมุดสถานี${esc(s.t)}</h3><div class="meta">ลากป้ายสถานีไปวางตรงตัวสถานีจริง แล้วกดบันทึก ทุกคนจะใช้ตำแหน่งนี้</div><p class="tmsg" id="smMsg"></p><div class="row"><button type="button" id="smCancel">ยกเลิก</button><button type="button" class="primary" id="smSave">บันทึกตำแหน่ง</button></div>`;
+  $('smCancel').onclick=()=>arPinCancel();$('smSave').onclick=async()=>{const p=AR.pinMk.getLatLng(),g=[+p.lat.toFixed(6),+p.lng.toFixed(6)];$('smSave').disabled=true;
+    try{if(Store.setStationGeo)await Store.setStationGeo(AR.lid,s.c,g[0],g[1]);STA_DB[AR.lid+':'+s.c]=g;const G=lsGet('bkkrail.geo2')||{};G[AR.lid+':'+s.c]=g;lsSet('bkkrail.geo2',G);const C=lsGet('bkkrail.osm')||{};delete C[AR.lid+':'+s.c];lsSet('bkkrail.osm',C);
+      arPinCancel();AR.geo=g;AR.geoSrc='db';toast('บันทึกตำแหน่งสถานีแล้ว');await arLoadAround(g,AR.lid,AR.i,true)}catch(e){$('smMsg').textContent='บันทึกไม่สำเร็จ';$('smSave').disabled=false}}}
 $('arMe').addEventListener('click',async()=>{try{AR.me=await gps();arRender();AR.map&&AR.map.setView(AR.me,17)}catch(e){toast('เปิดตำแหน่ง (GPS) ไม่ได้ อนุญาตตำแหน่งในเบราว์เซอร์ก่อน')}});
 /* ปักร้านใหม่ */
 function arPinCancel(silent){if(AR.pinMk&&AR.map)AR.map.removeLayer(AR.pinMk);AR.pin=null;AR.pinMk=null;AR.photo=null;AR.dupOk=false;$('arAdd').hidden=false;if(!silent)$('arCard').hidden=true}
@@ -1364,6 +1388,7 @@ Store.start({
   onGroups:list=>{GROUPS={};(list||[]).forEach(g=>{GROUPS[g.id]=g});drawGroupUI();followLeader();drawClipLbl();drawMission();onGroupsLoaded();if(open.includes('shClip'))renderPicker()},
   onReports:list=>{reportsList=list||[];drawAdmin()},
   onPlaces:list=>{PLACES=list||[];drawAdmin();if(areaOpen())arRender()},
+  onStationGeo:rows=>{STA_DB={};(rows||[]).forEach(r=>{if(typeof r.lat==='number'&&typeof r.lng==='number')STA_DB[r.line+':'+r.code]=[r.lat,r.lng]})},
   onOffline:()=>{online=false}
 }).catch(()=>{});}
 }

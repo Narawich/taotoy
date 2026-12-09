@@ -307,6 +307,24 @@ alter table public.reviews add column if not exists cat text check (cat is null 
 create index if not exists reviews_line_time on public.reviews (line_id, created_at desc);
 create index if not exists reviews_station_time on public.reviews (line_id, station_code, created_at desc);
 
+-- ---------- พิกัดสถานีที่แอดมินตั้งเอง (ทับค่าที่หาอัตโนมัติจาก OpenStreetMap) ----------
+create table if not exists public.station_geo (
+  line_id text not null check (char_length(line_id) <= 16),
+  station_code text not null check (char_length(station_code) <= 8),
+  lat double precision not null check (lat between 13.3 and 14.4),
+  lng double precision not null check (lng between 100.1 and 101.1),
+  updated_by uuid default auth.uid() references auth.users(id) on delete set null,
+  updated_at timestamptz not null default now(),
+  primary key (line_id, station_code)
+);
+alter table public.station_geo enable row level security;
+drop policy if exists "station_geo: read" on public.station_geo;
+create policy "station_geo: read" on public.station_geo for select to anon, authenticated using (true);
+drop policy if exists "station_geo: admin write" on public.station_geo;
+create policy "station_geo: admin write" on public.station_geo for all to authenticated using (public.is_admin()) with check (public.is_admin());
+grant select on public.station_geo to anon, authenticated;
+grant insert, update, delete on public.station_geo to authenticated;
+
 -- ---------- รายงานรีวิว (AI/ระบบ/ผู้ใช้ รายงาน → แอดมินตรวจ) ----------
 create table if not exists public.reports (
   id text primary key check (char_length(id) between 1 and 160),
