@@ -45,7 +45,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <style>
 .app{position:relative;height:100dvh;max-width:460px;margin:0 auto;background:var(--bg);overflow:hidden;overflow:clip}
 @media(min-width:620px){.app{height:calc(100dvh - 32px);margin:16px auto;border-radius:30px;box-shadow:0 30px 60px rgba(0,0,0,.35)}}
-.net{position:absolute;inset:0 0 calc(64px + env(safe-area-inset-bottom)) 0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
+.net{position:absolute;inset:0 0 calc(64px + env(safe-area-inset-bottom)) 0;overflow:auto;overscroll-behavior:none;scrollbar-width:none;touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none}
+.app{touch-action:manipulation}
 .net::-webkit-scrollbar{display:none}
 .canvas{padding:90px 60px 380px;width:max-content}
 .net svg{display:block;width:1040px;height:auto;transition:width .25s}
@@ -474,7 +475,7 @@ img.gav{border-width:2.5px;border-style:solid}
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
     <span class="small" id="toolMsg" role="status"></span>
   </div>
-  <p class="small">เวอร์ชัน 2.18.1 · แก้คลิป 1 วิ</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
+  <p class="small">เวอร์ชัน 2.18.2 · ซูมแผนที่ 2 นิ้ว</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
   <p class="small">แผนที่ร้าน: © ผู้ร่วมพัฒนา OpenStreetMap · แผนที่รถไฟเป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
 
 
@@ -789,7 +790,15 @@ function centerNet(smooth=true){const n=$('net'),s=L().s[S.pos],k=zoom;const doc
 $('zIn').addEventListener('click',()=>{zoom=Math.min(2,+(zoom+.25).toFixed(2));applyZoom()});
 $('zOut').addEventListener('click',()=>{zoom=Math.max(.4,+(zoom-.25).toFixed(2));applyZoom()});
 $('zMe').addEventListener('click',()=>centerNet());
-$('canvas').addEventListener('click',e=>{if(busy)return;const c=e.target.closest('.hit');if(c){openStation(S.line,+c.dataset.i);return}const ln=e.target.closest('.ln.off');if(ln)pickLine(ln.dataset.l)});
+/* ซูมแผนที่ด้วย 2 นิ้ว: ซูมเฉพาะแผนที่ ไม่ให้เบราว์เซอร์ซูม/ปัดหน้าเว็บ และไม่นับเป็นการแตะสถานี */
+let pinchAt=0;(()=>{const n=$('net');let P=null;const mid=t=>({x:(t[0].clientX+t[1].clientX)/2,y:(t[0].clientY+t[1].clientY)/2}),gap=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  const zoomAt=(nz,cx,cy)=>{nz=Math.max(.4,Math.min(2.5,nz));if(Math.abs(nz-zoom)<.001)return;const r=n.getBoundingClientRect(),px=cx-r.left,py=cy-r.top,ux=(n.scrollLeft+px)/zoom,uy=(n.scrollTop+py)/zoom;zoom=nz;applyZoom(false);n.scrollLeft=ux*zoom-px;n.scrollTop=uy*zoom-py};
+  n.addEventListener('touchstart',e=>{if(e.touches.length===2){const m=mid(e.touches);P={d:gap(e.touches),z:zoom,m};pinchAt=Date.now();e.preventDefault()}},{passive:false});
+  n.addEventListener('touchmove',e=>{if(P&&e.touches.length===2){e.preventDefault();const m=mid(e.touches);zoomAt(P.z*gap(e.touches)/P.d,m.x,m.y);n.scrollLeft-=m.x-P.m.x;n.scrollTop-=m.y-P.m.y;P.m=m;pinchAt=Date.now()}},{passive:false});
+  n.addEventListener('touchend',e=>{if(P&&e.touches.length<2){P=null;pinchAt=Date.now();zoom=+zoom.toFixed(2)}},{passive:true});
+  ['gesturestart','gesturechange','gestureend'].forEach(t=>n.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+  n.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoomAt(zoom*Math.exp(-e.deltaY*.01),e.clientX,e.clientY)},{passive:false})})();
+$('canvas').addEventListener('click',e=>{if(busy||Date.now()-pinchAt<450)return;const c=e.target.closest('.hit');if(c){openStation(S.line,+c.dataset.i);return}const ln=e.target.closest('.ln.off');if(ln)pickLine(ln.dataset.l)});
 
 /* dock */
 function showDock(arr){$('dock').classList.toggle('arrived',arr);$('dock').classList.remove('min')}
