@@ -475,7 +475,7 @@ img.gav{border-width:2.5px;border-style:solid}
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
     <span class="small" id="toolMsg" role="status"></span>
   </div>
-  <p class="small">เวอร์ชัน 2.22 · คลิปแผนที่ซูมใกล้ เดินต่อเนื่อง</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
+  <p class="small">เวอร์ชัน 2.23 · แผนที่ร้านใช้ MapTiler</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
   <p class="small">แผนที่ร้าน: © ผู้ร่วมพัฒนา OpenStreetMap · แผนที่รถไฟเป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
 
 
@@ -1444,7 +1444,7 @@ function arRefresh(pid){if(pid)AR.sel=pid;arRender()}
 async function openArea(lid,i){const l=LBY[lid],s=l.s[i];AR.lid=lid;AR.i=i;AR.sel=null;AR.filter='all';AR.osm=[];AR.geo=null;arPinCancel(true);$('arCard').hidden=true;
   $('arCode').textContent=s.c;$('arCode').style.background=l.c;$('arCode').style.color=l.id==='yellow'?'#141414':'#fff';$('arTitle').textContent='ร้านรอบสถานี'+s.t;$('arSub').textContent=`${s.e} · ${l.name}`;$('arChips').innerHTML='';
   $('area').classList.add('show');arMsg('กำลังโหลดแผนที่...');let LF;try{LF=await loadLeaflet()}catch(e){arMsg('โหลดแผนที่ไม่ได้ เช็กอินเทอร์เน็ตแล้วลองใหม่<br><button type="button" id="arRetry">ลองใหม่</button>');$('arRetry').onclick=()=>openArea(lid,i);return}
-  if(!AR.map){AR.map=LF.map('arMap',{zoomControl:false,attributionControl:true}).setView([13.7466,100.5393],16);LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(AR.map);AR.lay=LF.layerGroup().addTo(AR.map);const zc=()=>$('area').classList.toggle('zlo',AR.map.getZoom()<17);AR.map.on('zoomend',zc);zc();AR.map.on('click',()=>{if(!AR.pin){$('arCard').hidden=true;AR.sel=null}})}
+  if(!AR.map){AR.map=LF.map('arMap',{zoomControl:false,attributionControl:true}).setView([13.7466,100.5393],16);(MAPTILER_KEY?LF.tileLayer(`https://api.maptiler.com/maps/streets-v2/256/{z}/{x}/{y}{r}.png?key=${MAPTILER_KEY}`,{maxZoom:19,crossOrigin:true,attribution:'<a href="https://www.maptiler.com/copyright/" target="_blank" rel="noopener">&copy; MapTiler</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap</a>'}):LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'})).addTo(AR.map);AR.lay=LF.layerGroup().addTo(AR.map);const zc=()=>$('area').classList.toggle('zlo',AR.map.getZoom()<17);AR.map.on('zoomend',zc);zc();AR.map.on('click',()=>{if(!AR.pin){$('arCard').hidden=true;AR.sel=null}})}
   setTimeout(()=>AR.map.invalidateSize(),50);arMsg('กำลังหาพิกัดสถานี...');
   let rs=null;try{rs=await stationGeo(l,s)}catch(e){}if(AR.lid!==lid||AR.i!==i)return;const g=rs&&rs.g;AR.geoSrc=rs&&rs.src;
   if(!g){arMsg(`หาพิกัดสถานี${esc(s.t)}ไม่เจอ<br><button type="button" id="arUseMe">ใช้ตำแหน่งของฉันแทน</button>${ME.admin?'<br><button type="button" id="arSetHere">แอดมิน: ตั้งหมุดสถานีเอง</button>':''}`);const sh=$('arSetHere');if(sh)sh.onclick=()=>{arMsg('');AR.geo=null;stMoveStart()};$('arUseMe').onclick=async()=>{try{const p=await gps();AR.me=p;await arLoadAround(p,lid,i,false)}catch(e){arMsg('เปิดตำแหน่ง (GPS) ไม่ได้ อนุญาตตำแหน่งในเบราว์เซอร์แล้วลองใหม่')}};return}
