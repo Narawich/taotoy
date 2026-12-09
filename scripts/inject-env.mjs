@@ -9,6 +9,9 @@ const file = 'dist/index.html';
 let html = fs.readFileSync(file, 'utf8');
 if (url) html = html.replace(/const SUPABASE_URL = '[^']*';/, `const SUPABASE_URL = ${JSON.stringify(url)};`);
 if (key) html = html.replace(/const SUPABASE_ANON_KEY = '[^']*';/, `const SUPABASE_ANON_KEY = ${JSON.stringify(key)};`);
+// โดเมนสำหรับรูปพรีวิวลิงก์ (og:image): ตั้ง SITE_URL ใน Vercel ถ้าใช้โดเมนของตัวเอง เช่น https://taotoy.com
+const site = pick('SITE_URL').replace(/\/+$/, '');
+if (site) html = html.split('https://taotoy.vercel.app').join(site);
 fs.writeFileSync(file, html);
 const mask = s => (s ? s.slice(0, 12) + '…' : '(ไม่พบ)');
 console.log('[inject-env] SUPABASE_URL =', url || '(ไม่พบ)');
