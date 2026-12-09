@@ -475,7 +475,7 @@ img.gav{border-width:2.5px;border-style:solid}
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
     <span class="small" id="toolMsg" role="status"></span>
   </div>
-  <p class="small">เวอร์ชัน 2.21 · คลิปแผนที่ใช้ OSM</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
+  <p class="small">เวอร์ชัน 2.22 · คลิปแผนที่ซูมใกล้ เดินต่อเนื่อง</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
   <p class="small">แผนที่ร้าน: © ผู้ร่วมพัฒนา OpenStreetMap · แผนที่รถไฟเป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
 
 
@@ -1150,18 +1150,18 @@ async function buildMapSeg(trip,revs,opt){const l=LBY[trip.line];if(!l)return nu
   const G=path.map(i=>geoKnown(l.id,l.s[i].c));for(const j of [0,steps])if(!G[j]){try{const r=await stationGeo(l,l.s[path[j]]);G[j]=r&&r.g}catch(e){}}if(!G[steps]||(!isPin&&!G[0]))return null;
   for(let j=1;j<steps;j++)if(!G[j]){let b=j+1;while(!G[b])b++;const f=1/(b-j+1);G[j]=[G[j-1][0]+(G[b][0]-G[j-1][0])*f,G[j-1][1]+(G[b][1]-G[j-1][1])*f]}
   const WP=G.map(g=>g?wpt(g):null),dst=WP[steps],gd=G[steps];
-  const shopG=revs.map(r=>r.plat!=null&&r.plng!=null&&isFinite(+r.plat)&&isFinite(+r.plng)&&dist(gd[0],gd[1],+r.plat,+r.plng)<3000?[+r.plat,+r.plng]:null),SP=shopG.map(g=>g?wpt(g):null),SD=shopG.map(g=>g?dist(gd[0],gd[1],g[0],g[1]):0);
+  const shopG=revs.map(r=>r.plat!=null&&r.plng!=null&&isFinite(+r.plat)&&isFinite(+r.plng)&&dist(gd[0],gd[1],+r.plat,+r.plng)<3000?[+r.plat,+r.plng]:null),SP=shopG.map(g=>g?wpt(g):null),SD=shopG.map(g=>g?dist(gd[0],gd[1],g[0],g[1]):0);const FP=[],FG=[];{let lp=null,lg=gd;revs.forEach((r,i)=>{FP.push(lp);FG.push(lg);if(shopG[i]){lp=i;lg=shopG[i]}})}const WD=shopG.map((g,i)=>g?dist(FG[i][0],FG[i][1],g[0],g[1]):0);
   const imgs=await Promise.all(revs.map(r=>loadImg((r.photos||[])[0])));const catIm=await Promise.all(revs.map(r=>{const c=catOf(r);return loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 84" width="240" height="168">${c.svg}</svg>`))}));
   await resolveNames(revs.map(r=>r.by));const grp=groupOfTrip(trip),cast=grp?await castImgs(grp):[await charImg(S.ch,faceOK())];const whoName=r=>{const m=grp&&gMember(grp,r.by);return m?m.nick:maskName(nameCache[r.by])};
   const light=l.id==='yellow',onC=light?'#141414':'#fff';
   /* เวลา */
-  const T0=opt.first?2.3:1.5,tB=T0+1,Tt=isPin?0:Math.min(7,1+steps*.6),tC=tB+Tt,tD=tC+1.7,RS=[];let tt=tD;revs.forEach((r,i)=>{const w=SP[i]?2:.5;RS.push({s:tt,w,e:tt+w+3.1});tt+=w+3.1});const dur=tt+.3;
+  const T0=opt.first?2.3:1.5,tB=T0+1,Tt=isPin?0:Math.min(7,1+steps*.6),tC=tB+Tt,tD=tC+1.7,RS=[];let tt=tD;revs.forEach((r,i)=>{const w=SP[i]?2.2:.5;RS.push({s:tt,w,e:tt+w+3.1});tt+=w+3.1});const dur=tt+.3;
   /* กล้อง */
   const pts=[...WP.filter(Boolean),...SP.filter(Boolean)],xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),bw=Math.max(1e-9,Math.max(...xs)-Math.min(...xs)),bh=Math.max(1e-9,Math.max(...ys)-Math.min(...ys));
-  const ov=[(Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2],zOv=clamp(Math.log2(Math.min((CW-180)/(2*bw),(CH-760)/(2*bh))),11,15),zT=14.7,zA=16.4;
-  const keys=[],K=(t,p,z,dy=0)=>keys.push({t,x:p[0],y:p[1]+dy/(2*Math.pow(2,z)),z});
+  const ov=[(Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2],zOv=clamp(Math.log2(Math.min((CW-180)/(2*bw),(CH-760)/(2*bh))),11,15),zT=15.3,zA=17.3;
+  const fpt=i=>FP[i]==null?dst:SP[FP[i]];const keys=[],K=(t,p,z,dy=0)=>keys.push({t,x:p[0],y:p[1]+dy/(2*Math.pow(2,z)),z});
   K(0,ov,zOv-.15);K(T0,ov,zOv);K(tB,WP[isPin?steps:0],isPin?zA-.6:zT);if(!isPin)K(tC,dst,zT);K(tC+1.1,dst,zA,40);
-  RS.forEach((R,i)=>{const prev=keys[keys.length-1];keys.push({...prev,t:R.s});if(SP[i]){const m=[(dst[0]+SP[i][0])/2,(dst[1]+SP[i][1])/2],dx=Math.abs(dst[0]-SP[i][0]),dy=Math.abs(dst[1]-SP[i][1]),z=clamp(Math.log2(Math.min((CW-220)/(2*Math.max(dx,1e-9)),300/(2*Math.max(dy,1e-9)))),15.3,18);K(R.s+1.3,m,z,MCY-470)}else K(R.s+.5,dst,zA+.3,MCY-470)});
+  RS.forEach((R,i)=>{const prev=keys[keys.length-1],F=fpt(i);keys.push({...prev,t:R.s});if(SP[i]){const m=[(F[0]+SP[i][0])/2,(F[1]+SP[i][1])/2],dx=Math.abs(F[0]-SP[i][0]),dy=Math.abs(F[1]-SP[i][1]),z=clamp(Math.log2(Math.min((CW-260)/(2*Math.max(dx,1e-9)),280/(2*Math.max(dy,1e-9)))),16.6,18.6);K(R.s+1.3,m,z,MCY-470)}else K(R.s+.5,F,zA+.4,MCY-470)});
   const headU=t=>isPin?steps:steps*easeIO((t-tB)/Math.max(Tt,.01));const headP=u=>{if(isPin)return dst;const i=Math.min(Math.floor(u),steps-1),f=u-i;return [WP[i][0]+(WP[i+1][0]-WP[i][0])*f,WP[i][1]+(WP[i+1][1]-WP[i][1])*f]};
   function camAt(t){if(!isPin&&t>=tB&&t<tC){const p=headP(headU(t));return {x:p[0],y:p[1],z:zT}}let i=0;while(i<keys.length-2&&t>keys[i+1].t)i++;const a=keys[i],b=keys[i+1]||a,f=easeIO((t-a.t)/Math.max(1e-6,b.t-a.t));return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,z:a.z+(b.z-a.z)*f}}
   const cams=[];for(let t=0;t<=dur;t+=1/12)cams.push(camAt(t));const pr=await preloadTiles(cams,p=>{const m=$('stMsg');if(m)m.textContent=`กำลังโหลดแผนที่ ${Math.round(p*100)}%`});if(!pr.n||pr.ok/pr.n<.5){mapFail=true;return null}
@@ -1186,17 +1186,17 @@ async function buildMapSeg(trip,revs,opt){const l=LBY[trip.line];if(!l)return nu
     if(!isPin){const all=WP;poly(c,all,22,'rgba(255,255,255,.95)');poly(c,all,13,l.c+'66');const done=[];for(let i=0;i<=Math.floor(u)&&i<=steps;i++)done.push(WP[i]);if(u<steps)done.push(hp);if(done.length>1){poly(c,done,26,l.c+'40');poly(c,done,13,l.c)}}
     const zNow=cm.z;path.forEach((si,j)=>{if(isPin&&j<steps)return;const p=WP[j],[x,y]=S2(p),on=u>=j-.001,end=j===0||j===steps;c.beginPath();c.arc(x,y,end?11:8,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=5;c.strokeStyle=l.c;c.stroke();if(on){c.beginPath();c.arc(x,y,end?6:4,0,7);c.fillStyle=l.c;c.fill()}
       if(end||zNow<16)label(c,l.s[si].t,x+18,y-14,end?28:22,on?'#141414':'#6b6b6b')});
-    RS.forEach((R,i)=>{if(!SP[i]||t<R.s)return;const f=easeIO((t-R.s-.2)/(R.w-.4)),e=[dst[0]+(SP[i][0]-dst[0])*f,dst[1]+(SP[i][1]-dst[1])*f];if(t<R.e||i===RS.length-1){c.setLineDash([2,18]);poly(c,[dst,e],11,'#1a73e8');c.setLineDash([])}
+    RS.forEach((R,i)=>{if(!SP[i]||t<R.s)return;const F=fpt(i),f=easeIO((t-R.s-.2)/(R.w-.4)),e=[F[0]+(SP[i][0]-F[0])*f,F[1]+(SP[i][1]-F[1])*f];c.setLineDash([2,18]);poly(c,[F,e],11,'#1a73e8');c.setLineDash([])
       pin(c,SP[i],'#e4572e',t<R.s+R.w-.25?0:Math.min(1,(t-R.s-R.w+.25)*4)*(1+.18*Math.sin(clamp((t-R.s-R.w+.25)*3,0,1)*Math.PI)),null)});
     const ap=t<tC?0:Math.min(1,(t-tC)*4)*(1+.15*Math.sin(clamp(t-tC,0,1)*Math.PI));pin(c,dst,l.c,ap,t>tC+.25&&t<tD+.2?`ถึง${to.t}แล้ว!`:null);
     /* ตัวละคร: นั่งรถไฟไปกับหัวเส้น แล้วเดินไปร้าน */
-    let who=t<tC?hp:dst;const Rn=RS.find(R=>t>=R.s&&t<R.e)||(RS.length&&t>=RS[RS.length-1].s?RS[RS.length-1]:null);if(Rn){const i=RS.indexOf(Rn);if(SP[i]){const f=easeIO((t-Rn.s-.2)/(Rn.w-.4));who=[dst[0]+(SP[i][0]-dst[0])*f,dst[1]+(SP[i][1]-dst[1])*f]}}
+    let who=t<tC?hp:dst;const Rn=RS.find(R=>t>=R.s&&t<R.e)||(RS.length&&t>=RS[RS.length-1].s?RS[RS.length-1]:null);if(Rn){const i=RS.indexOf(Rn),F=fpt(i);who=F;if(SP[i]){const f=easeIO((t-Rn.s-.2)/(Rn.w-.4));who=[F[0]+(SP[i][0]-F[0])*f,F[1]+(SP[i][1]-F[1])*f]}}
     if(t>=T0&&cast[0]){const q0=S2(who),moving=t<tC||!!(Rn&&t<Rn.s+Rn.w),x=q0[0]-(moving?0:58),y=q0[1]+(moving?0:8),bob=moving?Math.abs(Math.sin(t*9))*6:0,w=74,h=w*74/60;for(let j=Math.min(cast.length,4)-1;j>=0;j--){const im=cast[j];if(im)c.drawImage(im,x-w/2+(j?((j%2?-1:1)*Math.ceil(j/2)*34):0),y-h-14-bob+(j?6:0),w*(j?.85:1),h*(j?.85:1))}}
     if(t<T0+.4){const a=clamp((T0+.4-t)/.4,0,1);c.globalAlpha=a;c.fillStyle='rgba(10,12,14,.55)';c.fillRect(0,0,CW,CH);const rolling=t<1.25,n=vals.length,sz=n>2?150:190,gap=sz+36,rg=rnd(Math.floor(t*12)+5);
       if(!isPin)vals.forEach((vv,i)=>drawDie(c,CW/2+(i-(n-1)/2)*gap,500+(rolling?Math.sin(t*30+i)*26:0),sz,rolling?1+Math.floor(rg()*6):vv,rolling?Math.sin(t*25+i*2)*.5:0));
       if(opt.count>1)tx(c,`ตาที่ ${opt.idx+1}/${opt.count}`,CW/2,300,40,'#fff','center',500);tx(c,isPin?'ปักหมุดวาร์ป!':rolling?'ทอยเต๋า...':`ทอยได้ ${trip.roll}!`,CW/2,780,72,'#fff','center',600);tx(c,isPin?'ไป '+to.t:`${l.s[path[0]].t} → ${rolling?'?':to.t}`,CW/2,846,34,'#fff','center',400,'IBM Plex Sans Thai');c.globalAlpha=1}
     if(t>=T0){let Ri=RS.findIndex(R=>t>=R.s&&t<R.e);if(Ri<0&&RS.length&&t>=RS[RS.length-1].s)Ri=RS.length-1;const R=RS[Ri];
-      if(t<tC&&!isPin)hud(c,'กำลังเดินทาง',`สถานีที่ ${Math.min(steps,Math.floor(u+.02))}/${steps} · ${l.name}`);else if(!R)hud(c,'ถึงสถานี'+to.t,`${to.e} · ${to.c}`);else if(SP[Ri]&&t<R.s+R.w)hud(c,'เดินไปร้าน',`ระยะ ${mtxt(SD[Ri])} · เดิน ~${Math.max(1,Math.round(SD[Ri]/75))} นาที`);else hud(c,revs.length>1?`รีวิว ${Ri+1}/${revs.length}`:'รีวิวร้าน',(SP[Ri]?'ห่างสถานี '+mtxt(SD[Ri])+' · ':'')+'สถานี'+to.t)}
+      if(t<tC&&!isPin)hud(c,'กำลังเดินทาง',`สถานีที่ ${Math.min(steps,Math.floor(u+.02))}/${steps} · ${l.name}`);else if(!R)hud(c,'ถึงสถานี'+to.t,`${to.e} · ${to.c}`);else if(SP[Ri]&&t<R.s+R.w)hud(c,FP[Ri]==null?'เดินไปร้าน':'เดินต่อไปร้านถัดไป',`ระยะ ${mtxt(WD[Ri])} · เดิน ~${Math.max(1,Math.round(WD[Ri]/75))} นาที`);else hud(c,revs.length>1?`รีวิว ${Ri+1}/${revs.length}`:'รีวิวร้าน',(SP[Ri]?'ห่างสถานี '+mtxt(SD[Ri])+' · ':'')+'สถานี'+to.t)}
     RS.forEach((R,i)=>{const s0=R.s+R.w,last=i===RS.length-1;if(t>=s0&&(last||t<R.e+.25)){const out=!last&&t>R.e-.05?clamp((t-R.e+.05)/.3,0,1):0;card(c,i,clamp((t-s0)/.55,0,1)-out)}});
     c.font='400 17px "IBM Plex Sans Thai",sans-serif';c.textAlign='left';c.lineWidth=4;c.strokeStyle='rgba(255,255,255,.8)';c.strokeText(MAP_TILES.attr,16,CH-14);c.fillStyle='#555';c.fillText(MAP_TILES.attr,16,CH-14);
     c.font='600 24px Mitr';c.textAlign='right';c.strokeText('#เต๋าทอย',CW-18,CH-14);c.fillStyle='#141414';c.fillText('#เต๋าทอย',CW-18,CH-14);c.restore()}
