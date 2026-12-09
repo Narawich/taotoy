@@ -1,4 +1,4 @@
 {
-  "buildCommand": "node scripts/inject-env.mjs",
+  "buildCommand": "npm run build",
   "outputDirectory": "dist"
 }

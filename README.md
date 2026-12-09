@@ -1,108 +1,82 @@
-# ทอยเต๋า ตะลุยกินรอบสถานี · เวอร์ชัน Vercel + Supabase
+# เต๋าทอย · ทอยเต๋า ตะลุยกินรอบสถานี
 
-เกมเดียวกับใน claude.ai artifact ต่างกันแค่ "ตัวเชื่อมข้อมูล" (Store):
+เกมทอยเต๋าสุ่มสถานี BTS · MRT ไปตะลุยกิน รีวิวร้าน ชวนเพื่อน แล้วทำคลิปแนวตั้งลงสตอรี่
+เว็บแอปแบบมือถือก่อน (mobile-first) · Vite + JavaScript (ES modules) · Supabase · deploy บน Vercel
 
-| | claude.ai artifact | Vercel + Supabase |
-|---|---|---|
-| ล็อกอิน | บัญชี claude.ai ของผู้ชม | **Google** (Supabase Auth) |
-| รีวิว | db ของ artifact | ตาราง `reviews` (ทุกคนอ่านได้ แก้ได้เฉพาะเจ้าของ) |
-| การทอย | db ของ artifact | ตาราง `trips` (เห็นเฉพาะของตัวเอง) |
-| รูปรีวิว | assets ของ artifact | Storage bucket `review-photos` |
-| ชื่อผู้รีวิว | ปิดบังในหน้าเว็บ | ปิดบังตั้งแต่ฐานข้อมูล (view `reviewer_names`) ชื่อจริงไม่ออกจาก DB |
-| บันทึกคลิป | ปุ่มบันทึกของ claude.ai | ดาวน์โหลดไฟล์ตรง |
+## เริ่มพัฒนาในเครื่อง
+ต้องมี Node.js 18 ขึ้นไป
 
-## เริ่มต้นแบบ Vercel + Supabase (เชื่อมกันใน Vercel แนะนำ)
-ไม่ต้องแก้ URL/key ในโค้ดเอง: `vercel.json` สั่งให้ Vercel รัน `scripts/inject-env.mjs` ตอน deploy ซึ่งดึงค่า `SUPABASE_URL` และ `SUPABASE_ANON_KEY` (หรือ `NEXT_PUBLIC_*` / `SUPABASE_PUBLISHABLE_KEY`) ที่ Vercel ใส่ให้ ไปใส่ใน `dist/index.html`
+```bash
+npm install
+npm run dev          # เปิด http://localhost:5173 (ไม่มีค่า Supabase = โหมดทดลอง เก็บข้อมูลในเครื่อง)
+npm test             # เทสต์อัตโนมัติทั้งหมด (Playwright + Supabase จำลอง)
+npm run lint         # ตรวจโค้ด (ESLint)
+npm run format       # จัดรูปแบบโค้ด (Prettier)
+npm run build        # สร้างเว็บจริงลง dist/ (Vercel รันคำสั่งนี้เอง)
+npm run build:artifact   # สร้างไฟล์เดียวสำหรับ claude.ai artifact ลง dist-artifact/
+```
 
-1. **GitHub**: สร้าง repo ใหม่ → "uploading an existing file" → ลากทุกอย่างในโฟลเดอร์นี้ขึ้นไป (`vercel.json` ต้องอยู่ชั้นนอกสุด) → Commit
-2. **Vercel**: Sign up with GitHub → Add New → Project → Import repo → Framework: Other → Deploy (ครั้งแรกจะเป็นโหมดทดลอง ยังไม่มี Supabase)
-3. **เชื่อม Supabase ใน Vercel**: เปิดโปรเจกต์ → แท็บ **Storage** → Create Database → **Supabase** → ตั้งชื่อ, Region Singapore → Create → Connect กับโปรเจกต์นี้ (เลือก Production, Preview, Development)
-   - Vercel จะใส่ Environment Variables ให้เอง (ดูได้ที่ Settings → Environment Variables)
-   - ถ้าใช้โปรเจกต์ Supabase ที่สร้างไว้แล้ว: Settings → Environment Variables → เพิ่ม `SUPABASE_URL` และ `SUPABASE_ANON_KEY` เอง
-4. **Redeploy**: แท็บ Deployments → ⋯ → Redeploy (ให้ build ดึงค่าใหม่) ใน Build Logs จะเห็น `[inject-env] SUPABASE_URL = https://…`
-5. **รัน SQL**: Storage → Supabase → **Open in Supabase** → SQL Editor → วาง `supabase/setup.sql` → Run
-6. **Google login**: ทำตาม "ตั้งค่า Google" ใน `SCHEMA.md` (Google Cloud OAuth client + Supabase → Authentication → Providers → Google + URL Configuration ใส่โดเมน Vercel)
-7. เปิดเว็บ → ตั้งค่า → เข้าสู่ระบบด้วย Google → แล้วรัน SQL ตั้งตัวเองเป็นแอดมิน
+อยากต่อ Supabase จริงตอน dev: สร้างไฟล์ `.env.local` (ไม่ขึ้น Git) แล้วรันด้วย
+`SUPABASE_URL=... SUPABASE_ANON_KEY=... npm run dev`
 
-## ไฟล์
-- `vercel.json` + `scripts/inject-env.mjs` — Vercel ใส่ค่า Supabase จาก Environment Variables ให้ตอน deploy
-- `dist/index.html` + `dist/brand/` — ไฟล์ที่ deploy (หน้าเดียว ไม่ต้อง build; โลโก้เต๋าทอยสำหรับฉากปิดคลิป)
-- `supabase/setup.sql` — ตาราง, RLS, view ชื่อปิดบัง, ยศแอดมิน, รายงาน, Storage, Realtime (รันซ้ำได้)
-- `supabase/functions/moderate-review/index.ts` — Edge Function ตรวจรีวิวด้วย Claude แล้วส่งรายงานให้แอดมิน
-- `app.tpl.html` + `src/` — ซอร์สชุดเดียวกับ artifact
-  - `src/store-claude.js` ตัวเชื่อม claude.ai, `src/store-supabase.js` ตัวเชื่อม Supabase, `src/data.js` รายชื่อสถานี
-- `build_supabase.py` — สร้าง `dist/index.html` ใหม่จาก `app.tpl.html` (สลับบล็อก `/*STORE-START*/…/*STORE-END*/` เป็นเวอร์ชัน Supabase)
+## ค่าที่ตั้งใน Vercel (Settings → Environments → Production → Environment Variables)
+| ชื่อ | ใช้ทำอะไร |
+|---|---|
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | ต่อฐานข้อมูล (Vercel + Supabase ใส่ให้เอง หรือชื่อ `NEXT_PUBLIC_*` / `SUPABASE_PUBLISHABLE_KEY` ก็ได้) |
+| `MAPTILER_KEY` | แผนที่ MapTiler ทั้งหน้าแผนที่ร้านและคลิป (ไม่ตั้ง = ใช้ OpenStreetMap) · จำกัดโดเมนในหน้า MapTiler |
+| `SITE_URL` | โดเมนหลักสำหรับรูปพรีวิวลิงก์ เช่น `https://www.taotoy.com` |
 
-## ขั้นตอน
-1. **สร้างโปรเจกต์ Supabase** (แนะนำ region Singapore)
-2. **SQL Editor** → วางทั้งไฟล์ `supabase/setup.sql` → Run
-   - Supabase Advisor อาจเตือน `security_definer_view` ที่ `reviewer_names` ซึ่งตั้งใจไว้: view นี้ให้คนทั่วไปเห็นแค่ชื่อที่ปิดบังแล้ว ส่วนตาราง `profiles` ที่มีชื่อจริงปิดด้วย RLS
-3. **เปิด Google login**
-   - Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID (Web application)
-   - Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`
-   - Supabase → Authentication → Sign In / Providers → Google → ใส่ Client ID + Client Secret → Enable
-   - Supabase → Authentication → URL Configuration
-     - Site URL: `https://<ชื่อโปรเจกต์>.vercel.app`
-     - Redirect URLs: เพิ่ม `https://<ชื่อโปรเจกต์>.vercel.app/**` และ `http://localhost:3000/**` (ไว้ทดสอบ)
-4. **ใส่ค่า Supabase** (Project Settings → API: Project URL + anon public key) เลือกทางใดทางหนึ่ง:
-   - `python3 build_supabase.py https://xxxx.supabase.co eyJhbGciOi...` หรือ
-   - แก้ 2 บรรทัดบนสุดของบล็อก Store ใน `dist/index.html` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`)
-   - anon key ใส่ในหน้าเว็บได้ ความปลอดภัยมาจาก RLS ใน setup.sql
-5. **Deploy**
-   - GitHub + Vercel: push โฟลเดอร์นี้ → Vercel → New Project → Framework: Other, Output Directory: `dist` → Deploy
-   - หรือ CLI: `cd dist && npx vercel --prod`
-   - ทดสอบในเครื่อง: `cd dist && npx serve -l 3000`
-6. เปิดเว็บ → ตั้งค่า → บัญชี → **เข้าสู่ระบบด้วย Google** → ทอยเต๋า → เขียนรีวิว
+ค่าพวกนี้ถูกใส่ลงเว็บตอน build (ดูใน Build Logs บรรทัด `[env] ...`) เปลี่ยนค่าแล้วต้อง Redeploy
+**ห้าม**ใส่ service role key หรือ ANTHROPIC_API_KEY ในเว็บ/Git — ใช้ Supabase Secrets เท่านั้น
 
-## โครงสร้างข้อมูล (สอดคล้องกับ artifact)
-แอปใช้ชื่อฟิลด์เดียวกันทั้ง 2 เวอร์ชัน ตัวเชื่อม Supabase แปลงเป็นคอลัมน์ให้:
+## โครงสร้างโค้ด
+```
+index.html               หน้าเว็บ (โครง HTML ทั้งหมด)
+public/brand/            โลโก้ ไอคอน รูปพรีวิวลิงก์
+src/
+  main.js                จุดเริ่ม: เรียก init() ของแต่ละโมดูลตามลำดับ
+  styles.css             สไตล์ทั้งหมด
+  data.js                สายรถไฟ/สถานี ภารกิจ แท็ก ตัวละคร
+  core.js                state กลาง (S, reviews, trips, …) + ตัวช่วยพื้นฐาน
+  store/supabase.js      ตัวเชื่อม Supabase (เว็บจริง)
+  store/claude.js        ตัวเชื่อม claude.ai artifact (build:artifact)
+  ui/sheets.js           แผ่นเลื่อนขึ้นจากล่าง
+  rail/network.js        แผนที่รถไฟ + ซูม 2 นิ้ว
+  rail/dock.js           ทอยเต๋า เดินตามเส้นทาง ภารกิจ งบ
+  station.js             แผ่นข้อมูลสถานี
+  reviews/form.js        ฟอร์มรีวิว รูป วิดีโอสั้น
+  reviews/data.js        บันทึก/ลบรีวิว ตาที่ทอย
+  reviews/wall.js        การ์ดรีวิว
+  reviews/shops.js       บอร์ดรีวิว ตัวกรอง รวมร้านชื่อคล้ายกัน
+  shop.js                หน้าร้าน ถูกใจ แนะนำร้าน ยืนยันอยู่ที่ร้าน
+  passport.js            พาสปอร์ตสถานี
+  settings.js            ตั้งค่า
+  account.js             บัญชี สิทธิ์แก้/ลบ รูปหน้า
+  trip.js                ทริปกับเพื่อน
+  area/map.js            แผนที่ร้านรอบสถานี (OSM/MapTiler) + พิกัดสถานี
+  area/pin.js            ปักร้านใหม่ (ตรวจ GPS/ระยะ)
+  admin.js               แท็บแอดมิน
+  auth.js                ล็อกอินก่อนเขียนรีวิว
+  clip/story.js          คลิปแบบการ์ตูน + ฉากสรุป
+  clip/map.js            คลิปแบบแผนที่ (สไตล์ Strava) + โมเมนต์วิดีโอ
+  clip/export.js         อัดเป็น MP4 ทีละเฟรม (WebCodecs) + แชร์
+  boot.js                เริ่มแอป เชื่อมข้อมูล
+supabase/setup.sql       ตาราง, RLS, Storage, ทริกเกอร์ (รันซ้ำได้)
+supabase/functions/      Edge Function ตรวจรีวิว
+tests/                   เทสต์ Playwright + Supabase จำลอง
+```
 
-| ในแอป | reviews | | ในแอป | trips |
-|---|---|---|---|---|
-| `id` | `id` (text) | | `id` | `id` |
-| `by` | `user_id` (uuid, ใส่ให้อัตโนมัติ) | | `by` | `user_id` |
-| `line`, `code`, `st`, `stEn` | `line_id`, `station_code`, `station_name`, `station_en` | | `line`, `code`, `st` | `line_id`, `station_code`, `station_name` |
-| `shop`, `menu`, `note` | เหมือนกัน | | `roll`, `from` | `roll`, `from_name` |
-| `price`, `pm`, `ppl` | `price`, `price_mode` ('pp'/'total'), `people` | | `vals`, `path` | `vals int[]`, `path int[]` |
-| `exit`, `walk` | `exit_label`, `walk_min` | | `mission`, `budget` | เหมือนกัน |
-| `stars`, `tags`, `photos` | เหมือนกัน (`tags`/`photos` เป็น text[]) | | `ts` | `created_at` |
-| `r` (มุมเอียง), `ts` | `tilt`, `created_at` | | | |
+### กติกาของโค้ด
+- แต่ละโมดูล `export` ฟังก์ชัน/ค่าที่ใช้ร่วมกัน และมี `init()` สำหรับผูกปุ่ม/เริ่มทำงาน — `main.js` เรียกตามลำดับ
+- ค่าที่หลายโมดูลต้องเปลี่ยน (เช่น `reviews`, `trips`) แก้ผ่าน setter เช่น `set_reviews(list)` (ES modules ห้ามเขียนทับตัวแปรที่ import มา)
+- ใช้ Supabase ผ่าน `Store` จาก `@store` เท่านั้น (สลับเป็นเวอร์ชัน artifact ได้ตอน build)
 
-## อัปเดต v2.5: แอดมิน + AI ตรวจรีวิว
-- ยศแอดมิน: คอลัมน์ `profiles.role` ('user'|'admin') ผู้ใช้แก้ยศตัวเองไม่ได้ ตั้งแอดมินด้วย SQL:
-  `update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'you@gmail.com');`
-  (ให้คนนั้นล็อกอินด้วย Google ครั้งแรกก่อน) แอดมินลบรีวิวของใครก็ได้ และเห็นเมนู ตั้งค่า > แอดมิน > รีวิวที่ถูกรายงาน
-- ตาราง `reports`: ผู้ใช้กด "รายงาน" ได้ (source 'user'), ระบบในหน้าเว็บส่งได้ (source 'rule'), Edge Function ส่งได้ (source 'ai') อ่าน/ลบได้เฉพาะแอดมิน
-- AI ตรวจรีวิว: Edge Function `supabase/functions/moderate-review` เรียก Claude (`claude-haiku-5-5` เปลี่ยนได้ด้วย secret `MODERATION_MODEL`)
-  1. ติดตั้ง Supabase CLI แล้ว `supabase login` และ `supabase link --project-ref <ref>`
-  2. `supabase secrets set ANTHROPIC_API_KEY=sk-ant-...` (คีย์จาก console.anthropic.com)
-  3. `supabase functions deploy moderate-review`
-  - ถ้ายังไม่ deploy หรือไม่มีคีย์ หน้าเว็บจะใช้กฎตรวจแบบง่าย (คำหยาบ, ลิงก์/ไลน์, เบอร์โทร, พิมพ์มั่ว) แล้วส่งรายงานเอง
-  - รีวิวยังโพสต์ขึ้นบอร์ดตามปกติ การตรวจแค่ส่งรายงานให้แอดมินตัดสิน
-- ลบตาออกจากรายการคลิปได้ (ลบ trip) รีวิวยังอยู่; รีเซ็ตวันนี้เก็บรีวิวไว้เป็นค่าเริ่มต้น (มีช่องติ๊กลบรีวิวทดสอบ)
+## เทสต์
+`npm test` จะ build โหมด test (ชี้ Supabase จำลองใน `tests/fixtures/mock-supabase.js`) แล้วรันเทสต์ทุกไฟล์ใน `tests/e2e/`
+ครอบคลุม: ทอยเต๋า · เขียน/แก้/ลบรีวิว (รูป + วิดีโอ) · สิทธิ์ผู้ใช้ · บอร์ด ตัวกรอง โหลดเพิ่ม · รวมร้าน · ถูกใจ · ทริป · แผนที่ร้าน + ปักร้าน · แอดมิน · อัดคลิปทั้ง 2 แบบ
+GitHub Actions รันเทสต์ให้อัตโนมัติทุกครั้งที่ push (`.github/workflows/test.yml`)
 
-## อัปเดต v2.3
-- การปักหมุด (วาร์ปตัวละครไปสถานี) บันทึกเป็น trip `kind = 'pin'`, `roll = 0` ใช้ทำคลิปได้ (อนิเมชันหมุดตก + วาร์ป)
-- ถ้าเคยรัน setup.sql เวอร์ชันก่อน ให้รันไฟล์ใหม่ซ้ำอีกครั้ง (มีคำสั่งอัปเกรดคอลัมน์ `kind` และเงื่อนไข `roll` ให้แล้ว)
-- ปุ่ม "รีเซ็ตข้อมูลวันนี้" ลบเฉพาะ trip/รีวิวของตัวเองที่สร้างวันนี้ (ใช้ `deleteTrip`, `deleteReview`)
+รันกับเว็บที่เปิดอยู่แล้ว: `BASE_URL=http://localhost:8080 npx playwright test`
 
-## พฤติกรรมที่ต่างจาก artifact
-- ยังไม่ล็อกอิน: ดูบอร์ดรีวิวและทอยเต๋าได้ (การทอยเก็บในเครื่อง) แต่โพสต์รีวิว/อัปรูปไม่ได้ จะขึ้นว่า "ต้องเข้าสู่ระบบก่อนโพสต์"
-- ล็อกอินแล้ว: การทอยใหม่บันทึกขึ้น Supabase และเปิดจากเครื่องอื่นได้
-- งบต่อคนและเงื่อนไขทำคลิปนับเฉพาะรีวิว/การทอยของตัวเอง
-- รูปหน้าตัวละคร การตั้งค่า และงบของวันยังเก็บใน localStorage ของเครื่อง
-- ถ้าไม่ได้ใส่ค่า Supabase หน้าเว็บจะเป็นโหมดทดลอง (บันทึกในเครื่องอย่างเดียว)
-
-## เวลาแก้เกม
-แก้ที่ `app.tpl.html` (ใช้ร่วมกับ artifact) แล้วรัน `python3 build_supabase.py <url> <key>` เพื่อสร้าง `dist/index.html` ใหม่
-
-## ทดสอบแล้ว
-- `setup.sql` กับ Postgres 16 (จำลอง schema auth/storage ของ Supabase): รันซ้ำได้, เจ้าของ insert/upsert ได้, คนอื่นแก้/ลบรีวิวคนอื่นไม่ได้, ปลอม `user_id` ไม่ได้, anon อ่านรีวิว/ชื่อปิดบังได้แต่อ่าน `profiles` ไม่ได้และเขียนไม่ได้, อัปรูปได้เฉพาะโฟลเดอร์ของตัวเอง, `reviews` อยู่ใน publication realtime
-- ชื่อปิดบัง: สมชาย→สม\*\*\*, Jennifer→Je\*\*\*, เกียรติศักดิ์→เกี\*\*\*, ชื่อสั้นอย่าง นุ่น→นุ่\*\*\*
-- หน้าเว็บกับ Supabase จำลอง: ล็อกอิน, ทอยเต๋าแล้วบันทึก trip, เขียนรีวิวพร้อมอัปรูป, แสดงชื่อปิดบัง, ปุ่มแก้ไขขึ้นเฉพาะรีวิวของตัวเอง
-- **ยังไม่ได้ทดสอบกับ Supabase และ Google OAuth ของจริง**
-
-## ข้อจำกัด
-- โปรเจกต์ Supabase แบบ Free จะถูกพักถ้าไม่มีคนใช้ประมาณ 1 สัปดาห์
-- รีวิว/การทอยที่อยู่ใน artifact ไม่ย้ายมาอัตโนมัติ (ผู้เขียนเป็นคนละระบบ) ถ้าต้องการย้าย ใช้ปุ่ม "คัดลอกข้อมูลสำรอง (JSON)" แล้วนำเข้าเอง
-- การนับ "วันนี้" อิงวันที่ในเครื่องผู้เล่น
+## ฐานข้อมูล
+รัน `supabase/setup.sql` ทั้งไฟล์ใน Supabase SQL Editor (รันซ้ำได้ ไม่ลบข้อมูล) รายละเอียดตาราง การตั้งค่า Google login และประวัติแต่ละเวอร์ชันอยู่ใน `SCHEMA.md`

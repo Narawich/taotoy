@@ -1,0 +1,30 @@
+{
+  "name": "taotoy",
+  "private": true,
+  "version": "3.0.0",
+  "type": "module",
+  "description": "เต๋าทอย · ทอยเต๋า ตะลุยกินรอบสถานี",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:artifact": "vite build --mode artifact",
+    "preview": "vite preview",
+    "test": "playwright test",
+    "lint": "eslint .",
+    "format": "prettier --write \"src/**/*.{js,css}\" \"tests/**/*.js\" \"*.{js,json,md}\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.63.0",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "leaflet": "^1.9.4",
+    "mp4-muxer": "^5.2.2",
+    "prettier": "^3.10.2",
+    "vite": "^6.4.6",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

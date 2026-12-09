@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ทอยเต๋า ตะลุยกินรอบสถานี</title>
+<meta name="description" content="เกมชาเลนจ์ทอยเต๋าตะลุยกินรอบสถานี BTS · MRT สุ่มสถานี รีวิวร้าน ชวนเพื่อนเข้าทริป แล้วทำคลิปลง TikTok · IG">
+<meta name="theme-color" content="#ffd84a">
+<link rel="icon" type="image/png" href="brand/favicon.png">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="เต๋าทอย">
+<meta property="og:title" content="เต๋าทอย · ทอยเต๋า ตะลุยกินรอบสถานี">
+<meta property="og:description" content="สุ่มสถานี BTS · MRT ไปตะลุยกิน รีวิวร้าน ชวนเพื่อน แล้วทำคลิปลง TikTok · IG">
+<meta property="og:url" content="https://taotoy.vercel.app/">
+<meta property="og:image" content="https://taotoy.vercel.app/brand/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="th_TH">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="เต๋าทอย · ทอยเต๋า ตะลุยกินรอบสถานี">
+<meta name="twitter:image" content="https://taotoy.vercel.app/brand/og.jpg">
+<meta name="claude:search" content="เกมชาเลนจ์แบบแอปมือถือ สุ่มสายรถไฟฟ้า BTS MRT ARL และสายสีต่างๆ ในกรุงเทพฯ บนแผนที่เครือข่ายเต็มจอ ทอยลูกเต๋าให้ตัวละครเดินจากสถานีกลางสายไปซ้ายหรือขวาตามแต้ม แตะสถานีเพื่อดูและเขียนรีวิวร้านอาหารเป็นโพสต์อิทพร้อมรูป มีภารกิจสุ่ม งบ จับเวลา และพาสปอร์ตสะสมสถานี">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="app" id="app">
+<div class="net" id="net"><div class="canvas" id="canvas"></div></div>
+
+<div class="topbar">
+  <button class="linebtn" id="lineBtn" aria-label="เลือกสาย"><i id="lineSys">BTS</i><div style="flex:1"><b id="lineName">BTS สายสุขุมวิท</b><span id="lineEnds"></span></div><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+  <button class="fab dk" id="randLine" aria-label="สุ่มสาย"><svg class="i" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+  <button class="fab" id="tripBtn" aria-label="ทริปกับเพื่อน"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg><span class="fbadge" id="tripBadge" hidden></span></button>
+</div>
+<button class="tpill" id="tripPill" hidden></button>
+<div class="zoom"><button id="zIn" aria-label="ซูมเข้า">+</button><button id="zOut" aria-label="ซูมออก">−</button><button id="zMe" aria-label="กลับไปที่ตัวละคร"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
+
+<div class="dock" id="dock">
+  <button class="handle" id="handle" aria-label="ย่อ/ขยายการ์ด"></button>
+  <div class="sign"><span class="sgc" id="sgCode">CEN</span><div class="sgn"><b id="arName">สยาม</b><span id="arEn">Siam</span></div></div>
+  <div class="ar">
+    <div class="mis" id="misRow"><b>ภารกิจ</b><span id="msText"></span><button id="msNew" aria-label="สุ่มภารกิจใหม่">สุ่มใหม่</button></div>
+    <div class="arrow">
+      <button class="tcard" id="budBtn" aria-label="งบวันนี้ แตะเพื่อตั้งค่า"><i class="chipi"></i><small>บัตรงบวันนี้</small><b id="msBud"></b><span id="budLbl"></span></button>
+      <div class="acol"><button class="yel" id="aWrite"><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>เขียนรีวิว</button>
+        <button id="aStation"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="aStLbl">แผนที่ร้าน</span></button></div>
+    </div>
+  </div>
+  <button class="tray" id="rollBtn" aria-label="ทอยลูกเต๋า"><span class="dice" id="dice"></span><span class="tt"><b id="rollLbl">แตะเพื่อทอย</b><span class="res" id="result"></span></span></button>
+</div>
+
+
+<nav class="nav" id="nav">
+  <button data-t="map" aria-current="true"><svg class="i" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>แผนที่</button>
+  <button data-t="reviews"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h16v12l-4 4H4z"/><path d="M16 20v-4h4M8 9h8M8 13h5"/></svg>รีวิว</button>
+  <button data-t="pass"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M9 16h6"/></svg>พาสปอร์ต</button>
+  <button data-t="clip"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="m10.5 8.5 4.5 3.5-4.5 3.5z"/></svg>คลิป<span class="badge" id="clipBadge" hidden></span></button>
+  <button data-t="admin" id="admTab" hidden><span class="badge red" id="setBadge" hidden></span><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>แอดมิน</button>
+  <button data-t="set"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>ตั้งค่า</button>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+
+<div class="sheet" id="shLine" role="dialog" aria-label="เลือกสาย"><div class="sh"><h3>เลือกสายรถไฟฟ้า</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="sb"><div class="lines" id="lines"></div></div></div>
+
+<div class="sheet" id="shSt" role="dialog" aria-labelledby="stTitle"><div class="sh"><span class="sgc" id="stBadge" style="min-width:48px;height:48px;font-size:17px"></span><div style="flex:1"><h3 id="stTitle"></h3><div class="small" id="stCode"></div></div><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sb"><button class="wbtn" id="stWrite">+ เขียนรีวิวสถานีนี้</button>
+  <button id="stArea" style="width:100%;margin:0 0 10px">แผนที่ร้านรอบสถานี</button><div class="small">หาร้านรอบสถานี</div><div class="links" id="stLinks"></div>
+  <button id="stMove" style="width:100%;margin-bottom:14px">ปักหมุด วาร์ปตัวละครมาสถานีนี้</button>
+  <div class="small" id="stCount" style="margin-bottom:8px"></div><div class="rvgrid" id="stWall"></div></div></div>
+
+<div class="sheet" id="shRv" role="dialog" aria-label="รีวิวทั้งหมด"><div class="sh"><h3>บอร์ดรีวิว</h3><span class="small" id="rvCount"></span><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sb" id="rvSb"><form class="rvf" id="rvForm"><div class="rvsel"><select id="rvLineSel" aria-label="สายรถไฟ"></select><select id="rvStSel" aria-label="สถานี"></select></div><div class="rvsel"><input id="fq" type="search" placeholder="ค้นหาชื่อร้าน เมนู" aria-label="ค้นหาร้าน" enterkeyhint="search"><button type="submit" class="primary" id="rvGo">ค้นหา</button></div></form><div class="rvgrid" id="wall"></div><div id="rvMore" class="rvmore"></div></div></div>
+<div class="sheet" id="shShop" role="dialog" aria-labelledby="shpTtl"><div class="sh"><div style="min-width:0;flex:1"><h3 id="shpTtl">ร้าน</h3><div class="small" id="shpSub"></div></div><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="sb" id="shpBody"></div></div>
+<div class="sheet" id="shOne" role="dialog" aria-label="รีวิว"><div class="sh"><h3 id="oneTtl">รีวิว</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="sb"><div class="wall" id="oneBody"></div></div></div>
+
+<div class="sheet top" id="shFace" role="dialog" aria-label="จัดหน้าตัวละคร"><div class="sh"><h3>จัดหน้าให้อยู่ในวงกลม</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sb"><div class="fed"><canvas id="fcv" width="600" height="600" aria-label="ลากเพื่อเลื่อนรูป"></canvas><label class="small" style="display:grid;gap:4px;justify-items:center">ซูม<input type="range" id="fz" min="1" max="4" step="0.01" value="1"></label><p class="small" style="margin:0">ลากรูปให้หน้าอยู่กลางวง หน้าจะไปแปะบนหัวตัวละครแบบหัวโต รูปเก็บไว้ในเครื่องนี้เท่านั้น</p><div class="seg"><button type="button" data-close>ยกเลิก</button><button type="button" class="primary" id="faceUse" style="min-width:140px">ใช้หน้านี้</button></div></div></div></div>
+
+<div class="sheet" id="shClip" role="dialog" aria-label="เลือกทำคลิป"><div class="sh"><h3>เลือกทำคลิป</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sb"><div class="cpd"><label class="small">วันที่<input type="date" id="cpDate"></label><div class="seg cpdays" id="cpDays"></div></div>
+  <p class="small" style="margin:6px 0 12px">แตะเลือกทีละตา ลำดับที่แตะคือลำดับในคลิป ตาจะขึ้นที่นี่เมื่อทอยเต๋าหรือปักหมุดมา และส่งรีวิวที่สถานีนั้นแล้ว</p>
+  <div id="cpList"></div>
+  <div class="save cpfoot"><div class="tray2" id="cpTray"></div><button type="button" class="primary" id="cpMake">สร้างคลิป</button></div></div></div>
+
+<div class="sheet top" id="shReset" role="dialog" aria-label="รีเซ็ตข้อมูลวันนี้"><div class="sh"><h3>รีเซ็ตข้อมูลวันนี้?</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sb"><p style="margin:0 0 12px">ลบการทอยและปักหมุดของคุณวันนี้ แล้วเริ่มงบใหม่ รีวิวที่โพสต์ไปแล้วยังอยู่ให้คนอื่นดู</p><ul class="rsum" id="rsList"></ul><label class="rschk"><input type="checkbox" id="rsRv"> ลบรีวิวที่ฉันโพสต์วันนี้ด้วย (ใช้กับข้อมูลทดสอบ)</label>
+  <div class="save"><button type="button" data-close>ยกเลิก</button><button type="button" class="primary" id="rsGo" style="background:#e4002b;color:#fff">ลบข้อมูลวันนี้</button></div><p class="small" id="rsMsg" role="status"></p></div></div>
+
+<div class="sheet top" id="shAdmin" role="dialog" aria-label="รีวิวที่ถูกรายงาน"><div class="sh"><h3>งานแอดมิน</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sb"><p class="small" style="margin:0 0 12px">เห็นเฉพาะบัญชีที่มียศแอดมิน · ร้านที่ผู้เล่นปักใหม่รออนุมัติก่อนขึ้นแผนที่ · รีวิวที่ AI/ระบบ/ผู้ใช้รายงาน ลบได้จากที่นี่</p><div id="admList"></div></div></div>
+
+<div class="sheet top" id="shLogin" role="dialog" aria-labelledby="lgTitle"><div class="sh"><h3 id="lgTitle">เข้าสู่ระบบก่อนโพสต์รีวิว</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sb"><p style="margin:0 0 6px">ทอยเต๋าและดูรีวิวได้โดยไม่ต้องล็อกอิน แต่การโพสต์รีวิวต้องมีบัญชี เพื่อให้รีวิวมีชื่อผู้เขียน (แสดงแบบปิดบัง เช่น สม***)</p><p class="small" style="margin:0 0 16px">ล็อกอินเสร็จจะกลับมาที่ฟอร์มรีวิวของสถานีนี้ให้เอง</p>
+  <button type="button" class="gbtn" id="lgGo" style="min-height:52px;font-size:17px"><svg viewBox="0 0 48 48" width="22" height="22" style="vertical-align:-5px;margin-right:8px" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>เข้าสู่ระบบด้วย Google</button>
+  <button type="button" data-close style="width:100%;margin-top:8px">ไว้ทีหลัง</button></div></div>
+
+<div class="sheet" id="shTrip" role="dialog" aria-labelledby="tpTitle"><div class="sh"><h3 id="tpTitle">ทริปกับเพื่อน</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sb" id="tripBody"></div></div>
+<div class="sheet" id="shPass" role="dialog" aria-label="พาสปอร์ต"><div class="sh"><h3>พาสปอร์ตนักตะลุยกิน</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sb"><div class="kpis" id="kpis"></div>
+  <h4>ตราประทับล่าสุด</h4><div class="stamps" id="stamps"></div>
+  <h4>สถานีที่รีวิวแล้ว ต่อสาย</h4><div class="prog" id="prog"></div></div></div>
+
+<div class="sheet" id="shSet" role="dialog" aria-label="ตั้งค่า"><div class="sh"><h3>ตั้งค่าเกม</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sb">
+  <div class="opt"><div>บัญชี</div><div id="acct"></div></div>
+    <div class="opt"><div>ทริปกับเพื่อน</div><button type="button" id="tripSet" style="width:100%">ชวนเพื่อนเข้าทริป / ใส่โค้ดทริป</button><p class="small" style="margin:6px 0 0">หัวหน้าทริปเป็นคนทอย ทุกคนเขียนรีวิวของตัวเอง แล้วรวมเป็นคลิปเดียวที่มีทุกคน</p></div>
+  <div class="opt"><div>จำนวนลูกเต๋า</div><div class="seg" id="optDice"></div></div>
+  <div class="opt"><div>ทิศทาง</div><div class="seg" id="optDir"></div></div>
+  <div class="opt"><div>จุดเริ่มของแต่ละตา</div><div class="seg" id="optStart"></div></div>
+  <div class="opt"><div>ถ้าเดินเกินปลายสาย</div><div class="seg" id="optEdge"></div></div>
+  <div class="opt"><div>งบต่อคน</div><div class="seg" id="optBud"></div>
+    <div class="bcfg" id="budRand"><label>ต่ำสุด<input id="bMin" type="number" min="0" step="10" inputmode="numeric"></label><label>สูงสุด<input id="bMax" type="number" min="0" step="10" inputmode="numeric"></label></div>
+    <div class="bcfg" id="budFixW"><label>งบ (บาท)<input id="bFix" type="number" min="0" step="10" inputmode="numeric"></label></div>
+    <div class="small" id="budHint"></div></div>
+  <div class="opt"><div>ภารกิจสุ่ม</div><div class="seg" id="optMis"></div></div>
+  <div class="opt"><div>ตัวละคร (สีเสื้อ)</div><div class="seg" id="optChar"></div><div class="facebox" id="faceBox"></div><input type="file" id="faceFile" accept="image/*" capture="user" hidden></div>
+  <div class="opt"><div>เสียงประกอบ</div><div class="seg" id="optSnd"></div></div>
+  <div class="tools">
+    <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
+    <span class="small" id="toolMsg" role="status"></span>
+  </div>
+  <p class="small">เวอร์ชัน 2.25 · วิดีโอในรีวิว + โมเมนต์ในคลิปแผนที่</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
+  <p class="small">แผนที่ร้าน: © ผู้ร่วมพัฒนา OpenStreetMap · แผนที่รถไฟเป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
+
+
+<form class="sheet top" id="shForm" role="dialog" aria-labelledby="fmTitle"><div class="sh"><div style="flex:1"><h3 id="fmTitle">รีวิวร้านรอบสถานี</h3><div class="small" id="fmSub"></div></div><button type="button" class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sb"><div class="fg">
+    <label class="full">ชื่อร้าน<input id="fShop" required maxlength="80" placeholder="เช่น ข้าวมันไก่ป้าแดง" autocomplete="off"></label>
+    <div class="full fsug" id="fSug" hidden></div>
+    <div class="full"><div class="small" style="margin:0 0 6px">ประเภทร้าน</div><div class="catpick" id="fCat" role="group" aria-label="ประเภทร้าน"></div></div>
+    <div class="full fplace" id="fPlace" hidden></div>
+    <div class="full fhere"><button type="button" id="fHere">ยืนยันว่ากินที่ร้านจริง (ใช้ GPS)</button><span id="fHereMsg" class="small"></span></div>
+    <div class="full"><div class="thumbs" id="fThumbs"></div><input id="fFile" type="file" accept="image/*" multiple hidden><div class="small" id="fUp"></div></div>
+    <div class="full"><div id="fVid"></div><input id="fVidFile" type="file" accept="video/*" hidden></div>
+    <div class="full"><div class="starpick" id="fStars"></div></div>
+    <label class="full">เมนูที่สั่ง<textarea id="fMenu" class="menubox" maxlength="500" placeholder="ใส่ได้หลายเมนู บรรทัดละเมนู เช่น&#10;ข้าวมันไก่ผสม&#10;ซุปฟัก&#10;น้ำจับเลี้ยง"></textarea></label>
+    <div class="full price"><div class="small">ราคา</div>
+      <div class="seg" id="fPMode"><button type="button" data-v="pp">เฉลี่ยต่อคน</button><button type="button" data-v="total">รวมทั้งบิล</button></div>
+      <div class="prow"><label class="pin">฿<input id="fPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="120" aria-label="จำนวนเงิน"></label>
+      <label class="pin" id="fPplWrap">กี่คน<input id="fPpl" type="number" min="1" step="1" inputmode="numeric" value="1" aria-label="จำนวนคน"></label></div>
+      <div class="seg qp" id="fQuick"><button type="button" data-v="60">~60</button><button type="button" data-v="100">~100</button><button type="button" data-v="150">~150</button><button type="button" data-v="250">~250</button><button type="button" data-v="400">400+</button></div>
+      <div class="small" id="fPHint"></div></div>
+    <label>ทางออก<input id="fExit" maxlength="20" placeholder="ทางออก 3"></label>
+    <label>เดินกี่นาที<input id="fWalk" type="number" min="0" step="1" inputmode="numeric" placeholder="5"></label>
+    <div class="full"><div class="tagpick" id="fTags"></div></div>
+    <label class="full">รีวิวสั้น ๆ<textarea id="fNote" class="notebox" rows="2" maxlength="600" placeholder="รสชาติ บรรยากาศ คิว ฯลฯ"></textarea></label>
+    <label>สาย<select id="fLine"></select></label>
+    <label>สถานี<select id="fSt"></select></label>
+  </div>
+  <div class="save"><button type="button" data-close>ยกเลิก</button><button type="submit" class="primary" id="fSave">แปะโพสต์อิท</button></div></div></form>
+<div class="area" id="area" role="dialog" aria-label="แผนที่ร้านรอบสถานี">
+  <div id="arMap"></div>
+  <div class="artop"><button class="fab" id="arBack" aria-label="กลับแผนที่รถไฟ"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="arttl"><span class="sgc" id="arCode"></span><div><b id="arTitle"></b><span id="arSub"></span></div></div><button class="fab" id="arMe" aria-label="ตำแหน่งของฉัน"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
+  <div class="archips" id="arChips"></div>
+  <div class="armsg" id="arMsg" role="status"></div>
+  <button class="aradd" id="arAdd">+ ร้านไม่มีในแผนที่</button>
+  <div class="arcard" id="arCard" hidden></div>
+  <input type="file" id="arFile" accept="image/*" capture="environment" hidden>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="negpop" id="negPop" role="status"><b>ภารกิจติดลบ!</b><span id="negAmt"></span><small id="negSub"></small></div>
+<div class="lbx" id="lb" role="dialog" aria-label="ดูรูป"><img id="lbImg" alt=""></div>
+<div class="story" id="story" role="dialog" aria-label="ทำคลิปแนวตั้ง">
+  <canvas id="stCv" width="720" height="1280"></canvas><video id="stVid" controls playsinline hidden></video>
+  <div class="ststy" id="stSty" role="group" aria-label="เลือกแบบคลิป"></div>
+  <div class="small" id="stMsg" role="status"></div>
+  <div class="stbar"><button id="stPlay">เล่นตัวอย่าง</button><button class="primary" id="stRec">อัดเป็นวิดีโอ</button><button class="primary" id="stShare" hidden>แชร์ไปสตอรี่ / TikTok</button><button id="stSave" hidden>บันทึกลงเครื่อง</button><button id="stClose">ปิด</button></div>
+</div>
+</div>
+
+<!--SUPABASE-SDK--><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script><!--/SUPABASE-SDK-->
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
