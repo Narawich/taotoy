@@ -264,6 +264,8 @@ grant execute on function public.shares_trip(uuid) to authenticated;
 create or replace function public.places_before() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
+  -- แก้จากหน้า Supabase (Table Editor / SQL Editor / service role) ไม่มีผู้ใช้แนบมา: อนุญาต ไม่บังคับกติกา
+  if auth.uid() is null then return new; end if;
   if tg_op = 'INSERT' then
     new.created_by := auth.uid(); new.created_at := now();
     if public.is_admin() then new.status := 'approved'; new.reviewed_at := now();
