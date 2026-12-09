@@ -476,7 +476,7 @@ img.gav{border-width:2.5px;border-style:solid}
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
     <span class="small" id="toolMsg" role="status"></span>
   </div>
-  <p class="small">เวอร์ชัน 2.23 · แผนที่ร้านใช้ MapTiler</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
+  <p class="small">เวอร์ชัน 2.24 · แก้คลิปไม่มีเสียงบน iPhone</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
   <p class="small">แผนที่ร้าน: © ผู้ร่วมพัฒนา OpenStreetMap · แผนที่รถไฟเป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
 
 
@@ -1159,7 +1159,7 @@ $('stClose').addEventListener('click',()=>{if(recBusy)return;cancelAnimationFram
    เครื่องที่ไม่รองรับ จะกลับไปใช้ MediaRecorder แบบเดิม */
 let MUXP=null;function loadMuxer(){if(window.Mp4Muxer)return Promise.resolve(window.Mp4Muxer);if(MUXP)return MUXP;MUXP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js';sc.onload=()=>window.Mp4Muxer?res(window.Mp4Muxer):rej(new Error('muxer'));sc.onerror=()=>{MUXP=null;rej(new Error('muxer'))};document.head.appendChild(sc)});return MUXP}
 async function pickAvc(){if(!window.VideoEncoder||!window.VideoFrame)return null;for(const codec of ['avc1.42001f','avc1.4d001f','avc1.42002a','avc1.640028']){try{const c={codec,width:CW,height:CH,bitrate:5e6,framerate:30,avc:{format:'avc'}};const r=await VideoEncoder.isConfigSupported(c);if(r&&r.supported)return c}catch(e){}}return null}
-async function pickAac(){if(!window.AudioEncoder||!window.AudioData||!S.snd)return null;try{const c={codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:1,bitrate:96000};const r=await AudioEncoder.isConfigSupported(c);return r&&r.supported?c:null}catch(e){return null}}
+async function pickAac(){if(!window.AudioEncoder||!window.AudioData||!S.snd)return null;try{const c={codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:1,bitrate:96000,aac:{format:'aac'}};const r=await AudioEncoder.isConfigSupported(c);return r&&r.supported?c:null}catch(e){return null}}
 async function renderCues(cues,dur,sr){const oc=new OfflineAudioContext(1,Math.ceil(sr*(dur+.3)),sr);cues.forEach(q=>{const o=oc.createOscillator(),g=oc.createGain();o.frequency.value=q.f;g.gain.setValueAtTime(q.v||.08,q.t);g.gain.exponentialRampToValueAtTime(.0001,q.t+q.d);o.connect(g);g.connect(oc.destination);o.start(q.t);o.stop(q.t+q.d+.02)});return (await oc.startRendering()).getChannelData(0)}
 async function encodeStory(onProg){const vc=await pickAvc();if(!vc)return null;const M=await loadMuxer();const ac2=await pickAac();
   const target=new M.ArrayBufferTarget(),mux=new M.Muxer({target,video:{codec:'avc',width:CW,height:CH,frameRate:30},audio:ac2?{codec:'aac',numberOfChannels:1,sampleRate:48000}:undefined,fastStart:'in-memory',firstTimestampBehavior:'offset'});
@@ -1168,7 +1168,7 @@ async function encodeStory(onProg){const vc=await pickAvc();if(!vc)return null;c
   for(let i=0;i<N;i++){if(err)throw err;const t=Math.min(i/30,story.dur);story.draw(c,t);const fr=new VideoFrame(cv,{timestamp:Math.round(i*1e6/30),duration:Math.round(1e6/30)});ve.encode(fr,{keyFrame:i%60===0});fr.close();
     {const w0=Date.now();while(ve.encodeQueueSize>6&&!err){if(Date.now()-w0>8000)throw new Error('encoder stalled');await new Promise(r=>setTimeout(r,4))}}if(i%6===0){onProg&&onProg(i/N);await new Promise(r=>setTimeout(r,0))}}
   await ve.flush();ve.close();
-  if(ac2){try{const sr=48000,pcm=await renderCues(story.cues,story.dur,sr);const ae=new AudioEncoder({output:(ch,meta)=>mux.addAudioChunk(ch,meta),error:e=>{err=e}});ae.configure(ac2);
+  if(ac2){try{const sr=48000,pcm=await renderCues(story.cues,story.dur,sr);/* Safari 26 ส่ง description ของ AAC ผิด (WebKit bug 302253) ทำให้คลิปไม่มีเสียง: ใส่ AudioSpecificConfig ที่ถูกต้องเอง (AAC-LC 48kHz โมโน = 0x11 0x88) */const asc=new Uint8Array([0x11,0x88]),dc={codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:1,description:asc};const ae=new AudioEncoder({output:(ch,meta)=>mux.addAudioChunk(ch,{...(meta||{}),decoderConfig:dc}),error:e=>{err=e}});ae.configure(ac2);
     for(let o=0;o<pcm.length;o+=4800){const n=Math.min(4800,pcm.length-o);const ad=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:1,timestamp:Math.round(o/sr*1e6),data:pcm.slice(o,o+n)});ae.encode(ad);ad.close()}
     await ae.flush();ae.close()}catch(e){console.warn('audio',e&&e.message||e)}}
   if(err)throw err;mux.finalize();const out=new Blob([target.buffer],{type:'video/mp4'});out._silent=!ac2&&!!S.snd;return out}
@@ -1194,7 +1194,7 @@ function afterRec(){const share=canShareFile(),mb=(recBlob.size/1048576).toFixed
   $('stMsg').textContent=share?`อัดเสร็จแล้ว (${mb} MB) กด "แชร์ไปสตอรี่ / TikTok" แล้วเลือก Instagram หรือ TikTok · อยากเก็บไว้ก่อน เลือก "บันทึกวิดีโอ" ในเมนูแชร์${long}`
     :inApp?'อัดเสร็จแล้ว แต่เบราว์เซอร์ในแอปนี้แชร์/บันทึกไฟล์ไม่ได้ กด ⋯ มุมขวาบน แล้วเลือก "เปิดใน Safari/Chrome" แล้วทำคลิปอีกครั้ง'
     :Store.canSave?`อัดเสร็จแล้ว (${mb} MB, .${recExt}) กด "บันทึกลงเครื่อง" แล้วอัปโหลดในแอป IG หรือ TikTok${long}`:'อัดเสร็จแล้ว แต่หน้านี้บันทึกไฟล์ไม่ได้ กดค้างที่วิดีโอเพื่อบันทึก หรือใช้การอัดหน้าจอ';
-  if(recBlob&&recBlob._silent)$('stMsg').textContent+=' · เครื่องนี้ใส่เสียงประกอบในไฟล์ไม่ได้ ใส่เพลงเพิ่มในแอป IG / TikTok ได้เลย';
+  if(recBlob&&recBlob._silent)$('stMsg').textContent+=' · เครื่องนี้ใส่เสียงในไฟล์ไม่ได้ (iPhone ต้อง iOS 26 ขึ้นไป) ใส่เพลงเพิ่มในแอป IG / TikTok ได้เลย';else if(!S.snd)$('stMsg').textContent+=' · เสียงปิดอยู่ในตั้งค่า คลิปเลยไม่มีเสียง';
   if(recExt!=='mp4')$('stMsg').textContent+=' · หมายเหตุ: เครื่องนี้อัดได้เป็น .webm ซึ่ง IG บน iPhone อาจไม่รับ ถ้าอัปไม่ได้ ลองทำคลิปใน Chrome เวอร์ชันใหม่หรือ Safari'}
 let sharing=false,shareT=0;
 $('stShare').addEventListener('click',()=>{if(!recBlob)return;if(sharing){$('stMsg').textContent='กำลังเปิดเมนูแชร์อยู่ ถ้าไม่ขึ้น รอสักครู่แล้วกดใหม่';return}
