@@ -294,7 +294,11 @@ export function init() {
       },
       async saveReview(r) {
         need();
-        const { error } = await sb.from('reviews').upsert(toRow(r));
+        let { error } = await sb.from('reviews').upsert(toRow(r));
+        if (error && error.code === '23514' && /^mt:/.test(r.place || '')) {
+          // ฐานข้อมูลยังไม่รู้จักรหัสร้านแบบ mt: (ยังไม่ได้รัน setup.sql v3.4) — เก็บรีวิวไว้ก่อนโดยไม่ผูกรหัสร้าน
+          ({ error } = await sb.from('reviews').upsert(toRow({ ...r, place: null })));
+        }
         if (error) throw fail(error);
         await loadReviews();
       },

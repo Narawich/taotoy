@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => {
         'SUPABASE_PUBLISHABLE_KEY',
         'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'
       );
-  const maptiler = test ? '' : pick('MAPTILER_KEY');
+  const maptiler = test ? 'test-key' : pick('MAPTILER_KEY');
   const site = (pick('SITE_URL') || 'https://taotoy.vercel.app').replace(/\/+$/, '');
   if (!artifact && !test) {
     const mask = (s) => (s ? s.slice(0, 12) + '…' : '(ไม่พบ)');

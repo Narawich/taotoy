@@ -313,6 +313,10 @@ alter table public.reviews add column if not exists place_id text check (place_i
 alter table public.reviews add column if not exists place_lat double precision check (place_lat is null or place_lat between 13.3 and 14.4);
 alter table public.reviews add column if not exists place_lng double precision check (place_lng is null or place_lng between 100.1 and 101.1);
 create index if not exists reviews_place on public.reviews (place_id) where place_id is not null;
+-- v3.4: รหัสร้านจากข้อมูลแผนที่ MapTiler (mt:<ตัวเลข>)
+alter table public.reviews drop constraint if exists reviews_place_id_check;
+alter table public.reviews add constraint reviews_place_id_check
+  check (place_id is null or place_id ~ '^(osm:[nwr][0-9]{1,15}|u:[a-z0-9]{6,24}|mt:[0-9]{1,20})$');
 alter table public.reviews add column if not exists cat text check (cat is null or cat in ('rice','noodle','street','grill','isan','seafood','japan','west','cafe','dessert','drink','other'));
 
 -- บอร์ดรีวิวโหลดทีละหน้าตามสาย (ไม่ดึงทั้งหมด)

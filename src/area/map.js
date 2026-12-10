@@ -3,6 +3,7 @@ import { Store } from '@store';
 import { $, PLACES, esc, okUrl, reviews } from '../core.js';
 import { groupForPlace, normName, shopAgg, simName } from '../reviews/shops.js';
 import { MAPTILER_KEY } from '../clip/map.js';
+import { mtPois } from './pois.js';
 import { ME, maskName, nameCache } from '../account.js';
 import { arPinCancel } from './pin.js';
 import { openShopPlace } from '../shop.js';
@@ -333,6 +334,22 @@ export async function viaApi(lat, lng) {
 export async function areaOsm(k, lat, lng) {
   const C = lsGet('bkkrail.osm2') || {};
   if (C[k] && C[k].list.length && Date.now() - C[k].ts < 6 * 3600e3) return C[k].list;
+  // 1) ข้อมูลแผนที่ MapTiler (เร็ว เสถียร มีร้านชุดเดียวกับที่เห็นบนแผนที่)
+  let mt = null;
+  try {
+    mt = await mtPois(lat, lng, 800);
+  } catch (e) {}
+  if (mt && mt.length) {
+    const N = {};
+    Object.keys(C)
+      .sort((x, y) => C[y].ts - C[x].ts)
+      .slice(0, 5)
+      .forEach((x) => (N[x] = C[x]));
+    N[k] = { ts: Date.now(), list: mt };
+    lsSet('bkkrail.osm2', N);
+    return mt;
+  }
+  // 2) เซิร์ฟเวอร์เรา (Overpass + แคช) 3) Overpass ตรง
   const a = `(around:800,${lat.toFixed(6)},${lng.toFixed(6)})`,
     q = `[out:json][timeout:25];(nwr${a}["amenity"~"^(restaurant|cafe|fast_food|food_court|bar|pub|ice_cream|biergarten)$"]["name"];nwr${a}["shop"~"^(bakery|coffee|pastry|deli|tea)$"]["name"];);out center 500;`;
   let d = null;
