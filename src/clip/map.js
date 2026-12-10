@@ -1,8 +1,10 @@
 import { LBY } from '../data.js';
-import { $, S, beep, okUrl, saveLocal, trips } from '../core.js';
+import { $, S, beep, okUrl, reviews, saveLocal, trips } from '../core.js';
 import { isoDay } from '../rail/dock.js';
 import { ppOf } from '../reviews/form.js';
 import { catOf } from '../reviews/wall.js';
+import { groupShops } from '../reviews/shops.js';
+import { likeInfo } from '../shop.js';
 import {
   CH,
   CW,
@@ -411,93 +413,157 @@ export async function buildMapSeg(trip, revs, opt) {
     tx(c, a, x, y, 38, '#141414', 'center', 600);
     tx(c, b, x, y + 32, 21, '#777', 'center', 400, 'IBM Plex Sans Thai');
   }
+  /* ข้อมูลของร้าน (ไม่ใช่ของคนรีวิว): คะแนนเฉลี่ยจากทุกรีวิวในแอป + ยอดถูกใจร้าน */
+  const shopInfo = revs.map((r) => {
+    try {
+      const g = groupShops(reviews.filter((x) => x.line === r.line && x.code === r.code)).find((gg) =>
+        gg.revs.some((x) => x.id === r.id)
+      );
+      if (!g) return { avg: +r.stars || 0, n: 1, likes: 0 };
+      const st = g.revs.map((x) => +x.stars || 0).filter(Boolean);
+      return { avg: st.length ? st.reduce((a, b) => a + b, 0) / st.length : 0, n: g.revs.length, likes: likeInfo(g).n };
+    } catch (e) {
+      return { avg: +r.stars || 0, n: 1, likes: 0 };
+    }
+  });
+  /* ชิป: เมนูที่สั่ง (เทา) + แท็ก (ส้ม) ตัดให้พอดีความกว้าง สูงสุด 2 แถว */
+  function chipRows(c, r, maxW) {
+    const menus = String(r.menu || '')
+      .split('\n')
+      .map((x) => x.trim())
+      .filter(Boolean)
+      .slice(0, 3)
+      .map((t) => ({ t: t.length > 22 ? t.slice(0, 21) + '…' : t, menu: true }));
+    const tags = (r.tags || []).slice(0, 3).map((t) => ({ t, menu: false }));
+    c.font = '500 22px "IBM Plex Sans Thai",sans-serif';
+    const rows = [[]];
+    let w = 0;
+    for (const ch of [...menus, ...tags]) {
+      const cw = c.measureText(ch.t).width + 36;
+      if (w && w + cw > maxW) {
+        if (rows.length === 2) break;
+        rows.push([]);
+        w = 0;
+      }
+      rows[rows.length - 1].push({ ...ch, w: cw });
+      w += cw + 10;
+    }
+    return rows[0].length ? rows : [];
+  }
   function card(c, i, f) {
     const r = revs[i],
-      y = CH - 482 + (1 - easeIO(f)) * 520;
+      info = shopInfo[i],
+      ct = catOf(r),
+      X = 52,
+      W = CW - 104;
+    // วัดความสูงจริงก่อนวาด: ชื่อ 1-2 บรรทัด · ชิป 0-2 แถว · คำรีวิว 0-2 บรรทัด
+    c.font = '600 34px Mitr,"IBM Plex Sans Thai",sans-serif';
+    const nameLines = wrap(c, r.shop, CW - 300, 2).length;
+    const q = String(r.note || '').trim();
+    c.font = '400 26px "IBM Plex Sans Thai",sans-serif';
+    const qLines = q ? wrap(c, '“' + q + '”', W, 2).length : 0;
+    const chips = chipRows(c, r, W);
+    const headH = Math.max(160, nameLines * 39 + 34 + 52);
+    const H =
+      28 +
+      headH +
+      (chips.length ? 18 + chips.length * 46 + (chips.length - 1) * 10 : 0) +
+      (qLines ? 20 + qLines * 34 : 0) +
+      24 +
+      96;
+    const y = CH - 22 - H + (1 - easeIO(f)) * (H + 60);
     c.save();
     c.shadowColor = 'rgba(0,0,0,.25)';
     c.shadowBlur = 30;
-    rr(c, 28, y, CW - 56, 450, 30);
+    rr(c, 28, y, CW - 56, H, 30);
     c.fillStyle = '#fff';
     c.fill();
     c.restore();
-    const im = imgs[i],
-      ct = catOf(r);
+    // รูปร้าน
+    const im = imgs[i];
     c.save();
-    rr(c, 52, y + 28, 160, 160, 22);
+    rr(c, X, y + 28, 160, 160, 22);
     c.clip();
-    if (im) cover(c, im, 52, y + 28, 160, 160);
+    if (im) cover(c, im, X, y + 28, 160, 160);
     else {
-      const g = c.createLinearGradient(52, y + 28, 212, y + 188);
+      const g = c.createLinearGradient(X, y + 28, X + 160, y + 188);
       g.addColorStop(0, ct.g[0]);
       g.addColorStop(1, ct.g[1]);
       c.fillStyle = g;
-      c.fillRect(52, y + 28, 160, 160);
-      if (catIm[i]) c.drawImage(catIm[i], 62, y + 52, 140, 98);
+      c.fillRect(X, y + 28, 160, 160);
+      if (catIm[i]) c.drawImage(catIm[i], X + 10, y + 52, 140, 98);
     }
     c.restore();
-    const nh = wtx(c, r.shop, 234, y + 70, 34, '#141414', CW - 300, 2, 1.15, 'left', 600);
+    // ชื่อ → ประเภท/ระยะ → ดาว + ไปจริง (เรียงต่อกันตามความสูงจริง)
+    let ty = y + 28 + 34;
+    const nh = wtx(c, r.shop, 234, ty, 34, '#141414', CW - 300, 2, 1.15, 'left', 600);
+    ty += nh - 8;
     tx(
       c,
       `${ct.th} · ${SP[i] ? 'ห่างสถานี' + to.t + ' ' + mtxt(SD[i]) : 'สถานี' + to.t}`,
       234,
-      y + 76 + nh,
+      ty + 4,
       22,
       '#777',
       'left',
       400,
       'IBM Plex Sans Thai'
     );
+    ty += 46;
     const sf = clamp((f - 0.3) / 0.6, 0, 1),
-      ns = clamp(+r.stars || 0, 0, 5);
+      ns = clamp(Math.round(+r.stars || 0), 0, 5);
     for (let k = 0; k < 5; k++) {
       c.globalAlpha = k < ns ? clamp(sf * 5 - k, 0, 1) : 0.25;
-      tx(c, '★', 234 + k * 40, y + 170, 38, k < ns ? '#f59e0b' : '#c9c9c9', 'left', 400, 'sans-serif');
+      tx(c, '★', 234 + k * 34, ty, 32, k < ns ? '#f59e0b' : '#c9c9c9', 'left', 400, 'sans-serif');
     }
     c.globalAlpha = 1;
-    let yy = y + 214;
     if (r.here) {
-      rr(c, 52, yy, 226, 44, 22);
+      const bx = 234 + 5 * 34 + 8;
+      rr(c, bx, ty - 28, 120, 36, 18);
       c.fillStyle = '#e7f6e9';
       c.fill();
-      tx(c, '✓ รีวิวจากที่จริง', 72, yy + 30, 22, '#1b5e20', 'left', 600, 'IBM Plex Sans Thai');
+      tx(c, '✓ ไปจริง', bx + 60, ty - 3, 20, '#1b5e20', 'center', 600, 'IBM Plex Sans Thai');
     }
-    const q = String(
-      r.note ||
-        String(r.menu || '')
-          .split('\n')
-          .filter(Boolean)
-          .slice(0, 3)
-          .join(' · ') ||
-        ''
-    ).trim();
-    if (q)
-      wtx(
-        c,
-        '“' + q + '”',
-        52,
-        yy + (r.here ? 92 : 40),
-        27,
-        '#141414',
-        CW - 104,
-        r.here ? 1 : 2,
-        1.3,
-        'left',
-        400,
-        'IBM Plex Sans Thai'
-      );
+    let yy = y + 28 + headH;
+    // ชิปเมนู/แท็ก
+    if (chips.length) {
+      yy += 18;
+      for (const row of chips) {
+        let cx = X;
+        for (const ch of row) {
+          rr(c, cx, yy, ch.w, 46, 23);
+          c.fillStyle = ch.menu ? '#f3f2ef' : '#fff1e6';
+          c.fill();
+          tx(c, ch.t, cx + ch.w / 2, yy + 31, 22, ch.menu ? '#141414' : '#9a3412', 'center', 500, 'IBM Plex Sans Thai');
+          cx += ch.w + 10;
+        }
+        yy += 56;
+      }
+      yy -= 10;
+    }
+    // คำรีวิว
+    if (qLines) {
+      yy += 20;
+      wtx(c, '“' + q + '”', X, yy + 26, 26, '#141414', W, 2, 1.3, 'left', 400, 'IBM Plex Sans Thai');
+      yy += qLines * 34;
+    }
+    // ตัวเลขของร้าน
+    yy += 24;
     c.strokeStyle = '#eee';
     c.lineWidth = 2;
     c.beginPath();
-    c.moveTo(52, y + 340);
-    c.lineTo(CW - 52, y + 340);
+    c.moveTo(X, yy);
+    c.lineTo(CW - X, yy);
     c.stroke();
     const pp = r.price != null ? ppOf(r) : null;
-    stat(c, 150, y + 398, pp != null ? `~${pp.toLocaleString('th-TH')} ฿` : '—', 'ต่อคน');
-    stat(c, CW / 2, y + 398, isPin ? 'วาร์ป' : `${steps} สถานี`, isPin ? 'ปักหมุดมา' : 'ที่ทอยมา');
-    c.font = '600 38px Mitr';
-    const wn = wrap(c, r.by ? whoName(r) : 'นักชิม', 190, 1)[0] || '';
-    stat(c, CW - 150, y + 398, wn, 'รีวิวโดย');
+    const sy = yy + 50;
+    stat(c, 150, sy, pp != null ? `~${pp.toLocaleString('th-TH')} ฿` : '—', 'ต่อคน');
+    statC(c, CW / 2, sy, info.avg ? '★ ' + info.avg.toFixed(1) : '—', `คะแนนร้าน · ${info.n} รีวิว`, '#b45309');
+    statC(c, CW - 150, sy, '♥ ' + info.likes, 'คนถูกใจ', '#c2410c');
+  }
+  function statC(c, x, y, a, b, col) {
+    tx(c, a, x, y, 38, col, 'center', 600);
+    tx(c, b, x, y + 32, 21, '#777', 'center', 400, 'IBM Plex Sans Thai');
   }
   function media(c, i, mu) {
     const r = revs[i],
