@@ -26,7 +26,7 @@ export default defineConfig({
         command:
           'npx vite build --mode test && npx vite preview --mode test --outDir dist-test --port 4173 --strictPort',
         url: 'http://localhost:4173',
-        reuseExistingServer: !process.env.CI,
+        reuseExistingServer: false,
         timeout: 120_000,
       },
 });

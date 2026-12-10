@@ -304,12 +304,31 @@ export function geoKnown(line, code) {
   const k = line + ':' + code;
   return STA_DB[k] || (lsGet('bkkrail.geo2') || {})[k] || null;
 }
+/* รายชื่อร้านผ่านเซิร์ฟเวอร์เรา (api/places.js บน Vercel) ซึ่งแคชผลไว้ที่ CDN 14 วัน:
+   คนต่อไปที่เปิดสถานีเดิมได้ทันที และไม่ขึ้น "0" ตอน Overpass ล่ม · ไม่มี /api (เช่นเปิดในเครื่อง) จะข้ามไปถาม Overpass ตรง */
+export async function viaApi(lat, lng) {
+  if (!/^https?:$/.test(location.protocol)) return null;
+  const ac = new AbortController(),
+    t = setTimeout(() => ac.abort(), 15000);
+  try {
+    const r = await fetch(`/api/places?lat=${lat.toFixed(5)}&lng=${lng.toFixed(5)}`, { signal: ac.signal });
+    if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) return null;
+    const d = await r.json();
+    return d && Array.isArray(d.elements) ? d : null;
+  } finally {
+    clearTimeout(t);
+  }
+}
 export async function areaOsm(k, lat, lng) {
   const C = lsGet('bkkrail.osm') || {};
   if (C[k] && Date.now() - C[k].ts < 6 * 3600e3) return C[k].list;
   const a = `(around:800,${lat.toFixed(6)},${lng.toFixed(6)})`,
     q = `[out:json][timeout:25];(nwr${a}["amenity"~"^(restaurant|cafe|fast_food|food_court|bar|pub|ice_cream|biergarten)$"]["name"];nwr${a}["shop"~"^(bakery|coffee|pastry|deli|tea)$"]["name"];);out center 500;`;
-  const d = await ovp(q);
+  let d = null;
+  try {
+    d = await viaApi(lat, lng);
+  } catch (e) {}
+  if (!d) d = await ovp(q);
   const list = (d.elements || [])
     .map((e) => {
       const t = e.tags || {},
@@ -351,7 +370,45 @@ export const AR = {
   photo: null,
   dupOk: false,
   busy: false,
+  pick: false,
+  q: '',
+  _show: [],
 };
+const AR_TINT = ['#fde3c8', '#fff1b8', '#dcebff', '#e2f5d8', '#ffd9e2', '#ece6ff'];
+/* รายชื่อร้านใต้แผนที่: เรียงจากใกล้ไปไกล ค้นหาได้ ร้านที่มีรีวิวโชว์ดาว */
+export function arRenderList() {
+  const box = $('arRows');
+  if (!box || !AR.lid) return;
+  const l = LBY[AR.lid],
+    s = l.s[AR.i],
+    c = AR.geo || AR.me,
+    q = AR.q.trim().toLowerCase();
+  const rows = AR._show
+    .map((p) => ({ p, d: c ? dist(c[0], c[1], p.lat, p.lng) : 0 }))
+    .filter(({ p }) => !q || (p.name + ' ' + (p.en || '')).toLowerCase().includes(q))
+    .sort((a, b) => a.d - b.d);
+  $('arCount').textContent = (AR.pick ? 'เลือกร้านที่จะรีวิว · ' : `ร้านรอบสถานี${s.t} · `) + rows.length + ' ร้าน';
+  if (!rows.length) {
+    box.innerHTML = `<div class="arempty">${q ? 'ไม่เจอร้านชื่อนี้แถวนี้' : AR.osm.length || AR.loaded ? 'ยังไม่มีร้านในรายชื่อ' : 'กำลังโหลดรายชื่อร้าน...'}<br>ปักร้านเพิ่มได้ที่ปุ่มด้านล่าง</div>`;
+    return;
+  }
+  box.innerHTML = rows
+    .slice(0, 150)
+    .map(({ p, d }, k) => {
+      const st = pStats(p.id),
+        pend = p.src === 'user' && p.status === 'pending',
+        ini = [...String(p.name).replace(/^ร้าน\s*/, '')][0] || '?';
+      return `<button type="button" class="arrow" role="listitem" data-pid="${esc(p.id)}"><span class="ic" style="background:${AR_TINT[k % AR_TINT.length]}" aria-hidden="true">${esc(ini)}</span><span class="tx"><b>${esc(p.name)}</b><span>${esc(KIND_TH[p.kind] || 'ร้าน')}${c ? ' · ' + mtxt(d) : ''}</span></span><span class="rt">${pend ? '<span class="pd">รอตรวจ</span>' : st.n ? `<b>${st.avg ? '★ ' + st.avg.toFixed(1) : 'รีวิว'}</b>${st.n} รีวิว` : 'ยังไม่มีรีวิว'}</span></button>`;
+    })
+    .join('');
+}
+/* เลื่อนแผนที่ให้จุดอยู่ครึ่งบน (ครึ่งล่างเป็นรายชื่อ) */
+export function arCenter(c, z) {
+  if (!AR.map) return;
+  AR.map.setView(c, z || 17, { animate: false });
+  const h = $('area').classList.contains('lmin') ? 0 : ($('arList').offsetHeight || 0) / 2;
+  if (h) AR.map.panBy([0, h], { animate: false });
+}
 export function areaOpen() {
   return $('area').classList.contains('show');
 }
@@ -435,6 +492,8 @@ export function arRender() {
       AR.filter === 'all' ||
       (AR.filter === 'rv' ? pStats(p.id).n > 0 : AR.filter === 'sweet' ? SWEET.has(p.kind) : !SWEET.has(p.kind))
   );
+  AR._show = show;
+  arRenderList();
   show.forEach((p) => {
     const st = pStats(p.id);
     let m;
@@ -532,11 +591,19 @@ export function arRefresh(pid) {
   if (pid) AR.sel = pid;
   arRender();
 }
-export async function openArea(lid, i) {
+export async function openArea(lid, i, opt = {}) {
   const l = LBY[lid],
     s = l.s[i];
   AR.lid = lid;
   AR.i = i;
+  AR.pick = !!opt.pick;
+  AR.q = '';
+  AR.loaded = false;
+  AR._show = [];
+  $('arQ').value = '';
+  $('arManual').hidden = !AR.pick;
+  $('area').classList.remove('lmin');
+  $('arHd').setAttribute('aria-expanded', 'true');
   AR.sel = null;
   AR.filter = 'all';
   AR.osm = [];
@@ -546,7 +613,8 @@ export async function openArea(lid, i) {
   $('arCode').textContent = s.c;
   $('arCode').style.background = l.c;
   $('arCode').style.color = l.id === 'yellow' ? '#141414' : '#fff';
-  $('arTitle').textContent = 'ร้านรอบสถานี' + s.t;
+  $('arTitle').textContent = (AR.pick ? 'เลือกร้านที่จะรีวิว · ' : 'ร้านรอบสถานี') + s.t;
+  arRenderList();
   $('arSub').textContent = `${s.e} · ${l.name}`;
   $('arChips').innerHTML = '';
   $('area').classList.add('show');
@@ -625,13 +693,14 @@ export async function openArea(lid, i) {
 export async function arLoadAround(c, lid, i, isSt) {
   const l = LBY[lid],
     s = l.s[i];
-  AR.map.setView(c, 17);
+  arCenter(c, 17);
   arRender();
   arMsg('กำลังโหลดร้านจาก OpenStreetMap...');
   try {
     AR.osm = await areaOsm(lid + ':' + s.c + (isSt ? '' : ':me'), c[0], c[1]);
     if (AR.lid !== lid) return;
-    arMsg(AR.osm.length ? '' : 'แถวนี้ยังไม่มีร้านใน OpenStreetMap<br>ปักร้านที่คุณกินได้ที่ปุ่มเหลือง');
+    AR.loaded = true;
+    arMsg(AR.osm.length ? '' : 'แถวนี้ยังไม่มีร้านใน OpenStreetMap<br>ปักร้านที่คุณกินได้ที่ปุ่มด้านล่าง');
     if (!AR.osm.length)
       setTimeout(() => {
         if ($('arMsg').textContent.startsWith('แถวนี้')) arMsg('');
@@ -710,6 +779,27 @@ export function init() {
   /* แอดมิน: หาพิกัดทุกสถานีครั้งเดียว แล้วบันทึกให้ทุกคนใช้ */
   GEOFILL = null;
   $('arBack').addEventListener('click', closeArea);
+  $('arHd').addEventListener('click', () => {
+    const min = $('area').classList.toggle('lmin');
+    $('arHd').setAttribute('aria-expanded', String(!min));
+  });
+  $('arQ').addEventListener('input', (e) => {
+    AR.q = e.target.value;
+    arRenderList();
+  });
+  $('arQ').addEventListener('focus', () => {
+    $('area').classList.remove('lmin');
+    $('arHd').setAttribute('aria-expanded', 'true');
+  });
+  $('arRows').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pid]');
+    if (!b) return;
+    const p = (AR._all || []).find((x) => x.id === b.dataset.pid);
+    if (!p) return;
+    if (AR.pick) writeGate(AR.lid, AR.i, { id: p.id, name: p.name, lat: +p.lat, lng: +p.lng, kind: p.kind });
+    else arSelect(p.id);
+  });
+  $('arManual').addEventListener('click', () => writeGate(AR.lid, AR.i, null, { manual: true }));
   $('arChips').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;

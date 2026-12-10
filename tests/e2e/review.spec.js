@@ -5,6 +5,9 @@ test('เขียนรีวิวหลังทอย: บันทึกร
   await boot(page);
   await roll(page);
   await page.click('#aWrite');
+  // เขียนรีวิวเปิดหน้าเลือกร้านก่อน · ใช้ปุ่มสำรอง "พิมพ์ชื่อร้านเอง"
+  await expect(page.locator('#area')).toHaveClass(/show/);
+  await page.click('#arManual');
   await expect(page.locator('#shForm')).toHaveClass(/show/);
   await expect(page.locator('#fPpl')).toHaveValue('1');
   await page.fill('#fShop', 'ก๋วยเตี๋ยวเรือพี่ต้อม');
@@ -28,6 +31,8 @@ test('แนบวิดีโอยาว 8 วิ: เลือกช่วง
   await boot(page);
   await tapStation(page, 'ชิดลม');
   await page.click('#stWrite');
+  await expect(page.locator('#area')).toHaveClass(/show/);
+  await page.click('#arManual');
   await page.fill('#fShop', 'คาเฟ่ทดสอบวิดีโอ');
   await page.click('#fStars button[data-v="4"]');
   await page.setInputFiles('#fVidFile', fx('clip8.mp4'));

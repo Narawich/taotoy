@@ -123,7 +123,7 @@
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
     <span class="small" id="toolMsg" role="status"></span>
   </div>
-  <p class="small">เวอร์ชัน 3.1 · ภารกิจใหม่ 70 ข้อ + รูปหน้าแบบพื้นใส</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
+  <p class="small">เวอร์ชัน 3.2 · เขียนรีวิวแบบเลือกร้านจากรายชื่อ</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
   <p class="small">แผนที่ร้าน: © ผู้ร่วมพัฒนา OpenStreetMap · แผนที่รถไฟเป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
 
 
@@ -157,7 +157,12 @@
   <div class="artop"><button class="fab" id="arBack" aria-label="กลับแผนที่รถไฟ"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="arttl"><span class="sgc" id="arCode"></span><div><b id="arTitle"></b><span id="arSub"></span></div></div><button class="fab" id="arMe" aria-label="ตำแหน่งของฉัน"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
   <div class="archips" id="arChips"></div>
   <div class="armsg" id="arMsg" role="status"></div>
-  <button class="aradd" id="arAdd">+ ร้านไม่มีในแผนที่</button>
+  <section class="arlist" id="arList" aria-label="รายชื่อร้านรอบสถานี">
+    <button type="button" class="arhd" id="arHd" aria-expanded="true"><span class="grip" aria-hidden="true"></span><span id="arCount">ร้านรอบสถานี</span></button>
+    <label class="arq"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="arQ" placeholder="ค้นหาชื่อร้านแถวนี้…" aria-label="ค้นหาร้าน" autocomplete="off"></label>
+    <div class="arrows" id="arRows" role="list"></div>
+    <div class="arfoot"><button type="button" class="aradd" id="arAdd">+ ไม่เจอร้าน? ปักร้านเพิ่มตรงที่ฉันอยู่</button><button type="button" class="linkish" id="arManual" hidden>พิมพ์ชื่อร้านเอง (ใช้ตอนแผนที่โหลดไม่ได้)</button></div>
+  </section>
   <div class="arcard" id="arCard" hidden></div>
   <input type="file" id="arFile" accept="image/*" capture="environment" hidden>
 </div>

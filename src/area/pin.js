@@ -21,10 +21,10 @@ export function arPinCancel(silent) {
 export function arPinCard(msg) {
   const c = $('arCard');
   c.hidden = false;
-  c.innerHTML = `<h3>ปักร้านใหม่</h3><div class="meta">ลากหมุดแดงให้ตรงหน้าร้าน (ไม่เกิน 150 ม. จากตัวคุณ)${ME.admin ? ' · แอดมินปักแล้วขึ้นแผนที่ทันที' : ' · แอดมินตรวจก่อนขึ้นแผนที่ให้ทุกคนเห็น'}</div>
+  c.innerHTML = `<h3>ปักร้านใหม่</h3><div class="meta">ลากหมุดแดงให้ตรงหน้าร้าน (ไม่เกิน 150 ม. จากตัวคุณ)${ME.admin ? ' · แอดมินปักแล้วขึ้นแผนที่ทันที' : ' · รีวิวต่อได้ทันที ร้านขึ้นให้คนอื่นเห็นหลังแอดมินตรวจ'}</div>
   <label>ชื่อร้าน<input type="text" id="apName" maxlength="80" placeholder="เช่น รถเข็นข้าวเหนียวหมูปิ้งหน้าซอย" value="${esc(AR.pinName || '')}"></label>
-  ${AR.photo ? `<img class="pph" src="${esc(AR.photo.data)}" alt="รูปหน้าร้าน">` : ''}<button type="button" id="apPh" style="width:100%;margin-bottom:8px">${AR.photo ? 'เปลี่ยนรูปหน้าร้าน' : 'ถ่ายรูปหน้าร้าน' + (ME.admin ? ' (ไม่บังคับ)' : ' (จำเป็น)')}</button>
-  <p class="tmsg" id="apMsg">${esc(msg || '')}</p><div class="row"><button type="button" id="apCancel">ยกเลิก</button><button type="button" class="primary" id="apGo">${ME.admin ? 'เพิ่มร้าน แล้วรีวิว' : 'ส่งให้ตรวจ แล้วรีวิว'}</button></div>`;
+  ${AR.photo ? `<img class="pph" src="${esc(AR.photo.data)}" alt="รูปหน้าร้าน">` : ''}<button type="button" id="apPh" style="width:100%;margin-bottom:8px">${AR.photo ? 'เปลี่ยนรูปหน้าร้าน' : 'ถ่ายรูปหน้าร้าน (ไม่บังคับ)'}</button>
+  <p class="tmsg" id="apMsg">${esc(msg || '')}</p><div class="row"><button type="button" id="apCancel">ยกเลิก</button><button type="button" class="primary" id="apGo">${ME.admin ? 'เพิ่มร้าน แล้วรีวิว' : 'บันทึก แล้วรีวิวต่อ'}</button></div>`;
   $('apName').oninput = (e) => {
     AR.pinName = e.target.value;
   };
@@ -40,10 +40,6 @@ export async function arPinGo() {
   const name = ($('apName').value || '').trim();
   if (name.length < 2) {
     arPinCard('ใส่ชื่อร้านก่อน');
-    return;
-  }
-  if (!AR.photo && !ME.admin) {
-    arPinCard('ถ่ายรูปหน้าร้านก่อน ให้แอดมินดูประกอบ');
     return;
   }
   const l = LBY[AR.lid],

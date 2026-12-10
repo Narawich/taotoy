@@ -5,13 +5,21 @@ import { hideSheet, showSheet } from './ui/sheets.js';
 import { openForm } from './reviews/form.js';
 import { ME } from './account.js';
 import { toast } from './admin.js';
+import { openArea } from './area/map.js';
 
 /* login gate */
-export function writeGate(lid, i, place) {
+/* เขียนรีวิว: ต้องล็อกอินก่อน แล้วเลือกร้านจากแผนที่/รายชื่อ (ร้านเดียวกันจะได้ไม่ซ้ำ และมีพิกัดไว้ทำคลิป)
+   manual = ข้ามหน้าเลือกร้าน พิมพ์ชื่อเอง (ใช้ตอนแผนที่โหลดไม่ได้ หรือรีวิวร้านเดิมที่ยังไม่มีพิกัด) */
+export function writeGate(lid, i, place, opt = {}) {
   if (Store.canSignIn && !ME.id) {
-    S.pendingWrite = { lid, i, place: place || null, ts: Date.now() };
+    S.pendingWrite = { lid, i, place: place || null, manual: !!opt.manual, ts: Date.now() };
     saveLocal();
     showSheet('shLogin');
+    return;
+  }
+  if (!place && !opt.manual) {
+    ['shSt', 'shShop', 'shOne'].forEach(hideSheet);
+    openArea(lid, i, { pick: true });
     return;
   }
   openForm(null, lid, i, place);
@@ -43,7 +51,7 @@ export function resumeWrite() {
   saveLocal();
   if (Date.now() - p.ts < 30 * 60e3 && LBY[p.lid]) {
     hideSheet('shLogin');
-    setTimeout(() => openForm(null, p.lid, p.i, p.place || null), 300);
+    setTimeout(() => writeGate(p.lid, p.i, p.place || null, { manual: !!p.manual }), 300);
   }
 }
 

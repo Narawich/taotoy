@@ -99,7 +99,7 @@ export function renderShop(loading) {
     const i = l.s.findIndex((x) => x.c === g.code);
     if (pl && pl.lat != null) writeGate(g.line, i, pl);
     else {
-      writeGate(g.line, i);
+      writeGate(g.line, i, null, { manual: true });
       setTimeout(() => {
         if (open.includes('shForm') && !$('fShop').value) {
           $('fShop').value = g.name;

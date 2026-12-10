@@ -2757,27 +2757,176 @@ img.gav {
   background: var(--ink);
   color: var(--bg);
 }
-.aradd {
+/* แผงรายชื่อร้าน (เลือกร้านเพื่อรีวิว) */
+.arlist {
   position: absolute;
-  right: 10px;
-  bottom: 14px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 48%;
   z-index: 1100;
-  min-height: 48px;
-  border-radius: 999px;
-  padding: 0 16px;
-  background: #ffd84a;
-  color: #141414;
-  border: 0;
-  font-weight: 600;
-  box-shadow: var(--sh);
+  background: var(--bg);
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.14);
+  display: flex;
+  flex-direction: column;
+  transition: height 0.2s;
 }
-.area:has(.arcard:not([hidden])) .aradd {
+.area.lmin .arlist {
+  height: 132px;
+}
+.area:has(.arcard:not([hidden])) .arlist {
+  display: none;
+}
+.arhd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: 0;
+  min-height: 0;
+  padding: 8px 16px 2px;
+  font:
+    500 15px Mitr,
+    sans-serif;
+  color: var(--ink);
+}
+.arhd .grip {
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.arq {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 14px 4px;
+  padding: 0 12px;
+  min-height: 44px;
+  border-radius: 14px;
+  background: var(--card);
+}
+.arq .i {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.arq input {
+  border: 0;
+  background: transparent;
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  padding: 0;
+  min-height: 40px;
+  outline: none;
+}
+.arrows {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 14px;
+  overscroll-behavior: contain;
+}
+.arrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 9px 0;
+  min-height: 60px;
+  color: inherit;
+}
+.arrow .ic {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font:
+    500 16px Mitr,
+    sans-serif;
+  color: #141414;
+}
+.arrow .tx {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.arrow .tx b {
+  font:
+    500 15px Mitr,
+    sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.arrow .tx span {
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.arrow .rt {
+  flex: none;
+  text-align: right;
+  font-size: 12px;
+  color: var(--mute);
+}
+.arrow .rt b {
+  display: block;
+  font:
+    500 14px Mitr,
+    sans-serif;
+  color: #b45309;
+}
+.arrow .rt .pd {
+  color: #7c3aed;
+}
+.arempty {
+  padding: 18px 4px;
+  text-align: center;
+  color: var(--mute);
+  font-size: 14px;
+}
+.arfoot {
+  padding: 8px 14px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 4px;
+}
+.aradd {
+  min-height: 48px;
+  border-radius: 14px;
+  padding: 0 14px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 2px dashed var(--line);
+  font-weight: 600;
+  width: 100%;
+}
+.linkish {
+  background: none;
+  border: 0;
+  min-height: 36px;
+  font-size: 13px;
+  color: var(--mute);
+  text-decoration: underline;
+}
+.area.lmin .arrows,
+.area.lmin .arfoot .linkish {
   display: none;
 }
 .armsg {
   position: absolute;
   left: 50%;
-  top: 44%;
+  top: 30%;
   transform: translate(-50%, -50%);
   z-index: 1100;
   background: var(--bg);
