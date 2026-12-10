@@ -16,7 +16,13 @@ export function set_STA_DB(v) {
 }
 
 /* area map: ร้านรอบสถานี (OpenStreetMap) */
-export const OVP = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+export const OVP = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
+/* Overpass ตอนคนใช้เยอะจะตอบ 200 แต่ข้อมูลว่าง พร้อม remark ว่า timeout/error: ถือว่าล้มเหลว ไม่ใช่ "ไม่มีร้าน" */
+export const ovpFailed = (d) => !d || (d.remark && /error|timed? ?out|runtime|out of memory/i.test(d.remark));
 export const KIND_TH = {
   restaurant: 'ร้านอาหาร',
   cafe: 'คาเฟ่',
@@ -82,7 +88,12 @@ export async function ovp(q) {
         body: 'data=' + encodeURIComponent(q),
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       });
-      if (r.ok) return await r.json();
+      if (r.ok) {
+        const d = await r.json();
+        if (!ovpFailed(d)) return d;
+        err = new Error('overpass: ' + d.remark);
+        continue;
+      }
       err = new Error('http ' + r.status);
     } catch (e) {
       err = e;
@@ -311,7 +322,7 @@ export async function viaApi(lat, lng) {
   const ac = new AbortController(),
     t = setTimeout(() => ac.abort(), 15000);
   try {
-    const r = await fetch(`/api/places?lat=${lat.toFixed(5)}&lng=${lng.toFixed(5)}`, { signal: ac.signal });
+    const r = await fetch(`/api/places?v=2&lat=${lat.toFixed(5)}&lng=${lng.toFixed(5)}`, { signal: ac.signal });
     if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) return null;
     const d = await r.json();
     return d && Array.isArray(d.elements) ? d : null;
@@ -320,15 +331,16 @@ export async function viaApi(lat, lng) {
   }
 }
 export async function areaOsm(k, lat, lng) {
-  const C = lsGet('bkkrail.osm') || {};
-  if (C[k] && Date.now() - C[k].ts < 6 * 3600e3) return C[k].list;
+  const C = lsGet('bkkrail.osm2') || {};
+  if (C[k] && C[k].list.length && Date.now() - C[k].ts < 6 * 3600e3) return C[k].list;
   const a = `(around:800,${lat.toFixed(6)},${lng.toFixed(6)})`,
     q = `[out:json][timeout:25];(nwr${a}["amenity"~"^(restaurant|cafe|fast_food|food_court|bar|pub|ice_cream|biergarten)$"]["name"];nwr${a}["shop"~"^(bakery|coffee|pastry|deli|tea)$"]["name"];);out center 500;`;
   let d = null;
   try {
     d = await viaApi(lat, lng);
   } catch (e) {}
-  if (!d) d = await ovp(q);
+  // ได้รายชื่อว่างจากเซิร์ฟเวอร์เรา: ถาม Overpass ตรงอีกรอบให้แน่ใจ
+  if (!d || !(d.elements || []).length) d = await ovp(q);
   const list = (d.elements || [])
     .map((e) => {
       const t = e.tags || {},
@@ -351,8 +363,8 @@ export async function areaOsm(k, lat, lng) {
       .slice(0, 5),
     N = {};
   keys.forEach((x) => (N[x] = C[x]));
-  N[k] = { ts: Date.now(), list };
-  lsSet('bkkrail.osm', N);
+  if (list.length) N[k] = { ts: Date.now(), list }; // ไม่จำผลว่าง (อาจเป็นเพราะเซิร์ฟเวอร์ไม่ว่าง)
+  lsSet('bkkrail.osm2', N);
   return list;
 }
 export const AR = {

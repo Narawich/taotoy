@@ -79,3 +79,12 @@ test('ใช้รายชื่อร้านจาก /api/places เมื�
   expect(hit).toBe(1);
   await noErrors(page);
 });
+
+test('เซิร์ฟเวอร์เราได้รายชื่อว่าง → ถาม Overpass ตรงอีกรอบ (เช่นกรณี Overpass ไม่ว่างตอนแรก)', async ({ page }) => {
+  await page.route('**/api/places?**', (r) => r.fulfill({ contentType: 'application/json', body: '{"elements":[]}' }));
+  await boot(page, { seed: { station_geo: GEO } });
+  await tapStation(page, 'ชิดลม');
+  await page.click('#stWrite');
+  await expect(page.locator('#arRows .arrow')).toHaveCount(3, { timeout: 15_000 });
+  await noErrors(page);
+});

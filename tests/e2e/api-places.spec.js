@@ -39,3 +39,28 @@ test('api/places: Overpass ล่มทุกตัว = 502 และไม่�
   expect(r.statusCode).toBe(502);
   expect(r.headers['cache-control']).toBe('no-store');
 });
+
+test('api/places: Overpass ตอบ 200 แต่มี remark error = ลองตัวถัดไป ไม่แคชผลว่าง', async () => {
+  let n = 0;
+  const flaky = async () => {
+    n++;
+    if (n === 1)
+      return {
+        ok: true,
+        json: async () => ({ elements: [], remark: 'runtime error: Query timed out in "query" at line 1' }),
+      };
+    return OK();
+  };
+  const r = await call('/api/places?lat=13.80&lng=100.53', flaky);
+  expect(n).toBe(2);
+  expect(JSON.parse(r.body).elements).toHaveLength(2);
+});
+
+test('api/places: ไม่มีร้านจริง ๆ = แคชสั้น 1 ชม.', async () => {
+  const r = await call('/api/places?lat=13.80&lng=100.53', async () => ({
+    ok: true,
+    json: async () => ({ elements: [] }),
+  }));
+  expect(r.statusCode).toBe(200);
+  expect(r.headers['cache-control']).toContain('s-maxage=3600');
+});

@@ -1,7 +1,13 @@
 // Vercel Function: รายชื่อร้านรอบพิกัด (จาก OpenStreetMap ผ่าน Overpass) แล้วให้ CDN ของ Vercel แคชไว้
 // เรียกจากแอป: /api/places?lat=13.73704&lng=100.56041
 // คนแรกที่เปิดสถานีจะรอ Overpass, คนต่อ ๆ ไปได้ผลจากแคชทันที (14 วัน, หลังจากนั้นอัปเดตเบื้องหลัง)
-const MIRRORS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+const MIRRORS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
+// Overpass ตอนคนใช้เยอะจะตอบ 200 แต่ elements ว่าง พร้อม remark บอก error: ถือว่าล้มเหลว
+export const failed = (d) => !d || (d.remark && /error|timed? ?out|runtime|out of memory/i.test(d.remark));
 const KEEP = ['name', 'name:th', 'name:en', 'amenity', 'shop', 'cuisine'];
 
 export const config = { maxDuration: 30 };
@@ -38,7 +44,9 @@ async function ask(fetchFn, url, q, ms) {
       signal: ac.signal,
     });
     if (!r.ok) throw new Error('overpass ' + r.status);
-    return await r.json();
+    const d = await r.json();
+    if (failed(d)) throw new Error('overpass: ' + d.remark);
+    return d;
   } finally {
     clearTimeout(t);
   }
@@ -69,9 +77,16 @@ export async function handle(req, res, fetchFn) {
     res.setHeader('Cache-Control', 'no-store');
     return res.end(JSON.stringify({ error: 'overpass unavailable' }));
   }
+  const elements = slim(data.elements);
   res.statusCode = 200;
-  res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=1209600, stale-while-revalidate=2592000');
-  res.end(JSON.stringify({ elements: slim(data.elements) }));
+  // มีร้าน: แคช 14 วัน · ไม่มีร้านเลย: แคชแค่ 1 ชั่วโมง เผื่อเป็นความผิดพลาดชั่วคราว
+  res.setHeader(
+    'Cache-Control',
+    elements.length
+      ? 'public, max-age=3600, s-maxage=1209600, stale-while-revalidate=2592000'
+      : 'public, max-age=300, s-maxage=3600'
+  );
+  res.end(JSON.stringify({ elements }));
 }
 
 export default function handler(req, res) {
