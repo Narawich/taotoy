@@ -2,6 +2,7 @@ import { LBY, LINES } from '../data.js';
 import { S, dayKey, isToday, mid, mine, okUrl, reviews, trips } from '../core.js';
 import { PIPS, baht, wallet } from '../rail/dock.js';
 import { ppOf, priceTxt } from '../reviews/form.js';
+import { parseMenus } from '../reviews/menu.js';
 import { faceOK, maskName, nameCache, resolveNames } from '../account.js';
 import { castImgs, charImg, gMember, groupOfTrip } from '../trip.js';
 
@@ -669,7 +670,10 @@ export async function buildSeg(trip, revs, opt) {
         y +=
           wtx(
             c,
-            String(r.menu).split('\n').filter(Boolean).slice(0, 3).join(' · '),
+            parseMenus(r.menu)
+              .slice(0, 3)
+              .map((m) => m.name + (m.score ? ' ' + m.score : ''))
+              .join(' · '),
             cx + 40,
             y + 20,
             30,

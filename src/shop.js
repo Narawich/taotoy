@@ -14,11 +14,25 @@ import {
   openOne,
   renderWall,
   setMerges,
+  revsAll,
   shopAgg,
   simName,
 } from './reviews/shops.js';
+import { isBack, parseMenus } from './reviews/menu.js';
 import { ME, maskName, nameCache, whoRefresh } from './account.js';
-import { AR, STA_DB, arRender, dist, geoKnown, gps, lsGet, mtxt, openArea, stationGeo } from './area/map.js';
+import {
+  AR,
+  STA_DB,
+  arRender,
+  dist,
+  geoKnown,
+  gps,
+  lsGet,
+  mtxt,
+  nearStations,
+  openArea,
+  stationGeo,
+} from './area/map.js';
 import { drawFPlace } from './area/pin.js';
 import { toast } from './admin.js';
 import { writeGate } from './auth.js';
@@ -58,7 +72,20 @@ export async function openShop(g) {
   renderShop();
 }
 export function openShopPlace(p, line, code) {
-  const g = groupForPlace(p, line, code) || {
+  let g0 = groupForPlace(p, line, code);
+  // ร้านนี้เคยรีวิวจากสถานีอื่น: เปิดหน้าร้านในนามสถานีนี้ (รีวิวใหม่นับสถานีที่ไปจริง) แต่โชว์รีวิวรวมทุกสถานี
+  if (g0 && (g0.line !== line || g0.code !== code))
+    g0 = {
+      ...g0,
+      line,
+      code,
+      st: LBY[line].s.find((x) => x.c === code).t,
+      revs: [],
+      place: g0.place || p.id,
+      plat: g0.plat != null ? g0.plat : p.lat,
+      plng: g0.plng != null ? g0.plng : p.lng,
+    };
+  const g = g0 || {
     id: p.id,
     place: p.id,
     name: p.name,
@@ -79,13 +106,15 @@ export function renderShop(loading) {
   const g = SHOP.g,
     l = LBY[g.line],
     a = shopAgg(g),
+    rs = revsAll(g),
     c = CATBY[a.cat] || CATBY.other,
-    alias = Object.keys(g.names || {}).filter((n) => n !== g.name);
+    alias = Object.keys(g.names || {}).filter((n) => n !== g.name),
+    ns = g.plat != null ? nearStations(+g.plat, +g.plng, 1500, 3) : [];
   $('shpTtl').textContent = g.name;
   $('shpSub').textContent = `สถานี${g.st} · ${l.name}`;
   $('shpBody').innerHTML =
-    `<div class="shpcov" style="--g1:${c.g[0]};--g2:${c.g[1]}">${a.photos[0] ? `<img src="${esc(a.photos[0])}" alt="">` : catSvg(c, 'ill')}${CLD}</div>${alias.length ? `<p class="shpnames">ชื่อที่คนรีวิวใช้ด้วย: ${alias.slice(0, 4).map(esc).join(', ')}</p>` : ''}
-  <div class="shpk"><div><b>${a.avg ? '★ ' + a.avg.toFixed(1) : '—'}</b><span>ดาวเฉลี่ย</span></div><div><b>${a.pp != null ? '~' + Math.round(a.pp) : '—'}</b><span>${a.pp != null && a.min !== a.max ? `฿/คน (${Math.round(a.min)}–${Math.round(a.max)})` : '฿ ต่อคน'}</span></div><div><b>${a.n}</b><span>รีวิว · ${a.people} คน${g.revs.filter((r) => r.here).length ? ` · ไปจริง ${new Set(g.revs.filter((r) => r.here).map((r) => r.by || r.id)).size}` : ''}</span></div></div>
+    `<div class="shpcov" style="--g1:${c.g[0]};--g2:${c.g[1]}">${a.photos[0] ? `<img src="${esc(a.photos[0])}" alt="">` : catSvg(c, 'ill')}${CLD}</div>${ns.length > 1 || (ns[0] && ns[0].t !== g.st) ? `<p class="shpnames">ใกล้สถานี: ${ns.map((x) => `${esc(x.t)} ${mtxt(x.d)}`).join(' · ')}</p>` : ''}${alias.length ? `<p class="shpnames">ชื่อที่คนรีวิวใช้ด้วย: ${alias.slice(0, 4).map(esc).join(', ')}</p>` : ''}
+  <div class="shpk"><div><b>${a.avg ? '★ ' + a.avg.toFixed(1) : '—'}</b><span>ดาวเฉลี่ย</span></div><div><b>${a.pp != null ? '~' + Math.round(a.pp) : '—'}</b><span>${a.pp != null && a.min !== a.max ? `฿/คน (${Math.round(a.min)}–${Math.round(a.max)})` : '฿ ต่อคน'}</span></div><div><b>${a.n}</b><span>รีวิว · ${a.people} คน${rs.filter((r) => r.here).length ? ` · ไปจริง ${new Set(rs.filter((r) => r.here).map((r) => r.by || r.id)).size}` : ''}</span></div></div>
   <div class="row2" style="gap:8px;display:flex;margin-bottom:8px">${(() => {
     const li = likeInfo(g);
     return `<button type="button" class="likebtn" id="shpLike" aria-pressed="${li.me}">${li.me ? '♥ ถูกใจแล้ว' : '♡ ถูกใจร้านนี้'} · ${li.n}</button>`;
@@ -93,7 +122,7 @@ export function renderShop(loading) {
   ${ME.admin && !loading ? `<div style="margin-top:8px"><button type="button" id="shpMerge" style="width:100%;min-height:40px;font-size:14px">แอดมิน: รวมร้านนี้กับร้านอื่นในสถานีเดียวกัน</button><div id="shpMergeBox"></div></div>` : ''}
   ${a.menus.length ? `<div class="shpsec">เมนูที่คนสั่ง</div><ul class="shpmenu">${a.menus.map((m) => `<li>${esc(m.name)}<span>${m.n > 1 ? 'สั่ง ' + m.n + ' ครั้ง' : '1 ครั้ง'}</span></li>`).join('')}</ul>` : ''}
   ${a.photos.length > 1 ? `<div class="shpsec">รูปจากคนรีวิว</div><div class="shpph">${a.photos.map((u) => `<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>` : ''}
-  <div class="shpsec">รีวิวทั้งหมด${loading ? ' · กำลังโหลด...' : ''}</div><div class="rvgrid" id="shpWall">${g.revs.length ? g.revs.map(revMini).join('') : '<div class="empty">ยังไม่มีรีวิว เป็นคนแรกเลย</div>'}</div>`;
+  <div class="shpsec">รีวิวทั้งหมด${loading ? ' · กำลังโหลด...' : ''}</div><div class="rvgrid" id="shpWall">${rs.length ? rs.map((r) => revMini(r, g)).join('') : '<div class="empty">ยังไม่มีรีวิว เป็นคนแรกเลย</div>'}</div>`;
   $('shpRv').onclick = () => {
     const pl = g.place ? { id: g.place, name: g.pname || g.name, lat: g.plat, lng: g.plng } : null;
     const i = l.s.findIndex((x) => x.c === g.code);
@@ -178,19 +207,18 @@ export function renderShop(loading) {
     };
   setTimeout(whoRefresh, 0);
 }
-export function revMini(r) {
+export function revMini(r, g) {
   const ph = (r.photos || []).filter(okUrl),
     st = Math.max(0, Math.min(5, +r.stars || 0)),
     txt =
       r.note ||
-      String(r.menu || '')
-        .split('\n')
-        .map((x) => x.trim())
-        .filter(Boolean)
+      parseMenus(r.menu)
+        .map((m) => m.name + (m.score ? ' ' + m.score : ''))
         .join(' · ') ||
       '',
+    other = g && (r.line !== g.line || r.code !== g.code) ? `จากสถานี${esc(r.st)} · ` : '',
     d = new Date(r.ts || Date.now());
-  return `<button type="button" class="rvm2" data-open="${esc(r.id)}">${ph[0] ? `<span class="m2ph"><img src="${esc(ph[0])}" alt="" loading="lazy">${ph.length > 1 ? `<i>${ph.length}</i>` : ''}</span>` : ''}<span class="m2b"><span class="m2st">${'★'.repeat(st)}<i>${'★'.repeat(5 - st)}</i></span>${txt ? `<span class="m2t">${esc(txt)}</span>` : ''}<span class="m2f">${r.here ? '<b style="color:#2e7d32">✓ ไปจริง</b> · ' : ''}${r.by ? `<b class="who" data-uid="${esc(r.by)}">${esc(maskName(nameCache[r.by]))}</b> · ` : ''}${d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}</span></span></button>`;
+  return `<button type="button" class="rvm2" data-open="${esc(r.id)}">${ph[0] ? `<span class="m2ph"><img src="${esc(ph[0])}" alt="" loading="lazy">${ph.length > 1 ? `<i>${ph.length}</i>` : ''}</span>` : ''}<span class="m2b"><span class="m2st">${'★'.repeat(st)}<i>${'★'.repeat(5 - st)}</i></span>${txt ? `<span class="m2t">${esc(txt)}</span>` : ''}<span class="m2f">${r.here ? '<b style="color:#2e7d32">✓ ไปจริง</b> · ' : isBack(r) ? '<b class="backtx">รีวิวย้อนหลัง</b> · ' : ''}${other}${r.by ? `<b class="who" data-uid="${esc(r.by)}">${esc(maskName(nameCache[r.by]))}</b> · ` : ''}${d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}</span></span></button>`;
 }
 export async function fSugUpdate() {
   const line = $('fLine').value,

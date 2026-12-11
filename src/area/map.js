@@ -312,6 +312,24 @@ export async function geoFillRun() {
   renderAdmin();
   toast(`บันทึกพิกัดเพิ่ม ${ok} สถานี${GEOFILL.miss.length ? ` · ยังไม่เจอ ${GEOFILL.miss.length}` : ''}`);
 }
+/* รัศมีรายชื่อร้านรอบสถานี (v3.6: 800 → 1200 ม. ให้เห็นร้านที่อยู่ระหว่างสองสถานี) */
+export const AREA_R = 1200;
+/* สถานีใกล้จุดหนึ่ง (ทุกสาย · สถานีร่วมนับครั้งเดียว) ใช้บอก "ใกล้สถานีไหนกว่า" */
+export function nearStations(lat, lng, max = 1500, n = 3) {
+  const ls = lsGet('bkkrail.geo2') || {},
+    best = new Map();
+  for (const l of LINES)
+    for (const x of l.s) {
+      const k = l.id + ':' + x.c,
+        g = STA_DB[k] || ls[k];
+      if (!g) continue;
+      const d = dist(lat, lng, g[0], g[1]);
+      if (d > max) continue;
+      const b = best.get(x.t);
+      if (!b || b.d > d) best.set(x.t, { t: x.t, d, line: l.id, code: x.c });
+    }
+  return [...best.values()].sort((a, b) => a.d - b.d).slice(0, n);
+}
 export function geoKnown(line, code) {
   const k = line + ':' + code;
   return STA_DB[k] || (lsGet('bkkrail.geo2') || {})[k] || null;
@@ -323,7 +341,7 @@ export async function viaApi(lat, lng) {
   const ac = new AbortController(),
     t = setTimeout(() => ac.abort(), 15000);
   try {
-    const r = await fetch(`/api/places?v=2&lat=${lat.toFixed(5)}&lng=${lng.toFixed(5)}`, { signal: ac.signal });
+    const r = await fetch(`/api/places?v=3&lat=${lat.toFixed(5)}&lng=${lng.toFixed(5)}`, { signal: ac.signal });
     if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) return null;
     const d = await r.json();
     return d && Array.isArray(d.elements) ? d : null;
@@ -332,12 +350,12 @@ export async function viaApi(lat, lng) {
   }
 }
 export async function areaOsm(k, lat, lng) {
-  const C = lsGet('bkkrail.osm2') || {};
+  const C = lsGet('bkkrail.osm3') || {};
   if (C[k] && C[k].list.length && Date.now() - C[k].ts < 6 * 3600e3) return C[k].list;
   // 1) ข้อมูลแผนที่ MapTiler (เร็ว เสถียร มีร้านชุดเดียวกับที่เห็นบนแผนที่)
   let mt = null;
   try {
-    mt = await mtPois(lat, lng, 800);
+    mt = await mtPois(lat, lng, AREA_R);
   } catch (e) {}
   if (mt && mt.length) {
     const N = {};
@@ -346,11 +364,11 @@ export async function areaOsm(k, lat, lng) {
       .slice(0, 5)
       .forEach((x) => (N[x] = C[x]));
     N[k] = { ts: Date.now(), list: mt };
-    lsSet('bkkrail.osm2', N);
+    lsSet('bkkrail.osm3', N);
     return mt;
   }
   // 2) เซิร์ฟเวอร์เรา (Overpass + แคช) 3) Overpass ตรง
-  const a = `(around:800,${lat.toFixed(6)},${lng.toFixed(6)})`,
+  const a = `(around:${AREA_R},${lat.toFixed(6)},${lng.toFixed(6)})`,
     q = `[out:json][timeout:25];(nwr${a}["amenity"~"^(restaurant|cafe|fast_food|food_court|bar|pub|ice_cream|biergarten)$"]["name"];nwr${a}["shop"~"^(bakery|coffee|pastry|deli|tea)$"]["name"];);out center 500;`;
   let d = null;
   try {
@@ -381,7 +399,7 @@ export async function areaOsm(k, lat, lng) {
     N = {};
   keys.forEach((x) => (N[x] = C[x]));
   if (list.length) N[k] = { ts: Date.now(), list }; // ไม่จำผลว่าง (อาจเป็นเพราะเซิร์ฟเวอร์ไม่ว่าง)
-  lsSet('bkkrail.osm2', N);
+  lsSet('bkkrail.osm3', N);
   return list;
 }
 export const AR = {
@@ -421,13 +439,18 @@ export function arRenderList() {
     box.innerHTML = `<div class="arempty">${q ? 'ไม่เจอร้านชื่อนี้แถวนี้' : AR.osm.length || AR.loaded ? 'ยังไม่มีร้านในรายชื่อ' : 'กำลังโหลดรายชื่อร้าน...'}<br>ปักร้านเพิ่มได้ที่ปุ่มด้านล่าง</div>`;
     return;
   }
+  const hint = (p, d) => {
+    if (!c || d < 500) return '';
+    const o = nearStations(+p.lat, +p.lng, d - 100, 1)[0];
+    return o && o.t !== s.t ? ` · ใกล้${o.t}กว่า (${mtxt(o.d)})` : '';
+  };
   box.innerHTML = rows
     .slice(0, 150)
     .map(({ p, d }, k) => {
       const st = pStats(p.id),
         pend = p.src === 'user' && p.status === 'pending',
         ini = [...String(p.name).replace(/^ร้าน\s*/, '')][0] || '?';
-      return `<button type="button" class="arrow" role="listitem" data-pid="${esc(p.id)}"><span class="ic" style="background:${AR_TINT[k % AR_TINT.length]}" aria-hidden="true">${esc(ini)}</span><span class="tx"><b>${esc(p.name)}</b><span>${esc(KIND_TH[p.kind] || 'ร้าน')}${c ? ' · ' + mtxt(d) : ''}</span></span><span class="rt">${pend ? '<span class="pd">รอตรวจ</span>' : st.n ? `<b>${st.avg ? '★ ' + st.avg.toFixed(1) : 'รีวิว'}</b>${st.n} รีวิว` : 'ยังไม่มีรีวิว'}</span></button>`;
+      return `<button type="button" class="arrow" role="listitem" data-pid="${esc(p.id)}"><span class="ic" style="background:${AR_TINT[k % AR_TINT.length]}" aria-hidden="true">${esc(ini)}</span><span class="tx"><b>${esc(p.name)}</b><span>${esc(KIND_TH[p.kind] || 'ร้าน')}${c ? ' · ' + mtxt(d) + hint(p, d) : ''}</span></span><span class="rt">${pend ? '<span class="pd">รอตรวจ</span>' : st.n ? `<b>${st.avg ? '★ ' + st.avg.toFixed(1) : 'รีวิว'}</b>${st.n} รีวิว` : 'ยังไม่มีรีวิว'}</span></button>`;
     })
     .join('');
 }
@@ -463,7 +486,14 @@ export function admPlaceHTML(p) {
 export function arAll() {
   const l = LBY[AR.lid],
     s = l.s[AR.i],
-    u = PLACES.filter((p) => p.status !== 'rejected' && p.line === AR.lid && p.code === s.c).map((p) => ({
+    c0 = AR.geo,
+    near = (p) => !!c0 && typeof +p.lat === 'number' && dist(c0[0], c0[1], +p.lat, +p.lng) <= AREA_R,
+    // ร้านที่ปักไว้กับสถานีอื่นแต่อยู่ในรัศมีนี้ก็แสดงด้วย (ร้านอยู่ระหว่างสองสถานี)
+    u = PLACES.filter(
+      (p) =>
+        p.status !== 'rejected' &&
+        ((p.line === AR.lid && p.code === s.c) || ((p.status === 'approved' || p.by === ME.id) && near(p)))
+    ).map((p) => ({
       ...p,
       kind: 'user',
       src: 'user',
@@ -474,9 +504,8 @@ export function arAll() {
     if (
       r.place &&
       !have.has(r.place) &&
-      r.line === AR.lid &&
-      r.code === s.c &&
       typeof r.plat === 'number' &&
+      ((r.line === AR.lid && r.code === s.c) || near({ lat: r.plat, lng: r.plng })) &&
       !extra[r.place]
     )
       extra[r.place] = { id: r.place, name: r.shop, lat: r.plat, lng: r.plng, kind: '', src: 'rv' };

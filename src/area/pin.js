@@ -7,6 +7,7 @@ import { ME } from '../account.js';
 import { AR, STA_DB, arAll, arMsg, arRender, arSelect, dist, gps, mtxt } from './map.js';
 import { drawAdmin, toast } from '../admin.js';
 import { writeGate } from '../auth.js';
+import { SIM_OK, normName, simName } from '../reviews/shops.js';
 
 /* ปักร้านใหม่ */
 export function arPinCancel(silent) {
@@ -45,7 +46,13 @@ export async function arPinGo() {
   const l = LBY[AR.lid],
     s = l.s[AR.i];
   if (!AR.dupOk) {
-    const near = arAll().filter((p) => p.src !== 'rv' && dist(p.lat, p.lng, AR.pin.lat, AR.pin.lng) < 30)[0];
+    // ร้านที่มีอยู่แล้ว (รวมร้านที่ปัก/รีวิวไว้กับสถานีอื่นในรัศมีนี้): ใกล้มาก หรือชื่อคล้ายกันในระยะ 120 ม.
+    const nm = normName(name),
+      cand = arAll()
+        .map((p) => ({ p, d: dist(+p.lat, +p.lng, AR.pin.lat, AR.pin.lng) }))
+        .filter(({ p, d }) => (p.src !== 'rv' && d < 30) || (d < 120 && simName(normName(p.name), nm) >= SIM_OK))
+        .sort((a, b) => a.d - b.d),
+      near = cand[0] && cand[0].p;
     if (near) {
       const c = $('arCard');
       c.innerHTML = `<h3>ใช่ร้านนี้ไหม?</h3><div class="meta">ใกล้ ๆ หมุดของคุณมีร้านนี้ในแผนที่อยู่แล้ว</div><p style="font:500 18px Mitr,sans-serif;margin:6px 0 12px">${esc(near.name)}</p><div class="row"><button type="button" class="primary" id="dpYes">ใช่ รีวิวร้านนี้</button><button type="button" id="dpNo">ไม่ใช่ ปักเป็นร้านใหม่</button></div>`;

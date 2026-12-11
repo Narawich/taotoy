@@ -8,7 +8,7 @@ import { putReview } from './data.js';
 import { KIND2CAT, drawCat } from './wall.js';
 import { compressVideo } from '../clip/export.js';
 import { ME } from '../account.js';
-import { arRefresh, areaOpen } from '../area/map.js';
+import { STA_DB, arRefresh, areaOpen, dist, geoKnown } from '../area/map.js';
 import { drawFPlace } from '../area/pin.js';
 import { drawHere } from '../shop.js';
 import { moderateReview } from '../admin.js';
@@ -347,6 +347,13 @@ export function init() {
       code = $('fSt').value,
       st = LBY[lid].s.find((x) => x.c === code),
       old = reviews.find((x) => x.id === fm.id);
+    // รีวิวใหม่ที่ยังไม่ได้กดยืนยัน: ถ้าเคยอนุญาตตำแหน่งไว้แล้ว เช็กให้เงียบ ๆ (ไม่เด้งถาม)
+    // อยู่รอบสถานี/ร้านจริง = ได้ป้าย ✓ ไปจริง · ไม่ใช่ = ขึ้นเป็น "รีวิวย้อนหลัง"
+    if (!old && !fm.here) {
+      $('fSave').disabled = true;
+      fm.here = await quietHere(lid, code, fm.place);
+      $('fSave').disabled = false;
+    }
     const r = {
       by: old ? old.by || null : ME.id,
       id: fm.id || 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -394,4 +401,25 @@ export function init() {
     }
     $('fSave').disabled = false;
   });
+}
+
+export async function quietHere(lid, code, place) {
+  try {
+    if (!navigator.geolocation || !navigator.permissions) return false;
+    const pm = await navigator.permissions.query({ name: 'geolocation' });
+    if (pm.state !== 'granted') return false;
+    const me = await new Promise((res, rej) =>
+      navigator.geolocation.getCurrentPosition((p) => res([p.coords.latitude, p.coords.longitude]), rej, {
+        // ตำแหน่งคร่าว ๆ ก็พอ (รัศมี 1.5 กม.) ได้เร็วกว่า GPS ละเอียด · ไม่ใช้ค่าเก่าที่แคชไว้
+        enableHighAccuracy: false,
+        timeout: 8000,
+        maximumAge: 0,
+      })
+    );
+    const g = STA_DB[lid + ':' + code] || geoKnown(lid, code);
+    if (place && place.lat != null && dist(me[0], me[1], +place.lat, +place.lng) <= 300) return true;
+    return !!g && dist(g[0], g[1], me[0], me[1]) <= 1500;
+  } catch (e) {
+    return false;
+  }
 }

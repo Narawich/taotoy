@@ -9,6 +9,8 @@ import { CATBY, CLD, armed, catSvg, piHTML, set_armed } from './wall.js';
 import { canMod, whoRefresh } from '../account.js';
 import { SHOP, STC, likeInfo, loadLikes, openShop, renderShop } from '../shop.js';
 import { reportReview } from '../admin.js';
+import { dist } from '../area/map.js';
+import { parseMenu } from './menu.js';
 
 export let MERGES, GMEMO, oneId;
 
@@ -155,8 +157,36 @@ export function setMerges(rows) {
   });
   GMEMO.k = '';
 }
+/* v3.6 ร้านเดียวกันข้ามสถานี: รีวิวร้านเดียวกันจากสถานีอื่น (รหัสร้านเดียวกัน หรือพิกัดห่างไม่เกิน 40 ม. + ชื่อคล้ายกัน)
+   นับรวมเป็นร้านเดียว ดาว/จำนวนรีวิวไม่แตก · รีวิวยังผูกกับสถานีที่ไปจริงเหมือนเดิม */
+export function sameShopRev(r, g, nm) {
+  if (g.place && r.place === g.place) return true;
+  return (
+    g.plat != null &&
+    typeof r.plat === 'number' &&
+    dist(+g.plat, +g.plng, r.plat, r.plng) < 40 &&
+    simName(normName(r.shop), nm) >= SIM_OK
+  );
+}
+export function revsAll(g) {
+  if (!g) return [];
+  const own = g.revs || [];
+  if (!g.place && g.plat == null) return own;
+  const ids = new Set(own.map((r) => r.id)),
+    out = [...own],
+    nm = normName(g.name || g.pname || ''),
+    pool = [...reviews, ...Object.values(STC).flatMap((c) => c.list || [])];
+  for (const r of pool) {
+    if (ids.has(r.id) || r.status === 'hidden') continue;
+    if (sameShopRev(r, g, nm)) {
+      ids.add(r.id);
+      out.push(reviews.find((x) => x.id === r.id) || r);
+    }
+  }
+  return out.length === own.length ? own : out.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+}
 export function shopAgg(g) {
-  const rs = g.revs,
+  const rs = revsAll(g),
     st = rs.filter((r) => r.stars > 0),
     pps = rs
       .filter((r) => r.price != null)
@@ -170,12 +200,12 @@ export function shopAgg(g) {
   rs.forEach((r) =>
     String(r.menu || '')
       .split('\n')
-      .map((x) => x.trim())
+      .map(parseMenu)
       .filter(Boolean)
-      .forEach((m) => {
-        const k = normName(m.replace(/\s*[x×]\s*\d+$/i, ''));
+      .forEach((pm) => {
+        const k = normName(pm.name);
         if (!k) return;
-        const e = menus.get(k) || { name: m.replace(/\s*[x×]\s*\d+$/i, ''), n: 0 };
+        const e = menus.get(k) || { name: pm.name, n: 0 };
         e.n++;
         menus.set(k, e);
       })
@@ -198,10 +228,20 @@ export function allGroups() {
   return GMEMO.g;
 }
 export function groupForPlace(p, line, code) {
-  const gs = allGroups().filter((g) => g.line === line && g.code === code);
+  const all = allGroups(),
+    gs = all.filter((g) => g.line === line && g.code === code);
   return (
     gs.find((g) => g.place === p.id) ||
     gs.find((g) => !g.place && simName(normName(g.name), normName(p.name)) >= SIM_OK) ||
+    // ร้านนี้เคยถูกรีวิวจากสถานีอื่น (ร้านอยู่ระหว่างสองสถานี)
+    all.find((g) => g.place === p.id) ||
+    all.find(
+      (g) =>
+        g.plat != null &&
+        p.lat != null &&
+        dist(+g.plat, +g.plng, +p.lat, +p.lng) < 40 &&
+        simName(normName(g.name), normName(p.name)) >= SIM_OK
+    ) ||
     null
   );
 }
@@ -335,7 +375,7 @@ export function renderOne() {
   const r =
     reviews.find((x) => x.id === oneId) ||
     RV.items.find((x) => x.id === oneId) ||
-    (SHOP && SHOP.g.revs.find((x) => x.id === oneId));
+    (SHOP && revsAll(SHOP.g).find((x) => x.id === oneId));
   if (!r) {
     if (open.includes('shOne')) hideSheet('shOne');
     return;

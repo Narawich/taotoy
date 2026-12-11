@@ -1209,12 +1209,22 @@ img.gav {
   display: grid;
   gap: 2px;
 }
-.rc .items li::before {
-  content: '·';
-  display: inline-block;
-  width: 1em;
-  color: #999;
-  font-weight: 700;
+.rc .items li .mi {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rc .items li .mi b {
+  color: #1e6b34;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rc .items li i {
+  display: block;
+  font-style: normal;
+  font-size: 13px;
+  color: #777;
+  padding-left: 1.45em;
 }
 .rc .ln {
   display: flex;
@@ -3213,4 +3223,14 @@ img.gav {
 .stopt input {
   width: 20px;
   height: 20px;
+}
+
+/* v3.6 รีวิวที่ไม่ได้ยืนยัน GPS ตอนอยู่ที่ร้าน */
+.herebadge.back {
+  background: #f1f0ed;
+  color: #6b6b6b;
+}
+.m2f .backtx {
+  color: #8a8a8a;
+  font-weight: 600;
 }

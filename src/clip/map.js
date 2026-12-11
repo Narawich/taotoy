@@ -3,7 +3,8 @@ import { $, S, beep, okUrl, reviews, saveLocal, trips } from '../core.js';
 import { isoDay } from '../rail/dock.js';
 import { ppOf } from '../reviews/form.js';
 import { catOf } from '../reviews/wall.js';
-import { groupShops } from '../reviews/shops.js';
+import { groupShops, revsAll } from '../reviews/shops.js';
+import { isBack, parseMenus } from '../reviews/menu.js';
 import { likeInfo } from '../shop.js';
 import {
   CH,
@@ -427,20 +428,22 @@ export async function buildMapSeg(trip, revs, opt) {
         gg.revs.some((x) => x.id === r.id)
       );
       if (!g) return { avg: +r.stars || 0, n: 1, likes: 0 };
-      const st = g.revs.map((x) => +x.stars || 0).filter(Boolean);
-      return { avg: st.length ? st.reduce((a, b) => a + b, 0) / st.length : 0, n: g.revs.length, likes: likeInfo(g).n };
+      const all = revsAll(g),
+        st = all.map((x) => +x.stars || 0).filter(Boolean);
+      return { avg: st.length ? st.reduce((a, b) => a + b, 0) / st.length : 0, n: all.length, likes: likeInfo(g).n };
     } catch (e) {
       return { avg: +r.stars || 0, n: 1, likes: 0 };
     }
   });
-  /* ชิป: เมนูที่สั่ง (เทา) + แท็ก (ส้ม) ตัดให้พอดีความกว้าง สูงสุด 2 แถว */
+  /* ชิป: เมนูที่สั่ง (เขียว 🍴 + คะแนนถ้ามี) + แท็ก (ส้ม) ตัดให้พอดีความกว้าง สูงสุด 2 แถว
+     "มัทฉะลาเต้ 10/10 อร่อยเว่อๆ" → ชิป "🍴 มัทฉะลาเต้ · 10/10" ส่วนคำติชมไปอยู่ในคำรีวิว (ถ้าไม่ได้เขียนรีวิวสั้น) */
   function chipRows(c, r, maxW) {
-    const menus = String(r.menu || '')
-      .split('\n')
-      .map((x) => x.trim())
-      .filter(Boolean)
+    const menus = parseMenus(r.menu)
       .slice(0, 3)
-      .map((t) => ({ t: t.length > 22 ? t.slice(0, 21) + '…' : t, menu: true }));
+      .map((m) => {
+        const nm = [...m.name].length > 18 ? [...m.name].slice(0, 17).join('') + '…' : m.name;
+        return { t: '🍴 ' + nm + (m.score ? ' · ' + m.score : ''), menu: true };
+      });
     const tags = (r.tags || []).slice(0, 3).map((t) => ({ t, menu: false }));
     c.font = '500 22px "IBM Plex Sans Thai",sans-serif';
     const rows = [[]];
@@ -466,7 +469,13 @@ export async function buildMapSeg(trip, revs, opt) {
     // วัดความสูงจริงก่อนวาด: ชื่อ 1-2 บรรทัด · ชิป 0-2 แถว · คำรีวิว 0-2 บรรทัด
     c.font = '600 34px Mitr,"IBM Plex Sans Thai",sans-serif';
     const nameLines = wrap(c, r.shop, CW - 300, 2).length;
-    const q = String(r.note || '').trim();
+    const q =
+      String(r.note || '').trim() ||
+      parseMenus(r.menu)
+        .filter((m) => m.note)
+        .map((m) => m.note)
+        .slice(0, 2)
+        .join(' · ');
     c.font = '400 26px "IBM Plex Sans Thai",sans-serif';
     const qLines = q ? wrap(c, '“' + q + '”', W, 2).length : 0;
     const chips = chipRows(c, r, W);
@@ -530,6 +539,12 @@ export async function buildMapSeg(trip, revs, opt) {
       c.fillStyle = '#e7f6e9';
       c.fill();
       tx(c, '✓ ไปจริง', bx + 60, ty - 3, 20, '#1b5e20', 'center', 600, 'IBM Plex Sans Thai');
+    } else if (isBack(r)) {
+      const bx = 234 + 5 * 34 + 8;
+      rr(c, bx, ty - 28, 150, 36, 18);
+      c.fillStyle = '#f1f0ed';
+      c.fill();
+      tx(c, 'รีวิวย้อนหลัง', bx + 75, ty - 3, 20, '#6b6b6b', 'center', 600, 'IBM Plex Sans Thai');
     }
     let yy = y + 28 + headH;
     // ชิปเมนู/แท็ก
@@ -539,9 +554,9 @@ export async function buildMapSeg(trip, revs, opt) {
         let cx = X;
         for (const ch of row) {
           rr(c, cx, yy, ch.w, 46, 23);
-          c.fillStyle = ch.menu ? '#f3f2ef' : '#fff1e6';
+          c.fillStyle = ch.menu ? '#e6f4ea' : '#fff1e6';
           c.fill();
-          tx(c, ch.t, cx + ch.w / 2, yy + 31, 22, ch.menu ? '#141414' : '#9a3412', 'center', 500, 'IBM Plex Sans Thai');
+          tx(c, ch.t, cx + ch.w / 2, yy + 31, 22, ch.menu ? '#1e6b34' : '#9a3412', 'center', 500, 'IBM Plex Sans Thai');
           cx += ch.w + 10;
         }
         yy += 56;

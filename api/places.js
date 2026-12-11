@@ -12,7 +12,7 @@ const KEEP = ['name', 'name:th', 'name:en', 'amenity', 'shop', 'cuisine'];
 
 export const config = { maxDuration: 30 };
 
-export function buildQuery(lat, lng, r = 800) {
+export function buildQuery(lat, lng, r = 1200) {
   const a = `(around:${r},${lat},${lng})`;
   return `[out:json][timeout:20];(nwr${a}["amenity"~"^(restaurant|cafe|fast_food|food_court|bar|pub|ice_cream|biergarten)$"]["name"];nwr${a}["shop"~"^(bakery|coffee|pastry|deli|tea)$"]["name"];);out center 500;`;
 }
