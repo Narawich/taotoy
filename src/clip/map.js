@@ -249,7 +249,8 @@ export async function buildMapSeg(trip, revs, opt) {
     RS = [];
   let tt = tD;
   revs.forEach((r, i) => {
-    const w = SP[i] ? 2.2 : 0.5,
+    /* เดินไกล = ใช้เวลาเดินนานขึ้นนิด (2.2–3.4 วิ) */
+    const w = SP[i] ? clamp(2 + WD[i] / 1500, 2.2, 3.4) : 0.5,
       md = vids[i] ? clamp(vids[i].dur - 0.1, 1.5, 4.5) : i < 3 && imgs[i] ? 2.6 : 0,
       m = md ? md + 1 : 0;
     RS.push({ s: tt, w, m, md, e: tt + w + m + 3.1 });
@@ -282,12 +283,18 @@ export async function buildMapSeg(trip, revs, opt) {
       const m = [(F[0] + SP[i][0]) / 2, (F[1] + SP[i][1]) / 2],
         dx = Math.abs(F[0] - SP[i][0]),
         dy = Math.abs(F[1] - SP[i][1]),
+        /* ซูมให้เห็นทั้งจุดเริ่มและร้านในจอ: ใกล้ = ซูมเข้า, ไกล = ซูมออก (ไม่ให้เส้นเดินทะลุขอบจอ) */
         z = clamp(
-          Math.log2(Math.min((CW - 260) / (2 * Math.max(dx, 1e-9)), 280 / (2 * Math.max(dy, 1e-9)))),
-          16.6,
+          Math.log2(Math.min((CW - 260) / (2 * Math.max(dx, 1e-9)), 300 / (2 * Math.max(dy, 1e-9)))),
+          12.5,
           18.6
         );
       K(R.s + 1.3, m, z, MCY - 470);
+      /* ร้านไกล: ซูมออกให้เห็นเส้นทาง แล้วพอถึงร้านค่อยซูมเข้าหาร้าน */
+      if (z < 16.6) {
+        keys.push({ ...keys[keys.length - 1], t: R.s + R.w });
+        K(R.s + R.w + 0.7, SP[i], 17.3, MCY - 470);
+      }
     } else K(R.s + 0.5, F, zA + 0.4, MCY - 470);
   });
   const headU = (t) => (isPin ? steps : steps * easeIO((t - tB) / Math.max(Tt, 0.01)));
