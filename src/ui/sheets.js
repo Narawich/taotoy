@@ -4,7 +4,8 @@ import { rvOpen } from '../reviews/shops.js';
 import { renderPass } from '../passport.js';
 import { ME } from '../account.js';
 import { areaOpen, closeArea } from '../area/map.js';
-import { renderAdmin } from '../admin.js';
+import { drawAdmin, renderAdmin } from '../admin.js';
+import { loadTravelReps } from '../thai/mod.js';
 
 export let open;
 
@@ -66,6 +67,7 @@ export function init() {
     if (t === 'set') showSheet('shSet');
     if (t === 'admin' && ME.admin) {
       renderAdmin();
+      loadTravelReps(drawAdmin);
       showSheet('shAdmin');
     }
     if (t === 'clip') openPicker();

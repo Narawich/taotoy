@@ -72,6 +72,9 @@ src/
   thai/feed.js           ฟีดทริปของจังหวัด ทริปของฉัน หน้าอ่านทริป
   thai/editor.js         ฟอร์มบันทึกทริป (ที่เที่ยวละ 4 รูป ค่าใช้จ่าย ร่าง)
   thai/clip.js           คลิปทริป: ยานพาหนะวิ่งบนแผนที่ → ทีละที่ → สรุปค่าใช้จ่าย
+  thai/exif.js           อ่านวันที่ถ่าย/พิกัดจากรูป JPEG
+  thai/geo.js            ค้นหาสถานที่ / หาชื่อจากพิกัด (MapTiler Geocoding)
+  thai/mod.js            รายงานทริป + รายการให้แอดมินซ่อน
 supabase/setup.sql       ตาราง, RLS, Storage, ทริกเกอร์ (รันซ้ำได้)
 supabase/functions/      Edge Function ตรวจรีวิว
 tests/                   เทสต์ Playwright + Supabase จำลอง

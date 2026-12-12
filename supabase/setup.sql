@@ -471,6 +471,36 @@ create or replace view public.travel_counts with (security_invoker = true) as
   select to_prov, count(*)::int as n from public.travels where status = 'public' group by to_prov;
 grant select on public.travel_counts to anon, authenticated;
 
+-- ---------- v4.1 รายงานทริป (ผู้ใช้รายงาน → แอดมินตรวจ · ครบ 3 คนซ่อนอัตโนมัติ) ----------
+create table if not exists public.travel_reports (
+  id text primary key check (char_length(id) between 1 and 160),
+  travel_id text not null references public.travels(id) on delete cascade,
+  reporter_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  category text not null check (category in ('spam','toxic','personal','fake','other')),
+  reason text check (char_length(reason) <= 200),
+  created_at timestamptz not null default now(),
+  unique (travel_id, reporter_id)
+);
+create index if not exists travel_reports_created on public.travel_reports (created_at desc);
+alter table public.travel_reports enable row level security;
+drop policy if exists "travel_reports: insert own" on public.travel_reports;
+create policy "travel_reports: insert own" on public.travel_reports for insert to authenticated
+  with check (reporter_id = auth.uid() and exists (select 1 from public.travels t where t.id = travel_id and t.user_id <> auth.uid()));
+drop policy if exists "travel_reports: admin read" on public.travel_reports;
+create policy "travel_reports: admin read" on public.travel_reports for select to authenticated using (public.is_admin());
+drop policy if exists "travel_reports: admin delete" on public.travel_reports;
+create policy "travel_reports: admin delete" on public.travel_reports for delete to authenticated using (public.is_admin());
+grant select, insert, delete on public.travel_reports to authenticated;
+create or replace function public.travel_report_autohide() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(distinct reporter_id) from public.travel_reports where travel_id = new.travel_id) >= 3 then
+    update public.travels set status = 'hidden' where id = new.travel_id and status = 'public';
+  end if;
+  return new;
+end $$;
+drop trigger if exists travel_reports_autohide on public.travel_reports;
+create trigger travel_reports_autohide after insert on public.travel_reports for each row execute function public.travel_report_autohide();
+
 -- ---------- Realtime: บอร์ดรีวิวอัปเดตสด ----------
 do $$ begin
   if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'reviews') then

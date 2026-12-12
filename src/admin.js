@@ -16,6 +16,8 @@ import {
   pendPlaces,
 } from './area/map.js';
 
+import { loadTravelReps, trepClick, trepCount, trepHTML } from './thai/mod.js';
+
 export let reportsList;
 
 export function set_reportsList(v) {
@@ -94,7 +96,7 @@ export function toast(t) {
   toast.t = setTimeout(() => e.classList.remove('show'), 2600);
 }
 export function drawAdmin() {
-  const n = reportsList.length + pendPlaces().length,
+  const n = reportsList.length + pendPlaces().length + trepCount(),
     b = $('setBadge');
   b.hidden = !(ME.admin && n);
   b.textContent = n;
@@ -107,6 +109,7 @@ export function renderAdmin() {
     pp = pendPlaces();
   $('admList').innerHTML =
     geoFillHTML() +
+    trepHTML() +
     (pp.length
       ? `<h4 style="margin:0 0 8px">ร้านใหม่รอตรวจ (${pp.length})</h4>` +
         pp.map(admPlaceHTML).join('') +
@@ -148,6 +151,7 @@ export function init() {
   /* moderation + admin */
   reportsList = [];
   $('admList').addEventListener('click', async (e) => {
+    if (await trepClick(e, () => loadTravelReps(drawAdmin), toast)) return;
     if (e.target.closest('#gfGo')) {
       geoFillRun();
       return;

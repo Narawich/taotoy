@@ -409,6 +409,46 @@ export function init() {
         const { error } = await sb.from('travels').delete().eq('id', id);
         if (error) throw fail(error);
       },
+      async reportTravel(travelId, category, reason) {
+        need();
+        const { error } = await sb.from('travel_reports').upsert(
+          {
+            id: `${travelId}:${me.id}`.slice(0, 160),
+            travel_id: travelId,
+            category,
+            reason: reason ? String(reason).slice(0, 200) : null,
+          },
+          { onConflict: 'id', ignoreDuplicates: true }
+        );
+        if (error) throw fail(error);
+      },
+      async travelReports() {
+        if (!sb || !admin) return [];
+        const { data, error } = await sb
+          .from('travel_reports')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .range(0, 199);
+        if (error) throw fail(error);
+        return (data || []).map((x) => ({
+          id: x.id,
+          travelId: x.travel_id,
+          category: x.category,
+          reason: x.reason || '',
+          by: x.reporter_id,
+          ts: Date.parse(x.created_at) || Date.now(),
+        }));
+      },
+      async setTravelStatus(id, status) {
+        need();
+        const { error } = await sb.from('travels').update({ status }).eq('id', id);
+        if (error) throw fail(error);
+      },
+      async clearTravelReports(travelId) {
+        need();
+        const { error } = await sb.from('travel_reports').delete().eq('travel_id', travelId);
+        if (error) throw fail(error);
+      },
       async uploadVideo(blob) {
         need();
         const path = `${me.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}.mp4`;

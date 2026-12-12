@@ -27,6 +27,8 @@ import { openTv } from './feed.js';
 import { loadCounts } from './map.js';
 import { go, hubDirty, signInHere } from '../hub.js';
 import { openTravelClip } from './clip.js';
+import { readExif } from './exif.js';
+import { canGeo, reverseName, searchPlaces } from './geo.js';
 
 const DRAFT = 'taotoy.tvdraft';
 export const ED = { t: null, open: 0, up: 0, busy: false };
@@ -96,6 +98,7 @@ export function openEditor(src = {}) {
         costTr: '',
         costStay: '',
         status: 'public',
+        _dAuto: true,
       };
   }
   ED.t = t;
@@ -153,9 +156,10 @@ function stopHtml(p, i, n) {
   if (!op)
     return `<div class="eds closed" data-i="${i}"><button type="button" class="edsh" data-act="open"><span class="n">${i + 1}</span><span class="edst"><b>${esc(p.title || 'ยังไม่ได้ตั้งชื่อ')}</b><small>วันที่ ${+p.day || 1} · ${KIND[p.kind] || KIND.see} · ${(p.photos || []).length} รูป${p.cost ? ' · ' + baht(p.cost) : ''}</small></span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>`;
   return `<div class="eds" data-i="${i}">
-    <div class="edsh2"><span class="n">${i + 1}</span><input type="text" data-k="title" maxlength="80" value="${esc(p.title)}" placeholder="ชื่อที่เที่ยว / ร้าน / ที่พัก" aria-label="ชื่อที่ ${i + 1}">
+    <div class="edsh2"><span class="n">${i + 1}</span><input type="text" data-k="title" maxlength="80" value="${esc(p.title)}" placeholder="${canGeo() ? 'พิมพ์ชื่อที่เที่ยว / ร้าน แล้วเลือกจากรายการ' : 'ชื่อที่เที่ยว / ร้าน / ที่พัก'}" aria-label="ชื่อที่ ${i + 1}" autocomplete="off">
       ${i > 0 ? `<button type="button" class="ic" data-act="up" aria-label="เลื่อนขึ้น"><svg class="i" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>` : ''}
       ${n > 1 ? `<button type="button" class="ic" data-act="del" aria-label="ลบที่นี้"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>` : ''}</div>
+    <div class="edsug" data-sug role="listbox" aria-label="สถานที่ที่ตรงกับชื่อ" hidden></div>
     <div class="edkind" role="radiogroup" aria-label="ประเภท">${Object.entries(KIND)
       .map(
         ([k, v]) =>
@@ -167,7 +171,7 @@ function stopHtml(p, i, n) {
     <div class="ed3"><label>วันที่<select data-k="day">${Array.from({ length: days }, (_, k) => `<option value="${k + 1}"${(+p.day || 1) === k + 1 ? ' selected' : ''}>${k + 1}</option>`).join('')}</select></label>
       <label>อยู่ประมาณ<select data-k="dur">${DURS.map((d) => `<option value="${d}"${(p.dur || '') === d ? ' selected' : ''}>${d || '–'}</option>`).join('')}</select></label>
       <label>ค่าใช้จ่าย/คน<input type="number" min="0" inputmode="numeric" data-k="cost" value="${p.cost ?? ''}" placeholder="0"></label></div>
-    <div class="edloc">${p.lat != null ? `<span class="small">ปักตำแหน่งแล้ว (${(+p.lat).toFixed(4)}, ${(+p.lng).toFixed(4)})</span><button type="button" data-act="nogps">เอาตำแหน่งออก</button>` : `<button type="button" data-act="gps"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-11a6 6 0 0 1 12 0c0 5.7-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg>ปักตำแหน่งตรงที่ยืนอยู่ (ไม่บังคับ)</button>`}</div>
+    <div class="edloc">${p.lat != null ? `<span class="small edpin">${{ photo: 'ปักตำแหน่งจากรูปแล้ว', search: 'ปักตำแหน่งจากการค้นหาแล้ว' }[p.geo] || 'ปักตำแหน่งแล้ว'} (${(+p.lat).toFixed(4)}, ${(+p.lng).toFixed(4)})</span><button type="button" data-act="nogps">เอาตำแหน่งออก</button>` : `<button type="button" data-act="gps"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-11a6 6 0 0 1 12 0c0 5.7-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg>ปักตำแหน่งตรงที่ยืนอยู่ (ไม่บังคับ)</button>`}</div>
   </div>`;
 }
 function drawStops() {
@@ -179,7 +183,10 @@ function drawStops() {
 async function addPhotos(i, files) {
   const p = ED.t.stops[i];
   const room = 4 - (p.photos || []).length;
+  let auto = false;
   for (const f of [...files].slice(0, room)) {
+    const ex = await readExif(f);
+    if (applyExif(p, ex)) auto = true;
     const slot = p.photos.length;
     p.photos.push('');
     ED.up++;
@@ -197,6 +204,90 @@ async function addPhotos(i, files) {
     if (ED.t && ED.t.stops[i] === p) drawStops();
     saveDraftLocal();
   }
+  if (auto) toast('ใส่วันที่/ตำแหน่งจากรูปให้แล้ว แก้ได้ถ้าไม่ตรง');
+  // ยังไม่มีชื่อ แต่รูปมีพิกัด → เดาชื่อสถานที่ให้
+  if (p.lat != null && !p.title.trim() && p.geo === 'photo') {
+    const nm = await reverseName(p.lat, p.lng);
+    if (nm && !p.title.trim() && ED.t && ED.t.stops.includes(p)) {
+      p.title = nm;
+      drawStops();
+      saveDraftLocal();
+    }
+  }
+}
+
+/* ใช้ข้อมูลในรูป: พิกัด → ปักหมุดที่นี้ (ถ้ายังไม่ได้ปัก) · วันที่ถ่าย → วันที่ของทริป/ลำดับวัน */
+const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
+export function applyExif(p, ex) {
+  const t = ED.t;
+  let used = false;
+  if (ex.lat != null && p.lat == null && ex.lat > 4 && ex.lat < 22 && ex.lng > 96 && ex.lng < 107) {
+    p.lat = ex.lat;
+    p.lng = ex.lng;
+    p.geo = 'photo';
+    used = true;
+  }
+  if (ex.date) {
+    if (t._dAuto) {
+      // วันไป-กลับยังเป็นค่าเริ่มต้น: ให้รูปเป็นตัวกำหนด
+      if (!t._dFromPhoto) {
+        t.d0 = t.d1 = ex.date;
+        t._dFromPhoto = true;
+      } else {
+        if (ex.date < t.d0) {
+          const sh = dayDiff(ex.date, t.d0);
+          t.stops.forEach((q) => (q.day = (+q.day || 1) + sh));
+          t.d0 = ex.date;
+        }
+        if (ex.date > t.d1) t.d1 = ex.date;
+      }
+      if (dayDiff(t.d0, t.d1) > 60) t.d1 = t.d0;
+      $('edD0').value = t.d0;
+      $('edD1').value = t.d1;
+      drawDur();
+    }
+    if (!p._dayManual && ex.date >= t.d0 && ex.date <= t.d1) {
+      p.day = dayDiff(t.d0, ex.date) + 1;
+      used = true;
+    }
+  }
+  return used;
+}
+
+/* ---------- ค้นหาสถานที่ตอนพิมพ์ชื่อ ---------- */
+let sugT = 0,
+  sugAbort = null;
+function sugFor(box, i) {
+  clearTimeout(sugT);
+  const p = ED.t.stops[i],
+    el = box.querySelector('[data-sug]');
+  const q = p.title.trim();
+  if (!canGeo() || q.length < 2 || p._picked === q) {
+    el.hidden = true;
+    return;
+  }
+  sugT = setTimeout(async () => {
+    if (sugAbort) sugAbort.abort();
+    sugAbort = new AbortController();
+    const to = PBY[ED.t.to];
+    let list = [];
+    try {
+      list = await searchPlaces(q, to ? [to.lat, to.lng] : null, sugAbort.signal);
+    } catch (e) {
+      return;
+    }
+    if (!ED.t || ED.t.stops[i] !== p || p.title.trim() !== q) return;
+    box._sug = list;
+    el.innerHTML = list.length
+      ? list
+          .map(
+            (x, k) =>
+              `<button type="button" role="option" data-act="sug" data-k2="${k}"><b>${esc(x.name)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</button>`
+          )
+          .join('') + '<span class="small">© MapTiler</span>'
+      : '';
+    el.hidden = !list.length;
+  }, 350);
 }
 
 function check(post) {
@@ -278,11 +369,13 @@ export function init() {
   top('edTo', 'to');
   top('edTitleIn', 'title');
   top('edD0', 'd0', () => {
+    ED.t._dAuto = false;
     if (ED.t.d1 < ED.t.d0) $('edD1').value = ED.t.d1 = ED.t.d0;
     drawDur();
     drawStops();
   });
   top('edD1', 'd1', () => {
+    ED.t._dAuto = false;
     drawDur();
     drawStops();
   });
@@ -295,8 +388,18 @@ export function init() {
     if (!el || !box || el.dataset.k === 'file') return;
     const p = ED.t.stops[+box.dataset.i];
     p[el.dataset.k] = el.dataset.k === 'day' ? +el.value : el.value;
+    if (el.dataset.k === 'day') p._dayManual = true;
     if (el.dataset.k === 'cost') drawTot();
+    if (el.dataset.k === 'title') sugFor(box, +box.dataset.i);
     saveDraftLocal();
+  });
+  S.addEventListener('focusout', (e) => {
+    const box = e.target.closest('.eds');
+    if (!box || (e.relatedTarget && box.contains(e.relatedTarget) && e.relatedTarget.closest('[data-sug]'))) return;
+    setTimeout(() => {
+      const el = box.querySelector('[data-sug]');
+      if (el && !el.contains(document.activeElement)) el.hidden = true;
+    }, 150);
   });
   S.addEventListener('change', (e) => {
     const el = e.target;
@@ -313,7 +416,15 @@ export function init() {
       st = ED.t.stops,
       p = st[i];
     const a = b.dataset.act;
-    if (a === 'open') ED.open = i;
+    if (a === 'sug') {
+      const x = (box._sug || [])[+b.dataset.k2];
+      if (!x) return;
+      p.title = x.name;
+      p._picked = x.name;
+      p.lat = x.lat;
+      p.lng = x.lng;
+      p.geo = 'search';
+    } else if (a === 'open') ED.open = i;
     else if (a === 'kind') p.kind = b.dataset.kind;
     else if (a === 'rmph') p.photos.splice(+b.dataset.j, 1);
     else if (a === 'up' && i > 0) {
@@ -326,6 +437,7 @@ export function init() {
       drawTot();
     } else if (a === 'nogps') {
       p.lat = p.lng = null;
+      p.geo = null;
     } else if (a === 'gps') {
       b.disabled = true;
       b.textContent = 'กำลังหาตำแหน่ง...';
@@ -333,6 +445,7 @@ export function init() {
         const g = await gps();
         p.lat = g[0];
         p.lng = g[1];
+        p.geo = 'gps';
       } catch (err) {
         toast('หาตำแหน่งไม่ได้ เปิด GPS แล้วลองใหม่');
       }

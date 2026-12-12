@@ -6,6 +6,8 @@ import { ME, faceOK, renderAcct, renderFaceUI } from './account.js';
 import { hideTop, open, showSheet } from './ui/sheets.js';
 import { doSignIn } from './auth.js';
 import { closeTv, openTvById, thaiShown } from './thai/map.js';
+import { loadTravelReps } from './thai/mod.js';
+import { drawAdmin } from './admin.js';
 
 export let MODE = 'hub';
 let myProv = null,
@@ -20,16 +22,26 @@ export function signInHere(btn) {
 }
 
 export function go(h) {
-  if ((location.hash || '') === h) return route();
+  if ((location.hash || '') === h) {
+    lastH = null;
+    return route();
+  }
   if (h) location.hash = h;
   else {
     history.pushState(null, '', location.pathname + location.search);
+    lastH = null;
     route();
   }
 }
 
+let lastH = null,
+  lastT = 0;
 export function route() {
   const h = location.hash || '';
+  // hashchange กับ popstate มักมาคู่กัน: ทำครั้งเดียวพอ
+  if (h === lastH && Date.now() - lastT < 80) return;
+  lastH = h;
+  lastT = Date.now();
   const m = h.match(/^#tv\/([A-Za-z0-9_-]{1,64})$/);
   const v = h === '#station' ? 'station' : h === '#thai' || m ? 'thai' : 'hub';
   if (v !== MODE) while (open.length) hideTop();
@@ -74,6 +86,7 @@ export function renderHub() {
 }
 export function hubOnMe() {
   myProv = null;
+  if (ME.admin) loadTravelReps(drawAdmin);
   if (pendingRet && ME.id) {
     const r = pendingRet;
     pendingRet = '';

@@ -27,7 +27,13 @@ function msg(t) {
   m.innerHTML = t || '';
 }
 
-export async function thaiShown() {
+let initP = null;
+export function thaiShown() {
+  // กันเรียกซ้อน (hashchange + popstate มาพร้อมกัน) ไม่ให้สร้างแผนที่สองรอบ
+  if (!initP) initP = initMap().finally(() => (initP = null));
+  return initP;
+}
+async function initMap() {
   if (!TH.map) {
     msg('กำลังโหลดแผนที่...');
     try {

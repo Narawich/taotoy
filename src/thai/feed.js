@@ -24,6 +24,8 @@ import { openEditor } from './editor.js';
 import { openTravelClip } from './clip.js';
 import { go, hubDirty } from '../hub.js';
 import { loadCounts } from './map.js';
+import { TCAT } from './mod.js';
+import { signInHere } from '../hub.js';
 
 const PV = { id: null, list: [], fil: 'all', mine: false };
 const CACHE = new Map();
@@ -167,13 +169,16 @@ function renderTv(t) {
     )
     .join('');
   const row = (k, v) => (v ? `<span>${k}</span><b>${baht(v)}</b>` : '');
-  $('tvBody').innerHTML = `${t.status === 'draft' ? '<div class="tvdraft">ร่าง · ยังไม่มีคนอื่นเห็น</div>' : ''}
+  $('tvBody').innerHTML =
+    `${t.status === 'draft' ? '<div class="tvdraft">ร่าง · ยังไม่มีคนอื่นเห็น</div>' : ''}${t.status === 'hidden' ? '<div class="tvhid">ทริปนี้ถูกซ่อนอยู่ (มีคนรายงาน) คนอื่นจะไม่เห็น</div>' : ''}
     <div class="small tvpv">${esc(pName(t.to))}</div><h2 class="tvtt">${esc(t.title)}</h2>
     <div class="tvk"><div><b>${esc(durTxt(t))}</b><span>ระยะเวลา</span></div><div><b>${esc(TR[t.tr] ? TR[t.tr].t : '')}</b><span>เดินทาง</span></div><div><b>${tot ? baht(tot) : '–'}</b><span>ต่อคน</span></div><div><b>${st.length} ที่</b><span>ที่เที่ยว</span></div></div>
     <button type="button" class="tvclip" id="tvClip"><span>${trIcon(t.tr)}${esc(pShort(t.from))} → ${esc(pShort(t.to))}</span><b>▶ ดูคลิปทริป</b></button>
     ${tl || '<div class="pvempty">ทริปนี้ยังไม่มีที่เที่ยว</div>'}
     ${tot ? `<div class="tvcost"><h4>หมดไปเท่าไหร่ (ต่อคน)</h4><div class="tvcg">${row('ค่าเดินทางไป-กลับ', c.tr)}${row('ที่พัก', c.stay)}${row('กิน', c.eat)}${row('เที่ยว', c.see)}<span class="tot">รวม</span><b class="tot">${baht(tot)}</b></div></div>` : ''}
-    <div class="tvact">${mine ? '<button type="button" id="tvEdit">แก้ไข</button><button type="button" class="danger" id="tvDel">ลบ</button>' : '<button type="button" class="primary" id="tvPlan">ใช้เป็นแผนเที่ยวของฉัน</button>'}${t.status !== 'draft' ? '<button type="button" id="tvShare">แชร์ลิงก์</button>' : ''}</div>`;
+    <div class="tvact">${mine ? '<button type="button" id="tvEdit">แก้ไข</button><button type="button" class="danger" id="tvDel">ลบ</button>' : '<button type="button" class="primary" id="tvPlan">ใช้เป็นแผนเที่ยวของฉัน</button>'}${t.status !== 'draft' ? '<button type="button" id="tvShare">แชร์ลิงก์</button>' : ''}</div>
+    ${ME.admin && t.status !== 'draft' ? `<div class="tvact"><button type="button" class="${t.status === 'hidden' ? '' : 'danger'}" id="tvHide">${t.status === 'hidden' ? 'เลิกซ่อน (แอดมิน)' : 'ซ่อนทริปนี้ (แอดมิน)'}</button></div>` : ''}
+    ${!mine && t.status === 'public' ? '<div class="tvrep" id="tvRep"><button type="button" id="tvRepOpen">รายงานทริปนี้</button></div>' : ''}`;
   $('tvClip').onclick = () => openTravelClip(t);
   const ed = $('tvEdit');
   if (ed) ed.onclick = () => openEditor(t);
@@ -211,6 +216,59 @@ function renderTv(t) {
       } catch (e) {
         toast('ลบไม่สำเร็จ ลองใหม่');
       }
+    };
+  const hd = $('tvHide');
+  if (hd)
+    hd.onclick = async () => {
+      const st = t.status === 'hidden' ? 'public' : 'hidden';
+      try {
+        await Store.setTravelStatus(t.id, st);
+        t.status = st;
+        renderTv(t);
+        loadCounts();
+        toast(st === 'hidden' ? 'ซ่อนทริปแล้ว' : 'เลิกซ่อนแล้ว');
+      } catch (e) {
+        toast('ทำรายการไม่สำเร็จ');
+      }
+    };
+  const ro = $('tvRepOpen');
+  if (ro)
+    ro.onclick = () => {
+      const box = $('tvRep');
+      if (!ME.id) {
+        box.innerHTML =
+          '<div class="tvrepc"><p class="small" style="margin:0 0 8px">เข้าสู่ระบบก่อนรายงาน</p><button type="button" class="gbtn" id="tvRepIn">เข้าสู่ระบบด้วย Google</button></div>';
+        $('tvRepIn').onclick = () => signInHere($('tvRepIn'));
+        return;
+      }
+      let cat = '';
+      box.innerHTML = `<div class="tvrepc"><b>รายงานทริปนี้เพราะ...</b><div class="seg" id="tvRepCat">${Object.entries(
+        TCAT
+      )
+        .map(([k, v]) => `<button type="button" data-c="${k}" aria-pressed="false">${v}</button>`)
+        .join(
+          ''
+        )}</div><input id="tvRepWhy" maxlength="200" placeholder="รายละเอียดเพิ่มเติม (ไม่บังคับ)" aria-label="รายละเอียดเพิ่มเติม"><button type="button" class="primary" id="tvRepGo" style="width:100%" disabled>ส่งรายงานให้แอดมิน</button></div>`;
+      $('tvRepCat').onclick = (e) => {
+        const b = e.target.closest('[data-c]');
+        if (!b) return;
+        cat = b.dataset.c;
+        $('tvRepCat')
+          .querySelectorAll('button')
+          .forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        $('tvRepGo').disabled = false;
+      };
+      $('tvRepGo').onclick = async () => {
+        if (!cat) return;
+        $('tvRepGo').disabled = true;
+        try {
+          await Store.reportTravel(t.id, cat, $('tvRepWhy').value.trim());
+          box.innerHTML = '<p class="small">ส่งรายงานแล้ว ขอบคุณครับ แอดมินจะตรวจดู</p>';
+        } catch (e) {
+          $('tvRepGo').disabled = false;
+          toast('ส่งรายงานไม่สำเร็จ ลองใหม่');
+        }
+      };
     };
   const sh = $('tvShare');
   if (sh)

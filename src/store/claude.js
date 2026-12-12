@@ -194,6 +194,15 @@ export function init() {
       async deleteTravel(id) {
         localStorage.setItem('taotoy.travels', JSON.stringify(A._tv().filter((x) => x.id !== id)));
       },
+      async reportTravel() {},
+      async travelReports() {
+        return [];
+      },
+      async setTravelStatus(id, status) {
+        const l = A._tv().map((x) => (x.id === id ? { ...x, status } : x));
+        localStorage.setItem('taotoy.travels', JSON.stringify(l));
+      },
+      async clearTravelReports() {},
       async uploadVideo(blob) {
         if (!assets) return null;
         const a = await assets.upload(blob);
