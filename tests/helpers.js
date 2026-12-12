@@ -60,21 +60,24 @@ export async function boot(page, { user = ME, admin = false, seed = {}, local = 
   await page.route(/nominatim/, (r) => r.fulfill({ body: '[]', contentType: 'application/json', headers: CORS }));
   // ไฟล์ที่อัปโหลดเข้า Storage จำลอง: ส่งกลับจากหน่วยความจำของหน้าเว็บ
   await page.route(/demo\.supabase\.co\/storage\/v1\/object\/public\//, async (r) => {
-    const key = decodeURIComponent(r.request().url().split('/object/public/')[1]);
-    const b64 = await page.evaluate(async (k) => {
-      const b = window.__files[k];
-      if (!b) return null;
-      const a = new Uint8Array(await b.arrayBuffer());
-      let s = '';
-      for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode.apply(null, a.subarray(i, i + 32768));
-      return btoa(s);
-    }, key);
-    if (!b64) return r.fulfill({ status: 404, body: '', headers: CORS });
-    r.fulfill({
-      body: Buffer.from(b64, 'base64'),
-      contentType: key.endsWith('.mp4') ? 'video/mp4' : 'image/jpeg',
-      headers: CORS,
-    });
+    // ไฟล์อาจถูกขอตอนเทสต์กำลังจบ (เช่น คลิปโหลดรูป): ถ้าหน้าปิดไปแล้วก็ข้ามเงียบ ๆ
+    try {
+      const key = decodeURIComponent(r.request().url().split('/object/public/')[1]);
+      const b64 = await page.evaluate(async (k) => {
+        const b = window.__files[k];
+        if (!b) return null;
+        const a = new Uint8Array(await b.arrayBuffer());
+        let s = '';
+        for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode.apply(null, a.subarray(i, i + 32768));
+        return btoa(s);
+      }, key);
+      if (!b64) return await r.fulfill({ status: 404, body: '', headers: CORS });
+      await r.fulfill({
+        body: Buffer.from(b64, 'base64'),
+        contentType: key.endsWith('.mp4') ? 'video/mp4' : 'image/jpeg',
+        headers: CORS,
+      });
+    } catch (e) {}
   });
   await page.goto(path);
   if (path.includes('#station')) await expect(page.locator('#rollBtn')).toBeVisible();

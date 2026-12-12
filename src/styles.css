@@ -3783,26 +3783,32 @@ body[data-mode='thai'] .primary {
     sans-serif;
   margin: 10px 0 8px;
 }
+/* รูปในการ์ดฟีด: ล็อกความสูงไว้ (minmax(0,…) กันรูปแนวตั้งดันกล่องให้ล้นการ์ดบน iPhone) */
 .tvph {
   display: grid;
   gap: 6px;
   height: 140px;
-  grid-template-columns: 2fr 1fr;
-  grid-template-rows: 1fr 1fr;
+  overflow: hidden;
+  border-radius: 12px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
 }
 .tvph img {
+  display: block;
   width: 100%;
   height: 100%;
+  min-width: 0;
+  min-height: 0;
   object-fit: cover;
   border-radius: 12px;
 }
 .tvph.n1 {
-  grid-template-columns: 1fr;
-  grid-template-rows: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
 }
 .tvph.n2 {
-  grid-template-rows: 1fr;
-  grid-template-columns: 1fr 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .tvph.n3 img:first-child {
   grid-row: span 2;

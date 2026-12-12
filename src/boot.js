@@ -33,7 +33,7 @@ import { drawGroupUI, followLeader, onGroupsLoaded, openTrip } from './trip.js';
 import { STA_DB, arRender, areaOpen, set_STA_DB } from './area/map.js';
 import { drawAdmin, reportsList, set_reportsList } from './admin.js';
 import { resumeWrite } from './auth.js';
-import { hubOnMe } from './hub.js';
+import { hubOnMe, hubRefresh } from './hub.js';
 
 export let netRO;
 
@@ -86,6 +86,7 @@ export function init() {
           saveLocal();
         }
         renderAll();
+        hubRefresh();
       },
       onTrips: (list) => {
         if (list === null) {

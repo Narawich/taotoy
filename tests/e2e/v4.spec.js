@@ -1,6 +1,6 @@
 // v4.0: หน้ารวมเมนู + เที่ยวประเทศไทย
 import { test, expect } from '@playwright/test';
-import { boot, db, noErrors, roll } from '../helpers.js';
+import { boot, db, noErrors, roll, R } from '../helpers.js';
 
 const TV = (id, to, extra = {}) => ({
   id,
@@ -245,5 +245,21 @@ test('เข้าโหมดสถานีจากหน้ารวมเ�
   await page.reload();
   await expect(page.locator('#rollBtn')).toBeVisible();
   await expect(page.locator('#arName')).toHaveText(after);
+  await noErrors(page);
+});
+
+test('หน้ารวมเมนู: ตัวเลขสถานีที่รีวิวแล้วขึ้นทันที ไม่ต้องเข้าโหมดสถานีก่อน', async ({ page }) => {
+  await boot(page, {
+    path: '/',
+    seed: {
+      reviews: [
+        R('a', 'ร้านหนึ่ง', 'u1', 5),
+        R('b', 'ร้านสอง', 'u1', 4),
+        R('c', 'ร้านสาม', 'u1', 4, { station_code: 'E4', station_name: 'อโศก' }),
+        R('d', 'ร้านคนอื่น', 'u2', 3, { station_code: 'E5', station_name: 'พร้อมพงษ์' }),
+      ],
+    },
+  });
+  await expect(page.locator('#hubSt')).toHaveText('2');
   await noErrors(page);
 });

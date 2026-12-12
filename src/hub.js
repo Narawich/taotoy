@@ -95,6 +95,10 @@ export function hubOnMe() {
   }
   if (MODE === 'hub') renderHub();
 }
+/* รีวิวโหลดเสร็จทีหลังหน้ารวมเมนู → อัปเดตตัวเลขสถานีที่รีวิวแล้ว */
+export function hubRefresh() {
+  if (MODE === 'hub') renderHub();
+}
 export function hubDirty() {
   myProv = null;
   if (MODE === 'hub') renderHub();

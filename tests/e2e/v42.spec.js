@@ -132,3 +132,32 @@ test('พาสปอร์ตตอนยังไม่ล็อกอิน: 
   await expect(page.locator('#tpMap')).toContainText('เข้าสู่ระบบก่อน');
   await expect(page.locator('#tpIn')).toBeVisible();
 });
+
+test('ฟีด: รูปแนวตั้งในการ์ดทริปไม่ล้นออกนอกการ์ด', async ({ page }) => {
+  await page.route(/img\.test\/tall\d\.jpg/, (r) =>
+    r.fulfill({ path: 'tests/fixtures/tall.jpg', contentType: 'image/jpeg' })
+  );
+  const ph = [1, 2, 3].map((k) => `https://img.test/tall${k}.jpg`);
+  await boot(page, {
+    path: '/#thai',
+    seed: {
+      travels: [TV('t1', 'th50', { user_id: 'u2', stops: [{ title: 'ดอย', kind: 'see', day: 1, photos: ph }] })],
+    },
+  });
+  await page.locator('.thpin[data-pv="th50"]').click();
+  await page.click('#thOpen');
+  const card = page.locator('#pvList .tvc').first();
+  await expect(card.locator('.tvph img')).toHaveCount(3);
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('.tvph img')].every((i) => i.complete && i.naturalWidth)
+  );
+  const cb = await card.boundingBox(),
+    gb = await card.locator('.tvph').boundingBox();
+  expect(gb.height).toBeLessThanOrEqual(141);
+  for (const im of await card.locator('.tvph img').all()) {
+    const b = await im.boundingBox();
+    expect(b.y + b.height).toBeLessThanOrEqual(cb.y + cb.height);
+    expect(b.x + b.width).toBeLessThanOrEqual(cb.x + cb.width);
+  }
+  await noErrors(page);
+});
