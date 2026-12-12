@@ -4749,3 +4749,7 @@ body[data-mode='thai'] .primary {
   font-size: 13px;
   font-weight: 600;
 }
+.tvroute {
+  cursor: default;
+  min-height: 52px;
+}

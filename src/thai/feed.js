@@ -175,13 +175,18 @@ function renderTv(t) {
     <div class="small tvpv">${esc(pName(t.to))}</div><h2 class="tvtt">${esc(t.title)}</h2>
     <div class="tvk"><div><b>${esc(durTxt(t))}</b><span>ระยะเวลา</span></div><div><b>${esc(TR[t.tr] ? TR[t.tr].t : '')}</b><span>เดินทาง</span></div><div><b>${tot ? baht(tot) : '–'}</b><span>ต่อคน</span></div><div><b>${st.length} ที่</b><span>ที่เที่ยว</span></div></div>
     ${(t.missions || []).length ? `<div class="tvmis${allDone(t.missions) ? ' gold' : ''}"><div class="tvmh"><b>ภารกิจจากเต๋า</b><span>${allDone(t.missions) ? 'ทำครบแล้ว!' : `${t.missions.filter((m) => m.done).length}/${t.missions.length}`}</span></div>${t.missions.map((m) => `<div class="tvmi${m.done ? ' ok' : ''}"><span class="mck">${m.done ? '✓' : ''}</span>${esc(m.t)}</div>`).join('')}</div>` : ''}
-    <button type="button" class="tvclip" id="tvClip"><span>${trIcon(t.tr)}${esc(pShort(t.from))} → ${esc(pShort(t.to))}</span><b>▶ ดูคลิปทริป</b></button>
+    ${
+      mine
+        ? `<button type="button" class="tvclip" id="tvClip"><span>${trIcon(t.tr)}${esc(pShort(t.from))} → ${esc(pShort(t.to))}</span><b>▶ ดูคลิปทริป</b></button>`
+        : `<div class="tvclip tvroute"><span>${trIcon(t.tr)}${esc(pShort(t.from))} → ${esc(pShort(t.to))}</span></div>`
+    }
     ${tl || '<div class="pvempty">ทริปนี้ยังไม่มีที่เที่ยว</div>'}
     ${tot ? `<div class="tvcost"><h4>หมดไปเท่าไหร่ (ต่อคน)</h4><div class="tvcg">${row('ค่าเดินทางไป-กลับ', c.tr)}${row('ที่พัก', c.stay)}${row('กิน', c.eat)}${row('เที่ยว', c.see)}<span class="tot">รวม</span><b class="tot">${baht(tot)}</b></div></div>` : ''}
     <div class="tvact">${mine ? '<button type="button" id="tvEdit">แก้ไข</button><button type="button" class="danger" id="tvDel">ลบ</button>' : '<button type="button" class="primary" id="tvPlan">ใช้เป็นแผนเที่ยวของฉัน</button>'}${t.status !== 'draft' ? '<button type="button" id="tvShare">แชร์ลิงก์</button>' : ''}</div>
     ${ME.admin && t.status !== 'draft' ? `<div class="tvact"><button type="button" class="${t.status === 'hidden' ? '' : 'danger'}" id="tvHide">${t.status === 'hidden' ? 'เลิกซ่อน (แอดมิน)' : 'ซ่อนทริปนี้ (แอดมิน)'}</button></div>` : ''}
     ${!mine && t.status === 'public' ? '<div class="tvrep" id="tvRep"><button type="button" id="tvRepOpen">รายงานทริปนี้</button></div>' : ''}`;
-  $('tvClip').onclick = () => openTravelClip(t);
+  // คลิปทริปทำได้เฉพาะทริปของตัวเอง (ทริปคนอื่นเห็นแค่เส้นทาง)
+  if ($('tvClip')) $('tvClip').onclick = () => openTravelClip(t);
   const ed = $('tvEdit');
   if (ed) ed.onclick = () => openEditor(t);
   const pl = $('tvPlan');

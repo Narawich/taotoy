@@ -108,6 +108,9 @@ test('แผนที่: หมุดจำนวนทริปต่อจั
   await expect(tv.locator('.tvcg b.tot')).toHaveText('฿3,980');
   await expect(page.locator('#tvPlan')).toBeVisible();
   await expect(page.locator('#tvEdit')).toHaveCount(0);
+  // ทริปคนอื่น: เห็นเส้นทาง แต่ไม่มีปุ่มดูคลิปทริป
+  await expect(page.locator('#tvBody .tvroute')).toContainText('กรุงเทพฯ → นครศรีธรรมราช');
+  await expect(page.locator('#tvClip')).toHaveCount(0);
   await noErrors(page);
 });
 
@@ -172,6 +175,7 @@ test('บันทึกทริป: กรอกครบ + อัปรูป
   await page.click('#stClose');
   await expect(page.locator('#tvBody')).toContainText('ทริปทดสอบนครศรีฯ');
   await expect(page.locator('#tvEdit')).toBeVisible();
+  await expect(page.locator('#tvClip')).toBeVisible();
   // หมุดจังหวัดเพิ่มเป็น 3
   await page.locator('#shTv [data-close]').click();
   await expect(page.locator('.thpin[data-pv="th80"] b')).toHaveText('3');
