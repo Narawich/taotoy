@@ -78,7 +78,7 @@ export function renderHub() {
     Store.myTravels &&
       Store.myTravels()
         .then((l) => {
-          myProv = new Set(l.filter((t) => t.status !== 'draft').map((t) => t.to)).size;
+          myProv = new Set(l.map((t) => t.to)).size;
           if (MODE === 'hub') $('hubPv').textContent = String(myProv);
         })
         .catch(() => {});

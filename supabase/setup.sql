@@ -501,6 +501,12 @@ end $$;
 drop trigger if exists travel_reports_autohide on public.travel_reports;
 create trigger travel_reports_autohide after insert on public.travel_reports for each row execute function public.travel_report_autohide();
 
+-- ---------- v4.2 ภารกิจจากเต๋า (ทอยได้จังหวัด → ภารกิจ ≤ 5 ข้อ เก็บไว้กับทริป) ----------
+alter table public.travels add column if not exists missions jsonb not null default '[]'::jsonb;
+alter table public.travels drop constraint if exists travels_missions_check;
+alter table public.travels add constraint travels_missions_check
+  check (jsonb_typeof(missions) = 'array' and jsonb_array_length(missions) <= 5 and octet_length(missions::text) <= 4000);
+
 -- ---------- Realtime: บอร์ดรีวิวอัปเดตสด ----------
 do $$ begin
   if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'reviews') then

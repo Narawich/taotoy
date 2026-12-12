@@ -4428,3 +4428,318 @@ body[data-mode='thai'] .primary {
   font-size: 14px;
   margin-bottom: 10px;
 }
+
+/* ===================== v4.2 ภารกิจจากเต๋า + พาสปอร์ตประเทศไทย ===================== */
+.thact {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border: 1.5px solid #f3c97a;
+  background: #fff7e0;
+  color: #1f2528;
+  border-radius: 14px;
+  text-align: left;
+}
+.tai {
+  background: #1f2528;
+  color: #ffd84a;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.tat {
+  flex: 1;
+}
+.tat b {
+  display: block;
+  font-size: 15px;
+}
+.tat small {
+  font-size: 12px;
+  color: #6b6352;
+}
+.mslist {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mslist li,
+.edmi,
+.tvmi {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 15px;
+}
+.mslist small,
+.edmi small {
+  display: block;
+  font-size: 12px;
+  color: var(--mute);
+}
+.mck {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 2px solid var(--line);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.ok > .mck {
+  background: #0b5559;
+  border-color: #0b5559;
+  color: #fff;
+}
+.msbar {
+  display: flex;
+  gap: 10px;
+}
+.msbar button {
+  flex: 1;
+  min-height: 50px;
+}
+.edmis {
+  margin-bottom: 14px;
+  border-color: #f3c97a;
+  background: #fffbef;
+}
+.edmh,
+.tvmh {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.edmh b,
+.tvmh b {
+  font:
+    500 17px Mitr,
+    sans-serif;
+}
+.edmh span,
+.tvmh span {
+  font-weight: 600;
+  color: #b7791f;
+}
+.edmi {
+  background: var(--bg);
+  cursor: pointer;
+}
+.edmi input {
+  width: 22px !important;
+  height: 22px;
+  min-height: 0 !important;
+  margin: 1px 0 0;
+  accent-color: #0b5559;
+  flex-shrink: 0;
+}
+.edmi.auto {
+  cursor: default;
+}
+.tvmis {
+  border: 1.5px solid #f3c97a;
+  background: #fffbef;
+  border-radius: 16px;
+  padding: 12px;
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tvmis.gold {
+  background: linear-gradient(135deg, #fff4c7, #ffe08a);
+}
+.tvmi {
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 14px;
+  padding: 8px 10px;
+}
+.tvgold {
+  display: inline-block;
+  margin-top: 8px;
+  background: #ffd84a;
+  color: #1f2528;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.hubstat > button {
+  text-align: left;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 14px;
+  min-height: 0;
+  color: inherit;
+}
+.hubstat em {
+  display: block;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0b5559;
+  margin-top: 2px;
+}
+.tpk {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.tpk > div {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 8px 10px;
+}
+.tpk b {
+  display: block;
+  font:
+    500 22px Mitr,
+    sans-serif;
+}
+.tpk b small {
+  font-size: 14px;
+  color: var(--mute);
+}
+.tpk span {
+  font-size: 12px;
+  color: var(--mute);
+}
+.tpmap {
+  margin: 12px auto 4px;
+  max-width: 320px;
+}
+.tpmap svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.tpmap path {
+  fill: light-dark(#ece9e1, #2b2f34);
+  stroke: light-dark(#fff, #121417);
+  stroke-width: 0.8;
+  cursor: pointer;
+}
+.tpmap path.v {
+  fill: #0b5559;
+}
+.tpmap path.g {
+  fill: #f2b705;
+}
+.tpmap path.sel {
+  stroke: #e8603f;
+  stroke-width: 2.4;
+}
+.tplg {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.tplg i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: light-dark(#ece9e1, #2b2f34);
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+.tplg i.v {
+  background: #0b5559;
+}
+.tplg i.g {
+  background: #f2b705;
+}
+.tpsel {
+  margin: 12px 0 4px;
+  font-size: 15px;
+}
+.tpsel:empty {
+  display: none;
+}
+.tpgold {
+  background: #ffd84a;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.tptr {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: var(--bg);
+}
+.tptr span {
+  display: block;
+  font-weight: 600;
+}
+.tptr small {
+  font-size: 12px;
+  color: var(--mute);
+}
+.tpreg {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tpr {
+  display: grid;
+  grid-template-columns: 92px 1fr 44px;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.tpr i {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--card);
+  overflow: hidden;
+}
+.tpr i b {
+  display: block;
+  height: 100%;
+  background: #0b5559;
+  border-radius: 5px;
+}
+.tpr span:last-child {
+  text-align: right;
+  color: var(--mute);
+}
+#edForm label.edmi {
+  flex-direction: row;
+  align-items: flex-start;
+  color: var(--ink);
+  font-size: 15px;
+}
+.mnum {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #1f2528;
+  color: #ffd84a;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 600;
+}

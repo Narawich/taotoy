@@ -75,6 +75,9 @@ src/
   thai/exif.js           อ่านวันที่ถ่าย/พิกัดจากรูป JPEG
   thai/geo.js            ค้นหาสถานที่ / หาชื่อจากพิกัด (MapTiler Geocoding)
   thai/mod.js            รายงานทริป + รายการให้แอดมินซ่อน
+  thai/mission.js        ภารกิจจากเต๋า (สุ่ม 3 ข้อ/จังหวัด, เช็กอัตโนมัติจากทริป)
+  thai/misui.js          หน้าภารกิจหลังทอยเต๋า + แถบภารกิจที่รับไว้
+  thai/passport.js       พาสปอร์ตประเทศไทย (แผนที่ระบายสีจังหวัดที่ไปแล้ว)
 supabase/setup.sql       ตาราง, RLS, Storage, ทริกเกอร์ (รันซ้ำได้)
 supabase/functions/      Edge Function ตรวจรีวิว
 tests/                   เทสต์ Playwright + Supabase จำลอง

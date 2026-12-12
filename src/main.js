@@ -25,7 +25,9 @@ import { init as init21 } from './boot.js';
 import { init as init22 } from './thai/map.js';
 import { init as init23 } from './thai/feed.js';
 import { init as init24 } from './thai/editor.js';
-import { init as init25 } from './hub.js';
+import { init as init25 } from './thai/misui.js';
+import { init as init26 } from './thai/passport.js';
+import { init as init27 } from './hub.js';
 
 init0(); // data
 init1(); // store
@@ -52,4 +54,6 @@ init21(); // boot
 init22(); // thai/map
 init23(); // thai/feed
 init24(); // thai/editor
-init25(); // hub (เลือกหน้าแรกตาม URL)
+init25(); // thai/misui
+init26(); // thai/passport
+init27(); // hub (เลือกหน้าแรกตาม URL)

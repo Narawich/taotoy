@@ -65,6 +65,11 @@ export function init() {
       stay_cost: t.costStay == null || t.costStay === '' ? null : Math.round(+t.costStay) || 0,
       people: Math.max(1, Math.min(50, +t.ppl || 1)),
       status: t.status === 'draft' ? 'draft' : 'public',
+      missions: (t.missions || []).slice(0, 5).map((m) => ({
+        k: String(m.k || '').slice(0, 20),
+        t: String(m.t || '').slice(0, 120),
+        done: !!m.done,
+      })),
     });
     const tvFrom = (x) => ({
       id: x.id,
@@ -80,6 +85,7 @@ export function init() {
       costStay: x.stay_cost,
       ppl: x.people || 1,
       status: x.status || 'public',
+      missions: Array.isArray(x.missions) ? x.missions : [],
       ts: Date.parse(x.created_at) || Date.now(),
     });
     const fromRow = (x) => ({

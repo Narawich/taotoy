@@ -25,6 +25,7 @@ import { openTravelClip } from './clip.js';
 import { go, hubDirty } from '../hub.js';
 import { loadCounts } from './map.js';
 import { TCAT } from './mod.js';
+import { allDone } from './mission.js';
 import { signInHere } from '../hub.js';
 
 const PV = { id: null, list: [], fil: 'all', mine: false };
@@ -60,7 +61,7 @@ function card(t) {
     : '';
   return `<button type="button" class="tvc" data-tv="${esc(t.id)}">
     <span class="tvh"><span class="tvav">${esc(initial(t.by))}</span><span class="tvn"><b>${esc(PV.mine ? pName(t.to) : who(t.by))}</b><small>${esc(durTxt(t))} · ${esc(TR[t.tr] ? TR[t.tr].t : '')}จาก${esc(pShort(t.from))}</small></span>${t.status === 'draft' ? '<span class="tvchip dr">ร่าง</span>' : `<span class="tvchip">${trIcon(t.tr)}${esc(TR[t.tr] ? TR[t.tr].t : '')}</span>`}</span>
-    <span class="tvt">${esc(t.title)}</span>${grid}
+    <span class="tvt">${esc(t.title)}</span>${grid}${allDone(t.missions) ? '<span class="tvgold">ทำภารกิจจากเต๋าครบ</span>' : ''}
     <span class="tvm"><span>${(t.stops || []).length} ที่</span>${tot ? `<span>${baht(tot)}/คน</span>` : ''}<span>${esc(monthTxt(t.d0))}</span></span></button>`;
 }
 
@@ -173,6 +174,7 @@ function renderTv(t) {
     `${t.status === 'draft' ? '<div class="tvdraft">ร่าง · ยังไม่มีคนอื่นเห็น</div>' : ''}${t.status === 'hidden' ? '<div class="tvhid">ทริปนี้ถูกซ่อนอยู่ (มีคนรายงาน) คนอื่นจะไม่เห็น</div>' : ''}
     <div class="small tvpv">${esc(pName(t.to))}</div><h2 class="tvtt">${esc(t.title)}</h2>
     <div class="tvk"><div><b>${esc(durTxt(t))}</b><span>ระยะเวลา</span></div><div><b>${esc(TR[t.tr] ? TR[t.tr].t : '')}</b><span>เดินทาง</span></div><div><b>${tot ? baht(tot) : '–'}</b><span>ต่อคน</span></div><div><b>${st.length} ที่</b><span>ที่เที่ยว</span></div></div>
+    ${(t.missions || []).length ? `<div class="tvmis${allDone(t.missions) ? ' gold' : ''}"><div class="tvmh"><b>ภารกิจจากเต๋า</b><span>${allDone(t.missions) ? 'ทำครบแล้ว!' : `${t.missions.filter((m) => m.done).length}/${t.missions.length}`}</span></div>${t.missions.map((m) => `<div class="tvmi${m.done ? ' ok' : ''}"><span class="mck">${m.done ? '✓' : ''}</span>${esc(m.t)}</div>`).join('')}</div>` : ''}
     <button type="button" class="tvclip" id="tvClip"><span>${trIcon(t.tr)}${esc(pShort(t.from))} → ${esc(pShort(t.to))}</span><b>▶ ดูคลิปทริป</b></button>
     ${tl || '<div class="pvempty">ทริปนี้ยังไม่มีที่เที่ยว</div>'}
     ${tot ? `<div class="tvcost"><h4>หมดไปเท่าไหร่ (ต่อคน)</h4><div class="tvcg">${row('ค่าเดินทางไป-กลับ', c.tr)}${row('ที่พัก', c.stay)}${row('กิน', c.eat)}${row('เที่ยว', c.see)}<span class="tot">รวม</span><b class="tot">${baht(tot)}</b></div></div>` : ''}

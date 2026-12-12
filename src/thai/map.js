@@ -8,6 +8,7 @@ import { BKK, PBY, PROV, REG, pShort } from './data.js';
 import { openMine, openProv, openTv } from './feed.js';
 import { openEditor } from './editor.js';
 import { go } from '../hub.js';
+import { offerMissions, setReroll } from './misui.js';
 
 export const TH = { map: null, LF: null, lay: null, hi: null, counts: {}, sel: null, geo: null, ready: false };
 
@@ -132,6 +133,7 @@ export async function provAt(lat, lng) {
   }
   return null;
 }
+export { loadGeo };
 async function outline(id) {
   if (!TH.map) return;
   if (TH.hi) {
@@ -211,6 +213,7 @@ async function roll() {
   b.disabled = false;
   rolling = false;
   select(id, true);
+  setTimeout(() => offerMissions(id), 650);
 }
 
 export function openTvById(id) {
@@ -225,6 +228,7 @@ export function init() {
   $('thProvList').innerHTML = PROV.map((p) => `<option value="${esc(p.th)}"></option>`).join('');
   $('thBack').addEventListener('click', () => go(''));
   $('thRand').addEventListener('click', roll);
+  setReroll(roll);
   $('thNew').addEventListener('click', () => openEditor({ to: TH.sel }));
   $('thMine').addEventListener('click', () => openMine());
   const q = $('thQ');

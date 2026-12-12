@@ -28,6 +28,8 @@ import { loadCounts } from './map.js';
 import { go, hubDirty, signInHere } from '../hub.js';
 import { openTravelClip } from './clip.js';
 import { readExif } from './exif.js';
+import { allDone, evalMissions, getActive, isAuto, setActive } from './mission.js';
+import { drawActive } from './misui.js';
 import { canGeo, reverseName, searchPlaces } from './geo.js';
 
 const DRAFT = 'taotoy.tvdraft';
@@ -71,8 +73,10 @@ export function openEditor(src = {}) {
   if ($('edLogin')) $('edLogin').hidden = true;
   $('edForm').hidden = false;
   let t;
-  if (src.id) t = JSON.parse(JSON.stringify(src));
-  else {
+  if (src.id) {
+    t = JSON.parse(JSON.stringify(src));
+    t._misFixed = (t.missions || []).length > 0;
+  } else {
     let d = null;
     try {
       d = JSON.parse(localStorage.getItem(DRAFT) || 'null');
@@ -139,6 +143,37 @@ function drawDur() {
 }
 function drawTot() {
   $('edTot').textContent = baht(costTotal(ED.t));
+  drawMis();
+}
+/* ภารกิจจากเต๋า: ติดมากับทริปเมื่อปลายทางตรงกับภารกิจที่รับไว้ (หรือทริปที่มีภารกิจอยู่แล้ว) */
+function drawMis() {
+  const t = ED.t,
+    el = $('edMis');
+  if (!t._misFixed) {
+    const a = getActive();
+    if (a && a.prov === t.to) {
+      if (t._misProv !== a.prov) {
+        t.missions = a.items.map((m) => ({ ...m, done: false }));
+        t._misProv = a.prov;
+      }
+    } else {
+      t.missions = [];
+      t._misProv = null;
+    }
+  }
+  const ms = evalMissions(t.missions, t);
+  el.hidden = !ms.length;
+  if (!ms.length) return;
+  const n = ms.filter((m) => m.done).length;
+  el.innerHTML =
+    `<div class="edmh"><b>ภารกิจจากเต๋า</b><span>${n}/${ms.length}</span></div>` +
+    ms
+      .map((m, k) =>
+        isAuto(m)
+          ? `<div class="edmi auto${m.done ? ' ok' : ''}"><span class="mck">${m.done ? '✓' : ''}</span><span>${esc(m.t)}<small>${m.done ? 'ผ่านแล้ว (แอปเช็กจากทริปนี้)' : 'แอปเช็กให้จากทริปนี้'}</small></span></div>`
+          : `<label class="edmi${m.done ? ' ok' : ''}"><input type="checkbox" data-mi="${k}"${m.done ? ' checked' : ''}><span>${esc(m.t)}</span></label>`
+      )
+      .join('');
 }
 function stopHtml(p, i, n) {
   const days = Math.min(60, dayCount(ED.t.d0, ED.t.d1).days),
@@ -178,6 +213,7 @@ function drawStops() {
   const st = ED.t.stops;
   $('edStops').innerHTML = st.map((p, i) => stopHtml(p, i, st.length)).join('');
   $('edAdd').hidden = st.length >= 30;
+  drawMis();
 }
 
 async function addPhotos(i, files) {
@@ -317,6 +353,7 @@ async function save(post) {
   $('edPost').disabled = $('edDraft').disabled = true;
   const out = {
     ...t,
+    missions: evalMissions(t.missions, t),
     id: t.id || newTvId(),
     title: t.title.trim(),
     status: post ? 'public' : 'draft',
@@ -343,8 +380,13 @@ async function save(post) {
   hubDirty();
   out.by = out.by || ME.id;
   out.ts = out.ts || Date.now();
+  const act = getActive();
+  if (post && act && act.prov === out.to && (out.missions || []).length) {
+    setActive(null);
+    drawActive();
+  }
   if (post) {
-    toast('โพสต์ทริปแล้ว กำลังเตรียมคลิปทริป');
+    toast(allDone(out.missions) ? 'ภารกิจจากเต๋าสำเร็จ! ได้ตราทองในพาสปอร์ต' : 'โพสต์ทริปแล้ว กำลังเตรียมคลิปทริป');
     go('#tv/' + out.id);
     await openTv(out);
     openTravelClip(out);
@@ -357,6 +399,7 @@ export function init() {
     if (!b) return;
     ED.t.tr = b.dataset.tr;
     drawTr();
+    drawMis();
     saveDraftLocal();
   });
   const top = (id, k, after) =>
@@ -366,7 +409,14 @@ export function init() {
       saveDraftLocal();
     });
   top('edFrom', 'from');
-  top('edTo', 'to');
+  top('edTo', 'to', drawMis);
+  $('edMis').addEventListener('change', (e) => {
+    const c = e.target.closest('[data-mi]');
+    if (!c) return;
+    ED.t.missions[+c.dataset.mi].done = c.checked;
+    drawMis();
+    saveDraftLocal();
+  });
   top('edTitleIn', 'title');
   top('edD0', 'd0', () => {
     ED.t._dAuto = false;
@@ -391,6 +441,7 @@ export function init() {
     if (el.dataset.k === 'day') p._dayManual = true;
     if (el.dataset.k === 'cost') drawTot();
     if (el.dataset.k === 'title') sugFor(box, +box.dataset.i);
+    drawMis();
     saveDraftLocal();
   });
   S.addEventListener('focusout', (e) => {
