@@ -3581,16 +3581,6 @@ body[data-mode='thai'] .primary {
   font-weight: 600;
   color: #0b5559;
 }
-.throll {
-  font:
-    500 20px Mitr,
-    sans-serif;
-}
-.throll small {
-  font: 400 13px 'IBM Plex Sans Thai';
-  color: var(--mute);
-  margin-right: 6px;
-}
 .thbtns {
   display: flex;
   gap: 10px;
@@ -3607,14 +3597,6 @@ body[data-mode='thai'] .primary {
 }
 .thbtns .primary {
   flex: 1.2;
-}
-#thRand.rolling svg {
-  animation: thspin 0.5s linear infinite;
-}
-@keyframes thspin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 .thmk {
   background: none;
@@ -3673,7 +3655,7 @@ body[data-mode='thai'] .primary {
   display: none;
 }
 .thai .leaflet-bottom.leaflet-right {
-  bottom: 150px;
+  bottom: calc(var(--thsh, 260px) + 2px);
 }
 
 /* ฟีดจังหวัด / ทริป */
@@ -4282,4 +4264,74 @@ body[data-mode='thai'] .primary {
 }
 .hublogo img {
   mix-blend-mode: multiply;
+}
+
+/* ทอยเต๋าสุ่มจังหวัด (ธีมเดียวกับถาดทอยของโหมดสถานี) */
+.thtray {
+  margin-top: 10px;
+  min-height: 84px;
+  box-shadow:
+    inset 0 3px 10px rgba(0, 0, 0, 0.55),
+    0 4px 0 #0b5559;
+}
+.thtray:active {
+  box-shadow:
+    inset 0 3px 10px rgba(0, 0, 0, 0.55),
+    0 2px 0 #0b5559;
+}
+.pdie {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  background: #fff;
+  color: #141414;
+  box-shadow:
+    inset 0 -5px 0 #d9d9d4,
+    0 3px 8px rgba(0, 0, 0, 0.25);
+  display: grid;
+  place-items: center;
+  padding: 4px 4px 8px;
+  text-align: center;
+  font:
+    600 12.5px/1.15 'IBM Plex Sans Thai',
+    sans-serif;
+  overflow: hidden;
+  word-break: break-word;
+}
+.pdie.roll {
+  animation: shake 0.12s linear infinite;
+}
+.pdie.land {
+  animation: pland 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+  color: #e8603f;
+}
+@keyframes pland {
+  0% {
+    transform: scale(1.25) rotate(-8deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.thtray .tt b {
+  font-size: 19px;
+}
+.thscope {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  padding: 0 4px 0 10px;
+}
+.thscope select {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  min-height: 46px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
 }

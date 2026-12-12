@@ -1,6 +1,6 @@
 /* เที่ยวประเทศไทย: แผนที่ทั้งประเทศ (MapTiler) + หมุดจำนวนทริปต่อจังหวัด */
 import { Store } from '@store';
-import { $, esc } from '../core.js';
+import { $, S, beep, esc } from '../core.js';
 import { loadLeaflet } from '../area/map.js';
 import { MAPTILER_KEY } from '../clip/map.js';
 import { hideSheet, open } from '../ui/sheets.js';
@@ -44,7 +44,7 @@ export async function thaiShown() {
         [5.6, 97.4],
         [20.4, 105.6],
       ],
-      { paddingBottomRight: [0, 140] }
+      { paddingTopLeft: [0, 60], paddingBottomRight: [0, 280] }
     );
     (MAPTILER_KEY
       ? LF.tileLayer(`https://api.maptiler.com/maps/streets-v2/256/{z}/{x}/{y}{r}.png?key=${MAPTILER_KEY}`, {
@@ -70,6 +70,10 @@ export async function thaiShown() {
     TH.map.on('zoomend', zc);
     zc();
     TH.ready = true;
+    // ให้ลิขสิทธิ์แผนที่ลอยอยู่เหนือแผ่นด้านล่างเสมอ
+    new ResizeObserver(() => $('thai').style.setProperty('--thsh', $('thSheet').offsetHeight + 'px')).observe(
+      $('thSheet')
+    );
   }
   setTimeout(() => TH.map && TH.map.invalidateSize(), 60);
   loadCounts();
@@ -162,20 +166,43 @@ export function select(id, fly) {
   }
 }
 
-/* สุ่มจังหวัด: ลูกเต๋าหมุนเล็กน้อยแล้วพาไปจังหวัดนั้น */
+/* ทอยเต๋าสุ่มจังหวัด: หน้าลูกเต๋าเป็นชื่อจังหวัด หมุนเร็วแล้วค่อย ๆ ช้าลงจนหยุด แล้วพาไปจังหวัดนั้น */
 let rolling = false;
+const faceTx = (id) => {
+  const n = pShort(id);
+  return n.length > 9 ? n.replace(/^(.{5,8}?)(ธานี|บุรี|ราช|นคร|ศรี|สาคร|สงคราม|ปราการ)/, '$1<br>$2') : n;
+};
+export function pickProv(scope, avoid) {
+  const pool = PROV.filter((p) => (!scope || p.rg === scope) && p.id !== avoid);
+  return (pool.length ? pool : PROV)[Math.floor(Math.random() * (pool.length || PROV.length))].id;
+}
 async function roll() {
   if (rolling) return;
   rolling = true;
-  const b = $('thRand');
-  b.classList.add('rolling');
-  let id = BKK;
-  for (let k = 0; k < 8; k++) {
-    id = PROV[Math.floor(Math.random() * PROV.length)].id;
-    $('thSel').innerHTML = `<div class="throll"><small>กำลังสุ่ม</small> ${esc(PBY[id].th)}</div>`;
-    await new Promise((r) => setTimeout(r, 70 + k * 18));
+  const b = $('thRand'),
+    die = $('thDie'),
+    scope = $('thScope').value;
+  b.disabled = true;
+  die.classList.remove('land');
+  die.classList.add('roll');
+  $('thRollLbl').textContent = 'กำลังทอย...';
+  $('thRes').textContent = scope ? `สุ่มใน${REG[scope]}` : 'สุ่มจากทั้งประเทศ';
+  const id = pickProv(scope, TH.sel);
+  // หน้าลูกเต๋าวิ่งผ่านชื่อจังหวัดอื่น ๆ ก่อน (เร็ว → ช้า)
+  const N = 14;
+  for (let k = 0; k < N; k++) {
+    const show = k === N - 1 ? id : pickProv(scope, id);
+    $('thDieTx').innerHTML = faceTx(show);
+    if (S.snd) beep(420 + k * 30, 0.03, 0.05);
+    await new Promise((r) => setTimeout(r, 45 + k * k * 1.6));
   }
-  b.classList.remove('rolling');
+  die.classList.remove('roll');
+  die.classList.add('land');
+  if (S.snd) beep(880, 0.12, 0.08);
+  const p = PBY[id];
+  $('thRollLbl').textContent = 'ทอยอีกครั้ง';
+  $('thRes').innerHTML = `ได้ <em>${esc(p.th)}</em> · ${esc(REG[p.rg] || '')}`;
+  b.disabled = false;
   rolling = false;
   select(id, true);
 }

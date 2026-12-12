@@ -88,7 +88,8 @@
   <div class="thmsg" id="thMsg" hidden></div>
   <div class="thsheet" id="thSheet">
     <div class="thsel" id="thSel"><span class="small">แตะหมุดหรือจังหวัดบนแผนที่ เพื่อดูทริปของคนที่ไปมาแล้ว</span></div>
-    <div class="thbtns"><button type="button" id="thRand"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8.5 8.5h.01M15.5 15.5h.01M12 12h.01" stroke-width="3"/></svg>สุ่มจังหวัด</button><button type="button" class="primary" id="thNew"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>บันทึกทริปของฉัน</button></div>
+    <button type="button" class="tray thtray" id="thRand" aria-label="ทอยเต๋าสุ่มจังหวัด"><span class="pdie" id="thDie"><span id="thDieTx">ทอย<br>จังหวัด</span></span><span class="tt"><b id="thRollLbl">แตะเพื่อทอยจังหวัด</b><span class="res" id="thRes">เต๋าจะสุ่มจังหวัดให้ แล้วพาไปดูทริปของคนที่ไปมา</span></span></button>
+    <div class="thbtns"><label class="thscope"><select id="thScope" aria-label="ทอยจากภาคไหน"><option value="">ทอยทั้งประเทศ</option><option value="n">ทอยภาคเหนือ</option><option value="ne">ทอยภาคอีสาน</option><option value="c">ทอยภาคกลาง</option><option value="e">ทอยภาคตะวันออก</option><option value="w">ทอยภาคตะวันตก</option><option value="s">ทอยภาคใต้</option></select></label><button type="button" class="primary" id="thNew"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>บันทึกทริปของฉัน</button></div>
   </div>
 </section>
 

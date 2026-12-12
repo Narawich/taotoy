@@ -1,6 +1,6 @@
 // v4.0: หน้ารวมเมนู + เที่ยวประเทศไทย
 import { test, expect } from '@playwright/test';
-import { boot, db, noErrors } from '../helpers.js';
+import { boot, db, noErrors, roll } from '../helpers.js';
 
 const TV = (id, to, extra = {}) => ({
   id,
@@ -210,13 +210,40 @@ test('ใช้ทริปคนอื่นเป็นแผนของฉ�
   await noErrors(page);
 });
 
-test('สุ่มจังหวัด แล้วค้นหาจังหวัดด้วยชื่อ', async ({ page }) => {
+test('ทอยเต๋าสุ่มจังหวัด (เลือกภาคได้) แล้วค้นหาจังหวัดด้วยชื่อ', async ({ page }) => {
   await boot(page, { path: '/#thai', seed: SEED });
+  // ทอยเต๋าเฉพาะภาคใต้: หน้าลูกเต๋า = จังหวัดที่ได้ และเป็นจังหวัดภาคใต้
+  await page.selectOption('#thScope', 's');
   await page.click('#thRand');
   await expect(page.locator('#thOpen')).toBeVisible({ timeout: 5000 });
+  await expect(page.locator('#thRes')).toContainText('ภาคใต้');
+  await expect(page.locator('#thSel')).toContainText('ภาคใต้');
+  const got = (await page.locator('#thRes em').textContent()).trim();
+  const face = (await page.locator('#thDieTx').textContent()).trim();
+  expect(got.replace('กรุงเทพมหานคร', 'กรุงเทพฯ')).toBe(face);
+  await expect(page.locator('#thDie')).toHaveClass(/land/);
   await page.fill('#thQ', 'ภูเก็ต');
   await page.press('#thQ', 'Enter');
   await expect(page.locator('#thSel')).toContainText('ภูเก็ต');
   await expect(page.locator('#thSel')).toContainText('1 ทริป');
+  await noErrors(page);
+});
+
+test('เข้าโหมดสถานีจากหน้ารวมเมนู → ทอยเต๋า เดิน ได้ภารกิจ · กลับบ้านแล้วเข้าใหม่/รีโหลด ตำแหน่งยังอยู่', async ({ page }) => {
+  await boot(page, { path: '/' });
+  await page.click('#modeStation');
+  await expect(page.locator('#rollBtn')).toBeVisible();
+  await roll(page);
+  const after = await page.locator('#arName').textContent();
+  await expect(page.locator('#msText')).not.toBeEmpty();
+  // ตาทอยเล่น ๆ ยังไม่ขึ้นฐานข้อมูลจนกว่าจะรีวิว (กติกาเดิม)
+  expect((await db(page, 'trips')).length).toBe(0);
+  await page.click('#homeBtn');
+  await expect(page.locator('#hub')).toBeVisible();
+  await page.click('#modeStation');
+  await expect(page.locator('#arName')).toHaveText(after);
+  await page.reload();
+  await expect(page.locator('#rollBtn')).toBeVisible();
+  await expect(page.locator('#arName')).toHaveText(after);
   await noErrors(page);
 });
