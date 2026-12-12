@@ -164,6 +164,36 @@ export function init() {
         const a = await assets.upload(blob);
         return a.url || '/_blob/' + a.id;
       },
+      /* เที่ยวประเทศไทย (โหมด claude.ai: เก็บในเครื่องนี้) */
+      _tv() {
+        try {
+          return JSON.parse(localStorage.getItem('taotoy.travels') || '[]');
+        } catch (e) {
+          return [];
+        }
+      },
+      async travelCounts() {
+        const o = {};
+        A._tv().forEach((t) => (o[t.to] = (o[t.to] || 0) + 1));
+        return o;
+      },
+      async listTravels(prov) {
+        return A._tv().filter((t) => t.to === prov);
+      },
+      async myTravels() {
+        return A._tv();
+      },
+      async getTravel(id) {
+        return A._tv().find((t) => t.id === id) || null;
+      },
+      async saveTravel(t) {
+        const l = A._tv().filter((x) => x.id !== t.id);
+        l.unshift({ ...t, by: meId, ts: t.ts || Date.now() });
+        localStorage.setItem('taotoy.travels', JSON.stringify(l.slice(0, 200)));
+      },
+      async deleteTravel(id) {
+        localStorage.setItem('taotoy.travels', JSON.stringify(A._tv().filter((x) => x.id !== id)));
+      },
       async uploadVideo(blob) {
         if (!assets) return null;
         const a = await assets.upload(blob);

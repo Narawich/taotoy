@@ -15,7 +15,7 @@ const CORS = { 'Access-Control-Allow-Origin': '*' };
 export const ME = { id: 'u1', name: 'ต้น ใจดี' };
 
 /** เปิดแอป · user=null คือยังไม่ล็อกอิน · seed = ข้อมูลตั้งต้นในฐานข้อมูลจำลอง */
-export async function boot(page, { user = ME, admin = false, seed = {}, local = null } = {}) {
+export async function boot(page, { user = ME, admin = false, seed = {}, local = null, path = '/#station' } = {}) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.errors = errors;
@@ -76,8 +76,9 @@ export async function boot(page, { user = ME, admin = false, seed = {}, local = 
       headers: CORS,
     });
   });
-  await page.goto('/');
-  await expect(page.locator('#rollBtn')).toBeVisible();
+  await page.goto(path);
+  if (path.includes('#station')) await expect(page.locator('#rollBtn')).toBeVisible();
+  else await expect(page.locator(path.includes('#thai') || path.includes('#tv/') ? '#thai' : '#hub')).toBeVisible();
   await page.waitForTimeout(600);
   return page;
 }

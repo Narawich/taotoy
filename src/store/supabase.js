@@ -40,6 +40,48 @@ export function init() {
       ...(r.video && /^https:\/\//.test(r.video) ? { video: r.video } : {}),
       created_at: iso(r.ts),
     });
+    /* ทริปเที่ยว: ที่เที่ยวแต่ละจุดเก็บเป็น jsonb (ตัดค่าที่ไม่ปลอดภัยออกก่อนส่ง) */
+    const tvStop = (p) => ({
+      title: String(p.title || '').slice(0, 80),
+      kind: ['see', 'eat', 'stay'].includes(p.kind) ? p.kind : 'see',
+      day: Math.max(1, Math.min(60, +p.day || 1)),
+      note: String(p.note || '').slice(0, 500),
+      cost: p.cost == null || p.cost === '' ? null : Math.max(0, Math.min(1e6, Math.round(+p.cost) || 0)),
+      dur: String(p.dur || '').slice(0, 20),
+      lat: typeof p.lat === 'number' ? +p.lat.toFixed(6) : null,
+      lng: typeof p.lng === 'number' ? +p.lng.toFixed(6) : null,
+      photos: (p.photos || []).filter((u) => /^https:\/\//.test(u)).slice(0, 4),
+    });
+    const tvRow = (t) => ({
+      id: t.id,
+      from_prov: t.from,
+      to_prov: t.to,
+      transport: t.tr,
+      start_date: t.d0,
+      end_date: t.d1,
+      title: String(t.title || '').slice(0, 80),
+      stops: (t.stops || []).slice(0, 30).map(tvStop),
+      travel_cost: t.costTr == null || t.costTr === '' ? null : Math.round(+t.costTr) || 0,
+      stay_cost: t.costStay == null || t.costStay === '' ? null : Math.round(+t.costStay) || 0,
+      people: Math.max(1, Math.min(50, +t.ppl || 1)),
+      status: t.status === 'draft' ? 'draft' : 'public',
+    });
+    const tvFrom = (x) => ({
+      id: x.id,
+      by: x.user_id,
+      from: x.from_prov,
+      to: x.to_prov,
+      tr: x.transport,
+      d0: String(x.start_date || '').slice(0, 10),
+      d1: String(x.end_date || '').slice(0, 10),
+      title: x.title || '',
+      stops: Array.isArray(x.stops) ? x.stops : [],
+      costTr: x.travel_cost,
+      costStay: x.stay_cost,
+      ppl: x.people || 1,
+      status: x.status || 'public',
+      ts: Date.parse(x.created_at) || Date.now(),
+    });
     const fromRow = (x) => ({
       id: x.id,
       by: x.user_id,
@@ -318,6 +360,54 @@ export function init() {
         const { error } = await sb.from('trips').delete().eq('id', id);
         if (error) throw fail(error);
         await loadTrips();
+      },
+      /* ---------- v4.0 เที่ยวประเทศไทย ---------- */
+      async travelCounts() {
+        if (!sb) return {};
+        const { data, error } = await sb.from('travel_counts').select('to_prov,n');
+        if (error) throw fail(error);
+        const o = {};
+        (data || []).forEach((x) => (o[x.to_prov] = +x.n || 0));
+        return o;
+      },
+      async listTravels(prov) {
+        if (!sb) return [];
+        const { data, error } = await sb
+          .from('travels')
+          .select('*')
+          .eq('to_prov', prov)
+          .eq('status', 'public')
+          .order('created_at', { ascending: false })
+          .range(0, 49);
+        if (error) throw fail(error);
+        return (data || []).map(tvFrom);
+      },
+      async myTravels() {
+        if (!sb || !me) return [];
+        const { data, error } = await sb
+          .from('travels')
+          .select('*')
+          .eq('user_id', me.id)
+          .order('created_at', { ascending: false })
+          .range(0, 99);
+        if (error) throw fail(error);
+        return (data || []).map(tvFrom);
+      },
+      async getTravel(id) {
+        if (!sb) return null;
+        const { data, error } = await sb.from('travels').select('*').eq('id', id).maybeSingle();
+        if (error) throw fail(error);
+        return data ? tvFrom(data) : null;
+      },
+      async saveTravel(t) {
+        need();
+        const { error } = await sb.from('travels').upsert(tvRow(t));
+        if (error) throw fail(error);
+      },
+      async deleteTravel(id) {
+        need();
+        const { error } = await sb.from('travels').delete().eq('id', id);
+        if (error) throw fail(error);
       },
       async uploadVideo(blob) {
         need();

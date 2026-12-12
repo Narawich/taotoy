@@ -33,6 +33,7 @@ import { drawGroupUI, followLeader, onGroupsLoaded, openTrip } from './trip.js';
 import { STA_DB, arRender, areaOpen, set_STA_DB } from './area/map.js';
 import { drawAdmin, reportsList, set_reportsList } from './admin.js';
 import { resumeWrite } from './auth.js';
+import { hubOnMe } from './hub.js';
 
 export let netRO;
 
@@ -66,6 +67,7 @@ export function init() {
         resumeWrite();
         if (ME.id) nameCache[ME.id] = ME.name;
         renderAcct();
+        hubOnMe();
         drawGroupUI();
         if (S.joinCode && !ME.id && Store.canSignIn && !open.includes('shTrip')) openTrip();
         renderWall();

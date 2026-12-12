@@ -907,6 +907,8 @@ export async function buildMapSeg(trip, revs, opt) {
   return { dur, draw, cues, prep, aud, name: `ep${ep}-map-${to.t.replace(/[^\p{L}\p{N}]+/gu, '-')}` };
 }
 export async function buildStory(sel) {
+  // คลิปแบบอื่น (เช่น คลิปทริปเที่ยวประเทศไทย) ส่งตัวสร้างมาเอง ใช้ตัวเล่น/อัด/แชร์ร่วมกัน
+  if (sel.build) return sel.build();
   const n = sel.items.length,
     segs = [];
   mapFail = false;
@@ -959,9 +961,10 @@ export async function buildStory(sel) {
   return { dur: off, draw, cues, prep, aud, name: `thoytao-${isoDay(d)}-${n}st` };
 }
 export async function openStory(sel) {
-  if (!sel || !sel.items || !sel.items.length) return;
+  if (!sel || (!sel.build && (!sel.items || !sel.items.length))) return;
   curSel = sel;
   drawSty();
+  $('stSty').hidden = !!sel.build;
   set_recBlob(null);
   $('stSave').hidden = true;
   $('stShare').hidden = true;

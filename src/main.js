@@ -22,6 +22,10 @@ import { init as init18 } from './shop.js';
 import { init as init19 } from './admin.js';
 import { init as init20 } from './auth.js';
 import { init as init21 } from './boot.js';
+import { init as init22 } from './thai/map.js';
+import { init as init23 } from './thai/feed.js';
+import { init as init24 } from './thai/editor.js';
+import { init as init25 } from './hub.js';
 
 init0(); // data
 init1(); // store
@@ -45,3 +49,7 @@ init18(); // shop
 init19(); // admin
 init20(); // auth
 init21(); // boot
+init22(); // thai/map
+init23(); // thai/feed
+init24(); // thai/editor
+init25(); // hub (เลือกหน้าแรกตาม URL)

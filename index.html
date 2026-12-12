@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ทอยเต๋า ตะลุยกินรอบสถานี</title>
+<title>เต๋าทอย · ทอยเต๋า ตะลุยกิน เที่ยวทั่วไทย</title>
 <meta name="description" content="เกมชาเลนจ์ทอยเต๋าตะลุยกินรอบสถานี BTS · MRT สุ่มสถานี รีวิวร้าน ชวนเพื่อนเข้าทริป แล้วทำคลิปลง TikTok · IG">
 <meta name="theme-color" content="#ffd84a">
 <link rel="icon" type="image/png" href="brand/favicon.png">
@@ -30,6 +30,7 @@
 <div class="net" id="net"><div class="canvas" id="canvas"></div></div>
 
 <div class="topbar">
+  <button class="fab" id="homeBtn" aria-label="หน้ารวมเมนู"><svg class="i" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
   <button class="linebtn" id="lineBtn" aria-label="เลือกสาย"><i id="lineSys">BTS</i><div style="flex:1"><b id="lineName">BTS สายสุขุมวิท</b><span id="lineEnds"></span></div><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
   <button class="fab dk" id="randLine" aria-label="สุ่มสาย"><svg class="i" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
   <button class="fab" id="tripBtn" aria-label="ทริปกับเพื่อน"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg><span class="fbadge" id="tripBadge" hidden></span></button>
@@ -60,6 +61,36 @@
   <button data-t="admin" id="admTab" hidden><span class="badge red" id="setBadge" hidden></span><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>แอดมิน</button>
   <button data-t="set"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>ตั้งค่า</button>
 </nav>
+
+<section class="hub" id="hub" aria-label="หน้ารวมเมนู">
+  <div class="hubhd">
+    <div class="hubtop"><div class="hublogo"><img src="brand/die.png" alt="" width="46" height="40"><img src="brand/word.png" alt="เต๋าทอย" height="28"></div></div>
+    <div class="hubme"><button type="button" class="hubav" id="hubAv" aria-label="บัญชีและหน้าตัวละคร"><span id="hubAvIn"></span><i><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></i></button>
+      <div class="hubhi"><h1 id="hubHi">สวัสดี</h1><p id="hubSub">วันนี้ทอยไปไหนดี?</p></div></div>
+    <button type="button" class="gbtn" id="hubSignIn" hidden>เข้าสู่ระบบด้วย Google</button>
+  </div>
+  <div class="hubbody">
+    <a class="mode" href="#station" id="modeStation"><div class="mthumb mrail" aria-hidden="true"><svg viewBox="0 0 358 96" preserveAspectRatio="xMidYMid slice"><path d="M0 70 L358 54 M60 0 L90 96 M230 0 L250 96" stroke="#F3C97A" stroke-width="3"/><path d="M0 30 L358 22 M150 0 L170 96 M300 0 L320 96" stroke="#E9E5DC" stroke-width="2"/><path d="M-10 46 L120 42 L200 50 L370 36" fill="none" stroke="#3FA34D" stroke-width="5" stroke-linecap="round"/><path d="M110 -10 L130 40 L160 70 L190 110" fill="none" stroke="#2A5DB0" stroke-width="5" stroke-linecap="round"/><g fill="#fff" stroke="#1F2528" stroke-width="2"><circle cx="40" cy="45" r="5"/><circle cx="200" cy="50" r="5"/><circle cx="290" cy="41" r="5"/><circle cx="160" cy="70" r="5"/></g><circle cx="126" cy="42" r="7" fill="#fff" stroke="#1F2528" stroke-width="2.5"/></svg><span class="mtag lt">BTS · MRT · ARL</span></div>
+      <div class="mrow"><div><b>ตะลุยกินรอบสถานี</b><span>ทอยเดินตามสายรถไฟ รีวิวร้านรอบสถานี</span></div><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div></a>
+    <a class="mode" href="#thai" id="modeThai"><div class="mthumb mth" aria-hidden="true"><svg viewBox="-20 196 380 102" preserveAspectRatio="xMidYMid slice"><rect x="-50" y="-50" width="600" height="900" fill="#EDEAE2"/><path d="M46 524 L44 528 L45 535 L43 533 L40 537 L38 532 L40 531 L38 530 L39 519 L46 524ZM78 541 L76 540 L73 536 L73 536 L72 537 L72 539 L70 539 L69 534 L71 531 L67 530 L66 527 L66 526 L66 525 L66 525 L62 527 L60 525 L59 526 L58 517 L56 518 L56 514 L53 516 L53 512 L47 513 L45 521 L39 519 L36 505 L38 501 L37 497 L39 492 L41 491 L41 488 L44 490 L43 488 L42 487 L43 487 L43 488 L43 488 L44 488 L43 487 L42 487 L44 487 L44 484 L41 486 L44 483 L42 483 L41 479 L41 478 L41 478 L41 478 L42 479 L42 479 L42 478 L43 479 L43 479 L43 479 L44 479 L44 479 L43 476 L42 477 L46 461 L48 460 L47 459 L49 459 L50 457 L48 457 L50 454 L49 452 L50 451 L52 449 L51 446 L60 427 L59 418 L68 411 L69 406 L71 407 L77 401 L80 392 L84 389 L84 386 L87 384 L87 380 L91 380 L95 372 L92 370 L92 365 L89 364 L91 359 L87 359 L87 353 L84 346 L86 341 L78 335 L74 326 L76 324 L72 320 L73 315 L76 316 L76 313 L75 294 L72 287 L69 285 L66 278 L52 269 L48 260 L38 249 L37 239 L35 237 L36 231 L38 232 L40 228 L44 230 L44 227 L46 225 L50 227 L51 221 L50 213 L52 205 L51 197 L53 198 L56 194 L62 194 L62 190 L65 186 L63 182 L61 182 L55 188 L54 180 L47 169 L50 166 L48 164 L50 164 L48 160 L45 156 L41 155 L38 148 L33 144 L32 142 L20 129 L15 121 L18 117 L12 106 L14 104 L10 102 L8 105 L2 92 L4 92 L6 95 L9 95 L14 92 L19 91 L18 79 L15 76 L21 70 L22 65 L19 62 L22 61 L19 57 L24 52 L22 49 L30 46 L29 39 L35 41 L38 45 L48 43 L51 45 L62 39 L67 42 L71 27 L76 26 L84 28 L90 25 L91 22 L86 14 L95 18 L100 17 L103 12 L106 11 L111 15 L112 21 L115 21 L115 19 L120 14 L128 25 L131 24 L129 35 L124 42 L129 51 L131 53 L134 50 L139 53 L144 47 L160 50 L159 54 L156 54 L155 57 L158 60 L158 68 L162 72 L158 78 L157 85 L159 87 L150 97 L155 101 L154 105 L156 107 L155 113 L149 120 L147 134 L154 138 L160 131 L164 129 L164 127 L167 126 L168 127 L171 125 L171 121 L177 120 L179 113 L184 115 L191 107 L195 107 L199 113 L205 117 L212 118 L212 122 L215 124 L216 121 L222 117 L226 116 L229 117 L235 105 L240 103 L238 101 L240 98 L252 99 L256 101 L261 102 L262 104 L267 102 L279 121 L282 123 L287 130 L296 136 L300 141 L300 151 L297 157 L297 177 L309 189 L310 195 L325 199 L322 203 L324 208 L325 210 L332 211 L333 214 L332 224 L327 227 L331 228 L327 236 L333 242 L330 243 L331 246 L328 249 L330 252 L329 260 L325 265 L315 268 L312 273 L309 272 L308 267 L300 264 L294 265 L290 268 L279 265 L266 269 L256 267 L256 264 L253 266 L250 264 L247 267 L245 266 L230 271 L226 274 L224 282 L219 285 L217 292 L210 296 L213 298 L202 300 L202 312 L205 320 L209 323 L207 324 L209 332 L208 336 L214 339 L219 347 L217 350 L216 357 L224 374 L224 379 L223 374 L219 368 L219 364 L213 358 L214 357 L210 357 L211 363 L206 358 L200 357 L198 352 L195 348 L189 343 L186 343 L179 336 L174 338 L166 339 L165 341 L157 337 L149 337 L147 340 L145 337 L142 338 L142 334 L145 331 L142 327 L145 323 L143 320 L145 315 L144 311 L147 308 L147 304 L119 303 L110 306 L106 311 L112 321 L107 335 L108 351 L107 354 L109 357 L102 366 L100 375 L97 377 L90 392 L90 395 L91 396 L91 397 L91 397 L91 397 L91 397 L89 397 L87 400 L89 410 L86 410 L83 419 L81 419 L78 424 L79 431 L74 432 L75 435 L78 436 L74 441 L75 444 L74 456 L81 471 L77 473 L77 476 L83 479 L88 478 L89 475 L92 476 L95 473 L101 474 L105 486 L106 502 L112 510 L115 511 L115 507 L113 506 L115 507 L117 509 L125 545 L129 556 L139 568 L147 573 L155 573 L158 571 L161 572 L161 570 L157 570 L159 569 L170 574 L181 589 L192 598 L192 602 L185 610 L186 613 L181 618 L178 616 L176 617 L174 613 L171 610 L159 615 L158 620 L153 623 L147 615 L149 611 L151 611 L153 608 L153 603 L150 602 L153 600 L152 597 L147 596 L142 598 L141 590 L138 587 L134 590 L125 587 L120 583 L120 579 L116 578 L113 591 L112 585 L110 587 L107 583 L106 584 L107 582 L105 579 L99 574 L96 573 L95 566 L97 562 L95 563 L94 560 L92 562 L89 555 L84 555 L79 546 L81 546 L79 542 L78 542 L77 542 L78 541ZM105 463 L111 463 L111 467 L105 470 L105 463Z" fill="#FAF8F4" stroke="#A9A3B8" stroke-width="1.2" stroke-dasharray="4 2"/><circle cx="193" cy="243" r="4.5" fill="#E8603F" stroke="#fff" stroke-width="1.5"/><circle cx="113" cy="212" r="4.5" fill="#E8603F" stroke="#fff" stroke-width="1.5"/><circle cx="148" cy="257" r="4.5" fill="#E8603F" stroke="#fff" stroke-width="1.5"/><circle cx="202" cy="292" r="4.5" fill="#E8603F" stroke="#fff" stroke-width="1.5"/><circle cx="104" cy="257" r="4.5" fill="#E8603F" stroke="#fff" stroke-width="1.5"/><circle cx="313" cy="233" r="4.5" fill="#E8603F" stroke="#fff" stroke-width="1.5"/><circle cx="122" cy="257" r="4.5" fill="#E8603F" stroke="#fff" stroke-width="1.5"/><circle cx="133" cy="290" r="5" fill="#0B5559" stroke="#fff" stroke-width="1.5"/></svg></div><span class="mtag">ใหม่</span>
+      <div class="mrow"><div><b>เที่ยวประเทศไทย</b><span>บันทึกทริป ดูแผนเที่ยวจากคนที่ไปจริง</span></div><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div></a>
+    <div class="mode soon"><span class="sic"><svg class="i" viewBox="0 0 24 24"><path d="M3 20l6-11 4 6 3-4 5 9z"/></svg></span><div><b>ทอยเต๋าเดินป่า</b><span>เร็ว ๆ นี้</span></div></div>
+    <div class="hubstat"><div><span>สถานีที่รีวิวแล้ว</span><b id="hubSt">0</b></div><div><span>จังหวัดที่ไปแล้ว</span><b><i id="hubPv">0</i> <small>/ 77</small></b></div></div>
+  </div>
+</section>
+
+<section class="thai" id="thai" hidden aria-label="เที่ยวประเทศไทย">
+  <div class="thmap" id="thMap"></div>
+  <div class="thtop"><button type="button" class="thb" id="thBack" aria-label="กลับหน้ารวมเมนู"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <label class="thq"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="thQ" type="search" list="thProvList" placeholder="ค้นหาจังหวัด" aria-label="ค้นหาจังหวัด" enterkeyhint="search" autocomplete="off"></label>
+    <button type="button" class="thb" id="thMine" aria-label="ทริปของฉัน"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16v12H4zM9 7V5h6v2"/></svg></button></div>
+  <datalist id="thProvList"></datalist>
+  <div class="thmsg" id="thMsg" hidden></div>
+  <div class="thsheet" id="thSheet">
+    <div class="thsel" id="thSel"><span class="small">แตะหมุดหรือจังหวัดบนแผนที่ เพื่อดูทริปของคนที่ไปมาแล้ว</span></div>
+    <div class="thbtns"><button type="button" id="thRand"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8.5 8.5h.01M15.5 15.5h.01M12 12h.01" stroke-width="3"/></svg>สุ่มจังหวัด</button><button type="button" class="primary" id="thNew"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>บันทึกทริปของฉัน</button></div>
+  </div>
+</section>
 
 <div class="scrim" id="scrim"></div>
 
@@ -104,9 +135,40 @@
   <h4>ตราประทับล่าสุด</h4><div class="stamps" id="stamps"></div>
   <h4>สถานีที่รีวิวแล้ว ต่อสาย</h4><div class="prog" id="prog"></div></div></div>
 
+<div class="sheet" id="shMe" role="dialog" aria-label="บัญชีและตัวละคร"><div class="sh"><h3>บัญชีและตัวละคร</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sb"><div class="opt"><div>บัญชี</div><div id="acct"></div></div>
+  <div class="opt"><div>ตัวละคร (สีเสื้อ)</div><div class="seg" id="optChar"></div><div class="facebox" id="faceBox"></div><input type="file" id="faceFile" accept="image/*" hidden><input type="file" id="faceCam" accept="image/*" capture="user" hidden><p class="small" style="margin:8px 0 0">ใช้ทั้งโหมดสถานีและเที่ยวประเทศไทย</p></div></div></div>
+
+<div class="sheet tall" id="shProv" role="dialog" aria-labelledby="pvTitle"><div class="sh pvh"><div style="flex:1;min-width:0"><span class="small" id="pvReg"></span><h3 id="pvTitle"></h3></div><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sb"><div class="pvkpi" id="pvKpi"></div><div class="pvfil" id="pvFil" role="group" aria-label="กรองทริป"></div><div id="pvList"></div>
+  <button type="button" class="primary" id="pvNew" style="width:100%;margin-top:12px">+ บันทึกทริปของฉันที่จังหวัดนี้</button></div></div>
+
+<div class="sheet tall top" id="shTv" role="dialog" aria-label="ทริป"><div class="sh"><div class="tvwho" id="tvWho"></div><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="sb" id="tvBody"></div></div>
+
+<div class="sheet tall top" id="shTvEd" role="dialog" aria-labelledby="edTitle"><div class="sh"><h3 id="edTitle">บันทึกทริป</h3><span class="small" id="edSaved" role="status"></span><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sb"><form id="edForm" novalidate>
+    <div class="edbox">
+      <div class="edft"><label>ออกจาก<select id="edFrom"></select></label><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M14 7l5 5-5 5"/></svg><label>ไปจังหวัด<select id="edTo"></select></label></div>
+      <div class="edlbl">เดินทางด้วย</div><div class="edtr" id="edTr" role="radiogroup" aria-label="เดินทางด้วย"></div>
+      <div class="ed2"><label>วันไป<input type="date" id="edD0" required></label><label>วันกลับ<input type="date" id="edD1" required></label></div>
+      <div class="eddur" id="edDur"></div>
+      <label>ชื่อทริป<input type="text" id="edTitleIn" maxlength="80" placeholder="เช่น ไหว้พระธาตุ กินขนมจีน" required></label>
+    </div>
+    <div class="edhd"><h4>ไปไหนมาบ้าง</h4><span class="small">ใส่ได้สูงสุด 30 ที่ · ที่ละ 4 รูป</span></div>
+    <div id="edStops"></div>
+    <button type="button" class="edadd" id="edAdd">+ เพิ่มที่เที่ยว / ร้าน / ที่พัก</button>
+    <div class="edbox edcost">
+      <label>ค่าเดินทางไป-กลับ (บาท/คน)<input type="number" id="edCostTr" min="0" inputmode="numeric" placeholder="0"></label>
+      <label>ค่าที่พักทั้งทริป (บาท/คน)<input type="number" id="edCostStay" min="0" inputmode="numeric" placeholder="0"></label>
+      <div class="edtot"><span>รวมทั้งทริป (ต่อคน)</span><b id="edTot">฿0</b></div>
+    </div>
+    <p class="small" id="edErr" role="alert"></p>
+    <div class="edbar"><button type="button" id="edDraft">บันทึกร่าง</button><button type="submit" class="primary" id="edPost">โพสต์ทริป</button></div>
+  </form></div></div>
+
 <div class="sheet" id="shSet" role="dialog" aria-label="ตั้งค่า"><div class="sh"><h3>ตั้งค่าเกม</h3><button class="x" data-close aria-label="ปิด"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sb">
-  <div class="opt"><div>บัญชี</div><div id="acct"></div></div>
+  <div class="opt"><div>บัญชีและหน้าตัวละคร</div><button type="button" id="meOpen" style="width:100%">เปิดหน้าบัญชี / เปลี่ยนหน้าตัวละคร</button></div>
     <div class="opt"><div>ทริปกับเพื่อน</div><button type="button" id="tripSet" style="width:100%">ชวนเพื่อนเข้าทริป / ใส่โค้ดทริป</button><p class="small" style="margin:6px 0 0">หัวหน้าทริปเป็นคนทอย ทุกคนเขียนรีวิวของตัวเอง แล้วรวมเป็นคลิปเดียวที่มีทุกคน</p></div>
   <div class="opt"><div>จำนวนลูกเต๋า</div><div class="seg" id="optDice"></div></div>
   <div class="opt"><div>ทิศทาง</div><div class="seg" id="optDir"></div></div>
@@ -117,13 +179,12 @@
     <div class="bcfg" id="budFixW"><label>งบ (บาท)<input id="bFix" type="number" min="0" step="10" inputmode="numeric"></label></div>
     <div class="small" id="budHint"></div></div>
   <div class="opt"><div>ภารกิจสุ่ม</div><div class="seg" id="optMis"></div></div>
-  <div class="opt"><div>ตัวละคร (สีเสื้อ)</div><div class="seg" id="optChar"></div><div class="facebox" id="faceBox"></div><input type="file" id="faceFile" accept="image/*" hidden><input type="file" id="faceCam" accept="image/*" capture="user" hidden></div>
   <div class="opt"><div>เสียงประกอบ</div><div class="seg" id="optSnd"></div></div>
   <div class="tools">
     <button id="resetBtn" class="danger">รีเซ็ตข้อมูลวันนี้ (เริ่มเล่นจริงใหม่)</button>
     <span class="small" id="toolMsg" role="status"></span>
   </div>
-  <p class="small">เวอร์ชัน 3.6 · ร้านเดียวใช้ร่วมหลายสถานี</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
+  <p class="small">เวอร์ชัน 4.0 · หน้ารวมเมนู + เที่ยวประเทศไทย</p><p class="small" id="sync">บันทึกในเครื่องนี้</p>
   <p class="small">แผนที่ร้าน: © ผู้ร่วมพัฒนา OpenStreetMap · แผนที่รถไฟเป็นแผนผังโดยประมาณ ไม่ตรงสเกลจริง · สายสีน้ำเงินนับเป็นเส้นตรงจากท่าพระวนถึงอิสรภาพ แล้วต่อบางไผ่–หลักสอง</p></div></div>
 
 

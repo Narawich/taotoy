@@ -428,6 +428,49 @@ drop policy if exists "review-videos: delete own" on storage.objects;
 create policy "review-videos: delete own" on storage.objects for delete to authenticated
   using (bucket_id = 'review-videos' and (storage.foldername(name))[1] = auth.uid()::text);
 
+-- ---------- v4.0 เที่ยวประเทศไทย: บันทึกทริป (ทุกคนอ่านทริปสาธารณะได้ · เขียน/แก้/ลบได้เฉพาะของตัวเอง) ----------
+-- ที่เที่ยวในทริปเก็บเป็น jsonb ในแถวเดียว (stops) เพราะแก้/โพสต์พร้อมกันทั้งทริปเสมอ
+create table if not exists public.travels (
+  id text primary key check (char_length(id) between 1 and 64),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  from_prov text not null check (from_prov ~ '^th[0-9]{2}$'),
+  to_prov text not null check (to_prov ~ '^th[0-9]{2}$'),
+  transport text not null check (transport in ('bus','train','plane','car')),
+  start_date date not null,
+  end_date date not null,
+  title text not null check (char_length(title) between 1 and 80),
+  stops jsonb not null default '[]'::jsonb check (jsonb_typeof(stops) = 'array' and jsonb_array_length(stops) <= 30 and octet_length(stops::text) <= 60000),
+  travel_cost int check (travel_cost between 0 and 1000000),
+  stay_cost int check (stay_cost between 0 and 1000000),
+  people int not null default 1 check (people between 1 and 50),
+  status text not null default 'public' check (status in ('public','draft','hidden')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (end_date >= start_date and end_date - start_date <= 60)
+);
+create index if not exists travels_to_prov on public.travels (to_prov, created_at desc);
+create index if not exists travels_user on public.travels (user_id, created_at desc);
+drop trigger if exists travels_touch on public.travels;
+create trigger travels_touch before update on public.travels for each row execute function public.touch_updated_at();
+alter table public.travels enable row level security;
+drop policy if exists "travels: read public or own" on public.travels;
+create policy "travels: read public or own" on public.travels for select to anon, authenticated
+  using (status = 'public' or user_id = auth.uid() or public.is_admin());
+drop policy if exists "travels: insert own" on public.travels;
+create policy "travels: insert own" on public.travels for insert to authenticated
+  with check (user_id = auth.uid() and status in ('public','draft'));
+drop policy if exists "travels: update own" on public.travels;
+create policy "travels: update own" on public.travels for update to authenticated
+  using (user_id = auth.uid() or public.is_admin()) with check (user_id = auth.uid() or public.is_admin());
+drop policy if exists "travels: delete own" on public.travels;
+create policy "travels: delete own" on public.travels for delete to authenticated using (user_id = auth.uid() or public.is_admin());
+grant select on public.travels to anon;
+grant select, insert, update, delete on public.travels to authenticated;
+-- จำนวนทริปสาธารณะต่อจังหวัด (ใช้ปักหมุดบนแผนที่ ไม่ต้องโหลดทริปทั้งหมด)
+create or replace view public.travel_counts with (security_invoker = true) as
+  select to_prov, count(*)::int as n from public.travels where status = 'public' group by to_prov;
+grant select on public.travel_counts to anon, authenticated;
+
 -- ---------- Realtime: บอร์ดรีวิวอัปเดตสด ----------
 do $$ begin
   if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'reviews') then

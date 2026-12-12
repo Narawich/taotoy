@@ -12,6 +12,7 @@ window.__db = Object.assign(
     station_geo: [],
     shop_merges: [],
     shop_likes: [],
+    travels: [],
   },
   JSON.parse(localStorage.getItem('__seed') || '{}'),
   window.__seed || {}
@@ -87,7 +88,13 @@ window.supabase = {
         then(res, rej) {
           const T = window.__db[table] || (window.__db[table] = []);
           let out = { data: null, error: null };
-          if (op === 'select') {
+          if (table === 'travel_counts') {
+            const m = {};
+            window.__db.travels
+              .filter((t) => (t.status || 'public') === 'public')
+              .forEach((t) => (m[t.to_prov] = (m[t.to_prov] || 0) + 1));
+            out.data = Object.entries(m).map(([to_prov, n]) => ({ to_prov, n }));
+          } else if (op === 'select') {
             out.data = T.filter((r) => filters.every((f) => f(r)));
             if (b.ord && b.ord[0] === 'created_at')
               out.data = out.data
